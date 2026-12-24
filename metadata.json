@@ -1,0 +1,6 @@
+{
+  "name": "Attar Prohori",
+  "description": "Smart security, self-control, mental math alarm, adult content & image/video shield with Quran reminders, offline math solver & practice, app blocker, and Firebase cloud sync.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

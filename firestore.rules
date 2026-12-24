@@ -1,0 +1,1249 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isAdmin() {
+      return isSignedIn() &&
+             'email_verified' in request.auth.token &&
+             request.auth.token.email_verified == true &&
+             'email' in request.auth.token &&
+             request.auth.token.email == 'mstrotnakhatun24ph@gmail.com';
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidUserGuardProfile(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             (!('email' in data) || (data.email is string && data.email.size() <= 160)) &&
+             data.language in ['en', 'bn'] &&
+             (!('religion' in data) || data.religion in ['ISLAM', 'HINDUISM', 'CHRISTIANITY', 'BUDDHISM', 'OTHER']) &&
+             (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() <= 10)) &&
+             (!('countryName' in data) || (data.countryName is string && data.countryName.size() <= 80)) &&
+             (!('studyGroup' in data) || (data.studyGroup is string && data.studyGroup.size() <= 80)) &&
+             (!('onboardingCompleted' in data) || data.onboardingCompleted is bool) &&
+             data.protectionEnabled is bool &&
+             data.adultBlurEnabled is bool &&
+             data.antiTamperEnabled is bool &&
+             data.customFilterFiveHourLock is bool &&
+             (!('reelsBlockEnabled' in data) || data.reelsBlockEnabled is bool) &&
+             data.dailyChallengeStreak is int && data.dailyChallengeStreak >= 0 && data.dailyChallengeStreak <= 100000 &&
+             (!('isPremium' in data) || data.isPremium is bool) &&
+             (!('subscriptionTier' in data) || data.subscriptionTier in ['FREE', 'MONTHLY', 'YEARLY', 'LIFETIME']) &&
+             (!('subscriptionExpiresAtMillis' in data) || (data.subscriptionExpiresAtMillis is int && data.subscriptionExpiresAtMillis >= 0)) &&
+             (!('accountSuspended' in data) || data.accountSuspended is bool) &&
+             (!('adminNote' in data) || (data.adminNote is string && data.adminNote.size() <= 300)) &&
+             (!('activeLicenseCode' in data) || (data.activeLicenseCode is string && data.activeLicenseCode.size() <= 40)) &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidGlobalAppConfig(data) {
+      return data.noticeTitle is string && data.noticeTitle.size() <= 100 &&
+             data.noticeMessage is string && data.noticeMessage.size() <= 600 &&
+             data.noticeActive is bool &&
+             data.globalBlockedDomains is list && data.globalBlockedDomains.size() <= 200 &&
+             (data.globalBlockedDomains.size() == 0 || data.globalBlockedDomains[0] is string) &&
+             data.globalBlockedKeywords is list && data.globalBlockedKeywords.size() <= 200 &&
+             (data.globalBlockedKeywords.size() == 0 || data.globalBlockedKeywords[0] is string) &&
+             (!('monthlyPriceBdt' in data) || (data.monthlyPriceBdt is int && data.monthlyPriceBdt >= 0 && data.monthlyPriceBdt <= 100000)) &&
+             (!('yearlyPriceBdt' in data) || (data.yearlyPriceBdt is int && data.yearlyPriceBdt >= 0 && data.yearlyPriceBdt <= 500000)) &&
+             (!('lifetimePriceBdt' in data) || (data.lifetimePriceBdt is int && data.lifetimePriceBdt >= 0 && data.lifetimePriceBdt <= 1000000)) &&
+             (!('bkashNumber' in data) || (data.bkashNumber is string && data.bkashNumber.size() <= 30)) &&
+             (!('nagadNumber' in data) || (data.nagadNumber is string && data.nagadNumber.size() <= 30)) &&
+             (!('supportContact' in data) || (data.supportContact is string && data.supportContact.size() <= 120)) &&
+             (!('maintenanceMode' in data) || data.maintenanceMode is bool) &&
+             (!('maintenanceMessage' in data) || (data.maintenanceMessage is string && data.maintenanceMessage.size() <= 400)) &&
+             (!('emergencyShutdown' in data) || data.emergencyShutdown is bool) &&
+             (!('minSupportedVersionCode' in data) || (data.minSupportedVersionCode is int && data.minSupportedVersionCode >= 1 && data.minSupportedVersionCode <= 9999)) &&
+             (!('featureRolloutPercent' in data) || (data.featureRolloutPercent is int && data.featureRolloutPercent >= 0 && data.featureRolloutPercent <= 100)) &&
+             (!('apicEnabled' in data) || data.apicEnabled is bool) &&
+             (!('sicEnabled' in data) || data.sicEnabled is bool) &&
+             (!('hopeCenterEnabled' in data) || data.hopeCenterEnabled is bool) &&
+             (!('globalCheckInEnabled' in data) || data.globalCheckInEnabled is bool) &&
+             (!('autoDownloadDefault' in data) || data.autoDownloadDefault is bool) &&
+             (!('dnsProviderPreset' in data) || data.dnsProviderPreset in ['ADGUARD_FAMILY', 'CLOUDFLARE_FAMILY', 'OPENDNS_FAMILY', 'CLEANBROWSING_FAMILY']) &&
+             (!('privacyPolicyUrl' in data) || (data.privacyPolicyUrl is string && data.privacyPolicyUrl.size() <= 500 && (data.privacyPolicyUrl == '' || data.privacyPolicyUrl.matches('^https://.*')))) &&
+             (!('termsUrl' in data) || (data.termsUrl is string && data.termsUrl.size() <= 500 && (data.termsUrl == '' || data.termsUrl.matches('^https://.*')))) &&
+             data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidAdminLog(data) {
+      return data.action is string && data.action.size() >= 1 && data.action.size() <= 60 &&
+             data.module is string && data.module.size() >= 1 && data.module.size() <= 40 &&
+             data.targetId is string && data.targetId.size() <= 128 &&
+             data.summary is string && data.summary.size() <= 300 &&
+             data.adminUid is string && data.adminUid == request.auth.uid &&
+             data.adminEmail is string && data.adminEmail.size() <= 160 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidSupportTicket(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.userEmail is string && data.userEmail.size() <= 160 &&
+             data.category in ['SUPPORT', 'BUG', 'FEATURE', 'COMPLAINT', 'DATA_EXPORT', 'DELETE_ACCOUNT'] &&
+             data.priority in ['LOW', 'NORMAL', 'HIGH', 'URGENT'] &&
+             data.subject is string && data.subject.size() >= 3 && data.subject.size() <= 120 &&
+             data.message is string && data.message.size() >= 5 && data.message.size() <= 1000 &&
+             data.status in ['OPEN', 'IN_PROGRESS', 'RESOLVED'] &&
+             data.adminReply is string && data.adminReply.size() <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPaymentRequest(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.userEmail is string && data.userEmail.size() <= 160 &&
+             data.planTier in ['MONTHLY', 'YEARLY', 'LIFETIME'] &&
+             data.amountBdt is int && data.amountBdt >= 1 && data.amountBdt <= 1000000 &&
+             data.method in ['BKASH', 'NAGAD'] &&
+             data.senderNumber is string && data.senderNumber.size() >= 4 && data.senderNumber.size() <= 30 &&
+             data.trxId is string && data.trxId.size() >= 4 && data.trxId.size() <= 40 &&
+             data.note is string && data.note.size() <= 200 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.adminFeedback is string && data.adminFeedback.size() <= 240 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLicenseCode(data, codeId) {
+      return data.code is string && data.code == codeId &&
+             codeId.size() >= 4 && codeId.size() <= 40 &&
+             data.tier in ['MONTHLY', 'YEARLY', 'LIFETIME'] &&
+             data.durationDays is int && data.durationDays >= 0 && data.durationDays <= 3650 &&
+             data.maxUses is int && data.maxUses >= 1 && data.maxUses <= 1000 &&
+             data.usedCount is int && data.usedCount >= 0 && data.usedCount <= data.maxUses &&
+             data.buyerLabel is string && data.buyerLabel.size() <= 120 &&
+             data.active is bool &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidLicenseRedemption(data, codeId, uid) {
+      return data.uid is string && data.uid == uid &&
+             data.code is string && data.code == codeId &&
+             data.userName is string && data.userName.size() >= 1 && data.userName.size() <= 100 &&
+             data.redeemedAt is timestamp && data.redeemedAt <= request.time;
+    }
+
+    function isValidCustomFilterRule(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.pattern is string && data.pattern.size() >= 2 && data.pattern.size() <= 120 &&
+             data.ruleType in ['DOMAIN', 'KEYWORD'] &&
+             data.enabled is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidFiveHourLock(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 160 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100 &&
+             data.unlockAtMillis is int && data.unlockAtMillis >= 0 &&
+             data.ayahId is int && data.ayahId >= 1 && data.ayahId <= 1000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProtectionEvent(data, userId) {
+      return data.userId is string && data.userId == userId &&
+             data.packageName is string && data.packageName.size() >= 1 && data.packageName.size() <= 160 &&
+             data.appName is string && data.appName.size() >= 1 && data.appName.size() <= 100 &&
+             data.matchedTerm is string && data.matchedTerm.size() >= 1 && data.matchedTerm.size() <= 120 &&
+             data.ayahRef is string && data.ayahRef.size() >= 1 && data.ayahRef.size() <= 100 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidReadingRoomMember(data, uid) {
+      return data.uid is string && data.uid == uid &&
+             data.displayName is string && data.displayName.size() >= 1 && data.displayName.size() <= 100 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             (!('countryCode' in data) || (data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10)) &&
+             (!('countryName' in data) || (data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80)) &&
+             (!('studyGroup' in data) || (data.studyGroup is string && data.studyGroup.size() >= 1 && data.studyGroup.size() <= 80)) &&
+             (!('activeReadingGroupId' in data) || (data.activeReadingGroupId is string && data.activeReadingGroupId.size() <= 128)) &&
+             (!('activeReadingGroupName' in data) || (data.activeReadingGroupName is string && data.activeReadingGroupName.size() <= 80)) &&
+             data.isStudyingNow is bool &&
+             data.sessionStartedAtMillis is int && data.sessionStartedAtMillis >= 0 &&
+             data.todayMinutes is int && data.todayMinutes >= 0 && data.todayMinutes <= 1440 &&
+             data.totalMinutes is int && data.totalMinutes >= 0 && data.totalMinutes <= 10000000 &&
+             data.totalSessions is int && data.totalSessions >= 0 && data.totalSessions <= 1000000 &&
+             data.lastActiveAtMillis is int && data.lastActiveAtMillis >= 0 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReadingGroup(data, groupId) {
+      return data.groupId is string && data.groupId == groupId &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 80 &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.countryName is string && data.countryName.size() >= 1 && data.countryName.size() <= 80 &&
+             data.studyGroup is string && data.studyGroup.size() >= 1 && data.studyGroup.size() <= 80 &&
+             data.subject is string && data.subject.size() >= 1 && data.subject.size() <= 80 &&
+             data.inviteCode is string && data.inviteCode.size() >= 4 && data.inviteCode.size() <= 20 && isValidId(data.inviteCode) &&
+             data.isPrivate is bool &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.memberUids is list && data.memberUids.size() >= 1 && data.memberUids.size() <= 100 &&
+             data.memberUids[0] is string &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidReadingGroupInvite(data, inviteCode) {
+      return data.inviteCode is string && data.inviteCode == inviteCode &&
+             data.groupId is string && isValidId(data.groupId) &&
+             data.groupName is string && data.groupName.size() >= 2 && data.groupName.size() <= 80 &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.studyGroup is string && data.studyGroup.size() >= 1 && data.studyGroup.size() <= 80 &&
+             data.ownerUid is string && data.ownerUid.size() >= 1 && data.ownerUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidMotivation(data) {
+      return data.title is string && data.title.size() >= 2 && data.title.size() <= 120 &&
+             data.message is string && data.message.size() >= 4 && data.message.size() <= 1000 &&
+             data.sourceRef is string && data.sourceRef.size() <= 120 &&
+             data.targetCountry is string && data.targetCountry.size() >= 2 && data.targetCountry.size() <= 10 &&
+             data.targetReligion in ['ALL', 'MUSLIM', 'NON_MUSLIM', 'ISLAM', 'HINDUISM', 'CHRISTIANITY', 'BUDDHISM', 'OTHER'] &&
+             (!('targetLanguage' in data) || data.targetLanguage in ['ALL', 'bn', 'en', 'all', 'BN', 'EN']) &&
+             (!('targetUserId' in data) || (data.targetUserId is string && data.targetUserId.size() <= 128)) &&
+             (!('imageUrl' in data) || (data.imageUrl is string && data.imageUrl.size() <= 220000)) &&
+             (!('audioUrl' in data) || (data.audioUrl is string && data.audioUrl.size() <= 500)) &&
+             (!('videoUrl' in data) || (data.videoUrl is string && data.videoUrl.size() <= 500)) &&
+             (!('contentType' in data) || data.contentType in ['QUOTE', 'POSTER', 'AUDIO', 'VOICE', 'VIDEO', 'EXERCISE']) &&
+             (!('campaignName' in data) || (data.campaignName is string && data.campaignName.size() <= 80)) &&
+             (!('accentHex' in data) || (data.accentHex is string && data.accentHex.size() <= 10)) &&
+             (!('displayMode' in data) || data.displayMode in ['FULLSCREEN', 'FLOATING']) &&
+             (!('triggerType' in data) || data.triggerType in ['ANY', 'SCHEDULED', 'DAILY_OPEN', 'SCROLL_FATIGUE', 'FOCUS_CANCEL', 'STUDY_END', 'INACTIVE_RETURN', 'EMOTIONAL_LOW']) &&
+             (!('category' in data) || (data.category is string && data.category.size() <= 32)) &&
+             (!('startAtMillis' in data) || (data.startAtMillis is int && data.startAtMillis >= 0)) &&
+             (!('endAtMillis' in data) || (data.endAtMillis is int && data.endAtMillis >= 0)) &&
+             (!('dailyStartMinute' in data) || (data.dailyStartMinute is int && data.dailyStartMinute >= -1 && data.dailyStartMinute <= 1439)) &&
+             (!('dailyEndMinute' in data) || (data.dailyEndMinute is int && data.dailyEndMinute >= -1 && data.dailyEndMinute <= 1439)) &&
+             (!('activeDaysMask' in data) || (data.activeDaysMask is int && data.activeDaysMask >= 0 && data.activeDaysMask <= 127)) &&
+             (!('maxDisplaysPerDay' in data) || (data.maxDisplaysPerDay is int && data.maxDisplaysPerDay >= 0 && data.maxDisplaysPerDay <= 20)) &&
+             (!('autoDownload' in data) || data.autoDownload is bool) &&
+             (!('requireConsentPlay' in data) || data.requireConsentPlay is bool) &&
+             (!('speakMessageAloud' in data) || data.speakMessageAloud is bool) &&
+             (!('soundPreset' in data) || data.soundPreset in ['CHIME', 'GENTLE', 'BELL', 'NONE']) &&
+             (!('requireViewSeconds' in data) || (data.requireViewSeconds is int && data.requireViewSeconds >= 0 && data.requireViewSeconds <= 120)) &&
+             (!('viewCount' in data) || (data.viewCount is int && data.viewCount >= 0)) &&
+             (!('listenCount' in data) || (data.listenCount is int && data.listenCount >= 0)) &&
+             (!('savedCount' in data) || (data.savedCount is int && data.savedCount >= 0)) &&
+             (!('dismissCount' in data) || (data.dismissCount is int && data.dismissCount >= 0)) &&
+             data.active is bool &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isMotivationMetricIncrementOnly(oldData, newData) {
+      let diffKeys = newData.diff(oldData).affectedKeys();
+      return diffKeys.size() == 1 &&
+             diffKeys.hasOnly(['viewCount', 'listenCount', 'savedCount', 'dismissCount']) &&
+             (
+               (!('viewCount' in diffKeys) || (newData.viewCount is int && newData.viewCount == (('viewCount' in oldData ? oldData.viewCount : 0) + 1))) &&
+               (!('listenCount' in diffKeys) || (newData.listenCount is int && newData.listenCount == (('listenCount' in oldData ? oldData.listenCount : 0) + 1))) &&
+               (!('savedCount' in diffKeys) || (newData.savedCount is int && newData.savedCount == (('savedCount' in oldData ? oldData.savedCount : 0) + 1))) &&
+               (!('dismissCount' in diffKeys) || (newData.dismissCount is int && newData.dismissCount == (('dismissCount' in oldData ? oldData.dismissCount : 0) + 1)))
+             );
+    }
+
+    function isValidParentalLink(data, childUid) {
+      return data.childUid is string && data.childUid == childUid &&
+             data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 80 &&
+             data.parentUid is string && data.parentUid.size() <= 128 &&
+             data.parentName is string && data.parentName.size() <= 80 &&
+             data.pairingCode is string && data.pairingCode.matches('^[A-Z0-9]{6,12}$') &&
+             data.protectionLocked is bool &&
+             data.blockAdultWebsitesForced is bool &&
+             data.reelsBlockForced is bool &&
+             data.youtubeStudyForced is bool &&
+             data.instantLockActive is bool &&
+             data.dailyScreenLimitMinutes is int && data.dailyScreenLimitMinutes >= 0 && data.dailyScreenLimitMinutes <= 720 &&
+             data.bedtimeEnabled is bool &&
+             data.bedtimeStartMinute is int && data.bedtimeStartMinute >= 0 && data.bedtimeStartMinute <= 1439 &&
+             data.bedtimeEndMinute is int && data.bedtimeEndMinute >= 0 && data.bedtimeEndMinute <= 1439 &&
+             data.blockedDomains is list && data.blockedDomains.size() <= 30 &&
+             (data.blockedDomains.size() == 0 || data.blockedDomains[0] is string) &&
+             data.childTodayScreenMinutes is int && data.childTodayScreenMinutes >= 0 && data.childTodayScreenMinutes <= 1440 &&
+             data.childBlockedAttempts is int && data.childBlockedAttempts >= 0 && data.childBlockedAttempts <= 1000000 &&
+             data.childLastSyncAtMillis is int && data.childLastSyncAtMillis >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidParentalPairingCode(data, code) {
+      return data.code is string && data.code == code &&
+             code.matches('^[A-Z0-9]{6,12}$') &&
+             data.childUid is string && data.childUid.size() >= 1 && data.childUid.size() <= 128 &&
+             data.childName is string && data.childName.size() >= 1 && data.childName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidInstitution(data, instId) {
+      return data.instId is string && data.instId == instId &&
+             data.name is string && data.name.size() >= 3 && data.name.size() <= 100 &&
+             data.type in ['SCHOOL', 'COLLEGE', 'MADRASA', 'COACHING', 'UNIVERSITY', 'OTHER'] &&
+             data.city is string && data.city.size() <= 80 &&
+             data.joinCode is string && data.joinCode.matches('^[A-Z0-9]{6,12}$') &&
+             data.teacherInviteCode is string && data.teacherInviteCode.matches('^[A-Z0-9]{6,12}$') &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.adminName is string && data.adminName.size() >= 1 && data.adminName.size() <= 80 &&
+             data.staffUids is list && data.staffUids.size() >= 1 && data.staffUids.size() <= 40 &&
+             data.adminUid in data.staffUids &&
+             data.studentCount is int && data.studentCount >= 0 && data.studentCount <= 100000 &&
+             data.protectionLocked is bool &&
+             data.adultBlockForced is bool &&
+             data.reelsBlockForced is bool &&
+             data.youtubeStudyForced is bool &&
+             data.examLockActive is bool &&
+             data.examLockUntilMillis is int && data.examLockUntilMillis >= 0 &&
+             data.examLockLabel is string && data.examLockLabel.size() <= 60 &&
+             data.classScheduleEnabled is bool &&
+             data.classStartMinute is int && data.classStartMinute >= 0 && data.classStartMinute <= 1439 &&
+             data.classEndMinute is int && data.classEndMinute >= 0 && data.classEndMinute <= 1439 &&
+             data.classActiveDays is list && data.classActiveDays.size() <= 7 &&
+             data.dailyLimitMinutes is int && data.dailyLimitMinutes >= 0 && data.dailyLimitMinutes <= 720 &&
+             data.blockedDomains is list && data.blockedDomains.size() <= 50 &&
+             data.allowedYouTubeChannels is list && data.allowedYouTubeChannels.size() <= 30 &&
+             data.blockedAppPackages is list && data.blockedAppPackages.size() <= 40 &&
+             data.noticeTitle is string && data.noticeTitle.size() <= 100 &&
+             data.noticeMessage is string && data.noticeMessage.size() <= 400 &&
+             data.noticeUpdatedAtMillis is int && data.noticeUpdatedAtMillis >= 0 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInstitutionCode(data, code) {
+      return data.code is string && data.code == code &&
+             code.matches('^[A-Z0-9]{6,12}$') &&
+             data.instId is string && data.instId.size() >= 1 && data.instId.size() <= 64 &&
+             data.instName is string && data.instName.size() >= 1 && data.instName.size() <= 100 &&
+             data.instType in ['SCHOOL', 'COLLEGE', 'MADRASA', 'COACHING', 'UNIVERSITY', 'OTHER'] &&
+             data.role in ['STUDENT', 'TEACHER'] &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidInstitutionClass(data, instId, classId) {
+      return data.classId is string && data.classId == classId &&
+             data.instId is string && data.instId == instId &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 60 &&
+             data.classCode is string && data.classCode.matches('^[A-Z0-9]{5,12}$') &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.teacherUid is string && data.teacherUid.size() <= 128 &&
+             data.teacherName is string && data.teacherName.size() <= 80 &&
+             data.staffUids is list && data.staffUids.size() >= 1 && data.staffUids.size() <= 40 &&
+             data.adminUid in data.staffUids &&
+             data.overrideExamLockActive is bool &&
+             data.overrideExamLockUntilMillis is int && data.overrideExamLockUntilMillis >= 0 &&
+             data.overrideScheduleEnabled is bool &&
+             data.overrideStartMinute is int && data.overrideStartMinute >= 0 && data.overrideStartMinute <= 1439 &&
+             data.overrideEndMinute is int && data.overrideEndMinute >= 0 && data.overrideEndMinute <= 1439 &&
+             data.overrideBlockedDomains is list && data.overrideBlockedDomains.size() <= 30 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInstitutionStudent(data, instId, studentUid) {
+      return data.studentUid is string && data.studentUid == studentUid &&
+             data.instId is string && data.instId == instId &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.staffUids is list && data.staffUids.size() >= 1 && data.staffUids.size() <= 40 &&
+             data.adminUid in data.staffUids &&
+             data.classId is string && data.classId.size() <= 64 &&
+             data.className is string && data.className.size() <= 60 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+             data.rollNumber is string && data.rollNumber.size() <= 24 &&
+             data.guardianConsentGiven is bool &&
+             data.status in ['ACTIVE', 'SUSPENDED', 'LEFT'] &&
+             data.todayScreenMinutes is int && data.todayScreenMinutes >= 0 && data.todayScreenMinutes <= 1440 &&
+             data.blockedAttempts is int && data.blockedAttempts >= 0 && data.blockedAttempts <= 1000000 &&
+             data.accessibilityEnabled is bool &&
+             data.lastSyncAtMillis is int && data.lastSyncAtMillis >= 0 &&
+             data.individualPaused is bool &&
+             data.approvedExceptionUntilMillis is int && data.approvedExceptionUntilMillis >= 0 &&
+             data.studentNote is string && data.studentNote.size() <= 200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidInstitutionNotice(data, instId, noticeId) {
+      return data.noticeId is string && data.noticeId == noticeId &&
+             data.instId is string && data.instId == instId &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.staffUids is list && data.staffUids.size() >= 1 && data.staffUids.size() <= 40 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 100 &&
+             data.body is string && data.body.size() >= 1 && data.body.size() <= 400 &&
+             data.targetClassId is string && data.targetClassId.size() <= 64 &&
+             data.priority in ['NORMAL', 'EXAM', 'URGENT'] &&
+             data.authorUid is string && data.authorUid.size() >= 1 && data.authorUid.size() <= 128 &&
+             data.authorName is string && data.authorName.size() >= 1 && data.authorName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time;
+    }
+
+    function isValidInstitutionException(data, instId, exceptionId) {
+      return data.exceptionId is string && data.exceptionId == exceptionId &&
+             data.instId is string && data.instId == instId &&
+             data.adminUid is string && data.adminUid.size() >= 1 && data.adminUid.size() <= 128 &&
+             data.staffUids is list && data.staffUids.size() >= 1 && data.staffUids.size() <= 40 &&
+             data.studentUid is string && data.studentUid.size() >= 1 && data.studentUid.size() <= 128 &&
+             data.studentName is string && data.studentName.size() >= 1 && data.studentName.size() <= 80 &&
+             data.rollNumber is string && data.rollNumber.size() <= 24 &&
+             data.classId is string && data.classId.size() <= 64 &&
+             data.reason is string && data.reason.size() >= 4 && data.reason.size() <= 240 &&
+             data.requestedMinutes is int && data.requestedMinutes >= 5 && data.requestedMinutes <= 180 &&
+             data.status in ['PENDING', 'APPROVED', 'REJECTED'] &&
+             data.reviewedByUid is string && data.reviewedByUid.size() <= 128 &&
+             data.reviewedByName is string && data.reviewedByName.size() <= 80 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // Deprecated study_sessions / study_squads / squad_invites collections are denied by default-deny
+
+    match /users/{userId} {
+      allow get: if isValidId(userId) && (isOwner(userId) || isAdmin());
+      allow list: if isAdmin() || (isSignedIn() && resource.data.userId == request.auth.uid);
+
+      allow create: if isOwner(userId) && isValidId(userId) &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'language', 'protectionEnabled',
+                         'adultBlurEnabled', 'antiTamperEnabled', 'customFilterFiveHourLock',
+                         'dailyChallengeStreak', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'email', 'language',
+                         'religion', 'countryCode', 'countryName', 'studyGroup', 'onboardingCompleted',
+                         'protectionEnabled', 'adultBlurEnabled', 'antiTamperEnabled', 'customFilterFiveHourLock',
+                         'reelsBlockEnabled', 'dailyChallengeStreak',
+                         'isPremium', 'subscriptionTier', 'subscriptionExpiresAtMillis',
+                         'accountSuspended', 'adminNote', 'activeLicenseCode', 'createdAt', 'updatedAt'
+                       ]) &&
+                       (isAdmin() || (
+                         (!('isPremium' in incoming()) || incoming().isPremium == false) &&
+                         (!('subscriptionTier' in incoming()) || incoming().subscriptionTier == 'FREE') &&
+                         (!('subscriptionExpiresAtMillis' in incoming()) || incoming().subscriptionExpiresAtMillis == 0) &&
+                         (!('accountSuspended' in incoming()) || incoming().accountSuspended == false) &&
+                         (!('adminNote' in incoming()) || incoming().adminNote == '') &&
+                         (!('activeLicenseCode' in incoming()) || incoming().activeLicenseCode == '')
+                       )) &&
+                       isValidUserGuardProfile(incoming(), userId);
+
+      allow update: if isSignedIn() && isValidId(userId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidUserGuardProfile(incoming(), userId) && (
+                         (
+                           isOwner(userId) &&
+                           (!('permanentAntiRemoval' in incoming().diff(existing()).affectedKeys()) || !('permanentAntiRemoval' in incoming())) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'displayName', 'email', 'language',
+                             'religion', 'countryCode', 'countryName', 'studyGroup', 'onboardingCompleted',
+                             'protectionEnabled', 'adultBlurEnabled',
+                             'antiTamperEnabled', 'customFilterFiveHourLock', 'permanentAntiRemoval',
+                             'reelsBlockEnabled', 'dailyChallengeStreak', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           isOwner(userId) &&
+                           (!('accountSuspended' in existing()) || existing().accountSuspended == false) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'isPremium', 'subscriptionTier', 'subscriptionExpiresAtMillis',
+                             'activeLicenseCode', 'updatedAt'
+                           ]) &&
+                           incoming().isPremium == true &&
+                           'activeLicenseCode' in incoming() &&
+                           incoming().activeLicenseCode is string &&
+                           isValidId(incoming().activeLicenseCode) &&
+                           !exists(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)/redemptions/$(userId)) &&
+                           existsAfter(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)/redemptions/$(userId)) &&
+                           exists(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)) &&
+                           get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.active == true &&
+                           get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.usedCount < get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.maxUses &&
+                           incoming().subscriptionTier == get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.tier &&
+                           (
+                             (incoming().subscriptionTier == 'LIFETIME' && incoming().subscriptionExpiresAtMillis == 0) ||
+                             (incoming().subscriptionTier != 'LIFETIME' && incoming().subscriptionExpiresAtMillis > 0)
+                           )
+                         ) ||
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'isPremium', 'subscriptionTier', 'subscriptionExpiresAtMillis',
+                             'accountSuspended', 'adminNote', 'activeLicenseCode', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isValidId(userId) && (isOwner(userId) || isAdmin());
+
+      match /custom_filters/{ruleId} {
+        allow get: if isOwner(userId) && isValidId(ruleId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(ruleId) &&
+                         incoming().keys().hasAll(['userId', 'pattern', 'ruleType', 'enabled', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'pattern', 'ruleType', 'enabled', 'createdAt', 'updatedAt']) &&
+                         isValidCustomFilterRule(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(ruleId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['pattern', 'ruleType', 'enabled', 'updatedAt']) &&
+                         isValidCustomFilterRule(incoming(), userId);
+
+        allow delete: if isOwner(userId) && isValidId(ruleId);
+      }
+
+      match /five_hour_locks/{lockId} {
+        allow get: if isOwner(userId) && isValidId(lockId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(lockId) &&
+                         incoming().keys().hasAll(['userId', 'packageName', 'appName', 'unlockAtMillis', 'ayahId', 'createdAt', 'updatedAt']) &&
+                         incoming().keys().hasOnly(['userId', 'packageName', 'appName', 'unlockAtMillis', 'ayahId', 'createdAt', 'updatedAt']) &&
+                         isValidFiveHourLock(incoming(), userId);
+
+        allow update: if isOwner(userId) && isValidId(lockId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().packageName == existing().packageName &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly(['appName', 'unlockAtMillis', 'ayahId', 'updatedAt']) &&
+                         isValidFiveHourLock(incoming(), userId);
+
+        allow delete: if isOwner(userId) && isValidId(lockId);
+      }
+
+      match /protection_events/{eventId} {
+        allow get: if isOwner(userId) && isValidId(eventId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(eventId) &&
+                         incoming().keys().hasAll(['userId', 'packageName', 'appName', 'matchedTerm', 'ayahRef', 'createdAt']) &&
+                         incoming().keys().hasOnly(['userId', 'packageName', 'appName', 'matchedTerm', 'ayahRef', 'createdAt']) &&
+                         isValidProtectionEvent(incoming(), userId);
+
+        allow update: if false;
+        allow delete: if isOwner(userId) && isValidId(eventId);
+      }
+    }
+
+    match /app_config/{configId} {
+      allow get: if isSignedIn() && isValidId(configId);
+      allow list: if isAdmin();
+
+      allow create, update: if isAdmin() && isValidId(configId) &&
+                               incoming().keys().hasAll([
+                                 'noticeTitle', 'noticeMessage', 'noticeActive',
+                                 'globalBlockedDomains', 'globalBlockedKeywords',
+                                 'updatedByUid', 'updatedAt'
+                               ]) &&
+                               incoming().keys().hasOnly([
+                                 'noticeTitle', 'noticeMessage', 'noticeActive',
+                                 'globalBlockedDomains', 'globalBlockedKeywords',
+                                 'monthlyPriceBdt', 'yearlyPriceBdt', 'lifetimePriceBdt',
+                                 'bkashNumber', 'nagadNumber', 'supportContact',
+                                 'maintenanceMode', 'maintenanceMessage', 'emergencyShutdown',
+                                 'minSupportedVersionCode', 'featureRolloutPercent',
+                                 'apicEnabled', 'sicEnabled', 'hopeCenterEnabled',
+                                 'globalCheckInEnabled', 'autoDownloadDefault',
+                                 'dnsProviderPreset', 'privacyPolicyUrl', 'termsUrl',
+                                 'updatedByUid', 'updatedAt'
+                               ]) &&
+                               isValidGlobalAppConfig(incoming());
+
+      allow delete: if isAdmin() && isValidId(configId);
+    }
+
+    match /admin_logs/{logId} {
+      allow get, list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(logId) &&
+                       incoming().keys().hasAll([
+                         'action', 'module', 'targetId', 'summary', 'adminUid', 'adminEmail', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'action', 'module', 'targetId', 'summary', 'adminUid', 'adminEmail', 'createdAt'
+                       ]) &&
+                       isValidAdminLog(incoming());
+
+      allow update, delete: if false;
+    }
+
+    match /support_tickets/{ticketId} {
+      allow get: if isValidId(ticketId) &&
+                    (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(ticketId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'OPEN' &&
+                       incoming().adminReply == '' &&
+                       incoming().keys().hasAll([
+                         'userId', 'userName', 'userEmail', 'category', 'priority',
+                         'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userName', 'userEmail', 'category', 'priority',
+                         'subject', 'message', 'status', 'adminReply', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidSupportTicket(incoming());
+
+      allow update: if isAdmin() && isValidId(ticketId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminReply', 'updatedAt']) &&
+                       isValidSupportTicket(incoming());
+
+      allow delete: if isAdmin() && isValidId(ticketId);
+    }
+
+    match /payment_requests/{requestId} {
+      allow get: if isValidId(requestId) &&
+                    (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
+      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
+
+      allow create: if isSignedIn() && isValidId(requestId) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().status == 'PENDING' &&
+                       incoming().adminFeedback == '' &&
+                       incoming().keys().hasAll([
+                         'userId', 'userName', 'userEmail', 'planTier', 'amountBdt',
+                         'method', 'senderNumber', 'trxId', 'note', 'status', 'adminFeedback',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'userName', 'userEmail', 'planTier', 'amountBdt',
+                         'method', 'senderNumber', 'trxId', 'note', 'status', 'adminFeedback',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidPaymentRequest(incoming());
+
+      allow update: if isAdmin() && isValidId(requestId) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminFeedback', 'updatedAt']) &&
+                       isValidPaymentRequest(incoming());
+
+      allow delete: if isValidId(requestId) &&
+                       (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'PENDING'));
+    }
+
+    match /license_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if isAdmin();
+
+      allow create: if isAdmin() && isValidId(code) &&
+                       incoming().keys().hasAll([
+                         'code', 'tier', 'durationDays', 'maxUses', 'usedCount',
+                         'buyerLabel', 'active', 'createdByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'code', 'tier', 'durationDays', 'maxUses', 'usedCount',
+                         'buyerLabel', 'active', 'createdByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidLicenseCode(incoming(), code);
+
+      allow update: if isValidId(code) &&
+                       incoming().code == existing().code &&
+                       incoming().tier == existing().tier &&
+                       incoming().durationDays == existing().durationDays &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidLicenseCode(incoming(), code) && (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'active', 'maxUses', 'buyerLabel', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           isSignedIn() &&
+                           existing().active == true &&
+                           existing().usedCount < existing().maxUses &&
+                           incoming().usedCount == existing().usedCount + 1 &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt']) &&
+                           !exists(/databases/$(database)/documents/license_codes/$(code)/redemptions/$(request.auth.uid)) &&
+                           existsAfter(/databases/$(database)/documents/license_codes/$(code)/redemptions/$(request.auth.uid))
+                         )
+                       );
+
+      allow delete: if isAdmin() && isValidId(code);
+
+      match /redemptions/{uid} {
+        allow get: if isValidId(code) && isValidId(uid) && (isOwner(uid) || isAdmin());
+        allow list: if isAdmin();
+
+        allow create: if isOwner(uid) && isValidId(code) && isValidId(uid) &&
+                         !exists(/databases/$(database)/documents/license_codes/$(code)/redemptions/$(uid)) &&
+                         exists(/databases/$(database)/documents/license_codes/$(code)) &&
+                         get(/databases/$(database)/documents/license_codes/$(code)).data.active == true &&
+                         get(/databases/$(database)/documents/license_codes/$(code)).data.usedCount < get(/databases/$(database)/documents/license_codes/$(code)).data.maxUses &&
+                         incoming().keys().hasAll(['uid', 'code', 'userName', 'redeemedAt']) &&
+                         incoming().keys().hasOnly(['uid', 'code', 'userName', 'redeemedAt']) &&
+                         isValidLicenseRedemption(incoming(), code, uid);
+
+        allow update, delete: if isAdmin() && isValidId(code) && isValidId(uid);
+      }
+    }
+
+    match /reading_room_members/{memberUid} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isOwner(memberUid) && isValidId(memberUid) &&
+                       incoming().keys().hasAll([
+                         'uid', 'displayName', 'subject', 'isStudyingNow',
+                         'sessionStartedAtMillis', 'todayMinutes', 'totalMinutes',
+                         'totalSessions', 'lastActiveAtMillis', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'uid', 'displayName', 'subject', 'countryCode', 'countryName', 'studyGroup',
+                         'activeReadingGroupId', 'activeReadingGroupName',
+                         'isStudyingNow', 'sessionStartedAtMillis', 'todayMinutes', 'totalMinutes',
+                         'totalSessions', 'lastActiveAtMillis', 'updatedAt'
+                       ]) &&
+                       isValidReadingRoomMember(incoming(), memberUid);
+
+      allow update: if (isOwner(memberUid) || isAdmin()) && isValidId(memberUid) &&
+                       incoming().uid == existing().uid &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'subject', 'countryCode', 'countryName', 'studyGroup',
+                         'activeReadingGroupId', 'activeReadingGroupName',
+                         'isStudyingNow', 'sessionStartedAtMillis',
+                         'todayMinutes', 'totalMinutes', 'totalSessions', 'lastActiveAtMillis', 'updatedAt'
+                       ]) &&
+                       isValidReadingRoomMember(incoming(), memberUid);
+
+      allow delete: if (isOwner(memberUid) || isAdmin()) && isValidId(memberUid);
+    }
+
+    match /reading_groups/{groupId} {
+      allow get: if isSignedIn() && isValidId(groupId) &&
+                    (existing().isPrivate == false || request.auth.uid in existing().memberUids || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (resource.data.isPrivate == false || request.auth.uid in resource.data.memberUids || isAdmin());
+
+      allow create: if isSignedIn() && isValidId(groupId) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       request.auth.uid in incoming().memberUids &&
+                       incoming().memberUids.size() == 1 &&
+                       incoming().keys().hasAll([
+                         'groupId', 'name', 'countryCode', 'countryName', 'studyGroup',
+                         'subject', 'inviteCode', 'isPrivate', 'ownerUid', 'memberUids',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'groupId', 'name', 'countryCode', 'countryName', 'studyGroup',
+                         'subject', 'inviteCode', 'isPrivate', 'ownerUid', 'memberUids',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidReadingGroup(incoming(), groupId);
+
+      allow update: if isSignedIn() && isValidId(groupId) &&
+                       incoming().groupId == existing().groupId &&
+                       incoming().ownerUid == existing().ownerUid &&
+                       incoming().inviteCode == existing().inviteCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidReadingGroup(incoming(), groupId) && (
+                         isAdmin() ||
+                         (
+                           request.auth.uid == existing().ownerUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['name', 'subject', 'isPrivate', 'updatedAt'])
+                         ) ||
+                         (
+                           incoming().diff(existing()).affectedKeys().hasOnly(['memberUids', 'updatedAt']) && (
+                             (
+                               !(request.auth.uid in existing().memberUids) &&
+                               request.auth.uid in incoming().memberUids &&
+                               incoming().memberUids.size() == existing().memberUids.size() + 1 &&
+                               incoming().memberUids.hasAll(existing().memberUids)
+                             ) ||
+                             (
+                               request.auth.uid in existing().memberUids &&
+                               !(request.auth.uid in incoming().memberUids) &&
+                               request.auth.uid != existing().ownerUid &&
+                               existing().memberUids.size() == incoming().memberUids.size() + 1 &&
+                               existing().memberUids.hasAll(incoming().memberUids)
+                             )
+                           )
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(groupId) && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /reading_group_invites/{inviteCode} {
+      allow get: if isSignedIn() && isValidId(inviteCode);
+      allow list: if false;
+
+      allow create: if isSignedIn() && isValidId(inviteCode) &&
+                       incoming().ownerUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'inviteCode', 'groupId', 'groupName', 'countryCode',
+                         'studyGroup', 'ownerUid', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'inviteCode', 'groupId', 'groupName', 'countryCode',
+                         'studyGroup', 'ownerUid', 'createdAt'
+                       ]) &&
+                       isValidReadingGroupInvite(incoming(), inviteCode) &&
+                       existsAfter(/databases/$(database)/documents/reading_groups/$(incoming().groupId));
+
+      allow update: if false;
+      allow delete: if isSignedIn() && isValidId(inviteCode) && (existing().ownerUid == request.auth.uid || isAdmin());
+    }
+
+    match /motivations/{motivationId} {
+      allow get, list: if isSignedIn();
+
+      allow create: if isAdmin() && isValidId(motivationId) &&
+                       incoming().keys().hasAll([
+                         'title', 'message', 'sourceRef', 'targetCountry', 'targetReligion',
+                         'active', 'createdByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'title', 'message', 'sourceRef', 'targetCountry', 'targetReligion',
+                         'targetLanguage', 'targetUserId', 'imageUrl', 'audioUrl', 'videoUrl',
+                         'contentType', 'campaignName', 'accentHex', 'displayMode', 'triggerType',
+                         'category', 'startAtMillis', 'endAtMillis', 'dailyStartMinute', 'dailyEndMinute',
+                         'activeDaysMask', 'maxDisplaysPerDay', 'autoDownload', 'requireConsentPlay',
+                         'speakMessageAloud', 'soundPreset', 'requireViewSeconds',
+                         'viewCount', 'listenCount', 'savedCount', 'dismissCount',
+                         'active', 'createdByUid', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       isValidMotivation(incoming());
+
+      allow update: if isValidId(motivationId) && (
+                       (isAdmin() &&
+                        incoming().createdByUid == existing().createdByUid &&
+                        incoming().createdAt == existing().createdAt &&
+                        incoming().diff(existing()).affectedKeys().hasOnly([
+                          'title', 'message', 'sourceRef', 'targetCountry', 'targetReligion',
+                          'targetLanguage', 'targetUserId', 'imageUrl', 'audioUrl', 'videoUrl',
+                          'contentType', 'campaignName', 'accentHex', 'displayMode', 'triggerType',
+                          'category', 'startAtMillis', 'endAtMillis', 'dailyStartMinute', 'dailyEndMinute',
+                          'activeDaysMask', 'maxDisplaysPerDay', 'autoDownload', 'requireConsentPlay',
+                          'speakMessageAloud', 'soundPreset', 'requireViewSeconds',
+                          'active', 'updatedAt'
+                        ]) &&
+                        isValidMotivation(incoming())) ||
+                       (isSignedIn() && isMotivationMetricIncrementOnly(existing(), incoming()))
+                     );
+
+      allow delete: if isAdmin() && isValidId(motivationId);
+    }
+
+    match /parental_links/{childUid} {
+      allow get: if isValidId(childUid) &&
+                    (isOwner(childUid) || existing().parentUid == request.auth.uid || isAdmin());
+
+      allow list: if isSignedIn() &&
+                     (resource.data.parentUid == request.auth.uid || resource.data.childUid == request.auth.uid || isAdmin());
+
+      allow create: if isOwner(childUid) && isValidId(childUid) &&
+                       incoming().parentUid == '' &&
+                       incoming().instantLockActive == false &&
+                       incoming().keys().hasAll([
+                         'childUid', 'childName', 'parentUid', 'parentName', 'pairingCode',
+                         'protectionLocked', 'blockAdultWebsitesForced', 'reelsBlockForced',
+                         'youtubeStudyForced', 'instantLockActive', 'dailyScreenLimitMinutes',
+                         'bedtimeEnabled', 'bedtimeStartMinute', 'bedtimeEndMinute', 'blockedDomains',
+                         'childTodayScreenMinutes', 'childBlockedAttempts', 'childLastSyncAtMillis',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'childUid', 'childName', 'parentUid', 'parentName', 'pairingCode',
+                         'protectionLocked', 'blockAdultWebsitesForced', 'reelsBlockForced',
+                         'youtubeStudyForced', 'instantLockActive', 'dailyScreenLimitMinutes',
+                         'bedtimeEnabled', 'bedtimeStartMinute', 'bedtimeEndMinute', 'blockedDomains',
+                         'childTodayScreenMinutes', 'childBlockedAttempts', 'childLastSyncAtMillis',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidParentalLink(incoming(), childUid);
+
+      allow update: if isSignedIn() && isValidId(childUid) &&
+                       incoming().childUid == existing().childUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidParentalLink(incoming(), childUid) && (
+                         isAdmin() ||
+                         (
+                           existing().parentUid == '' &&
+                           incoming().parentUid == request.auth.uid &&
+                           request.auth.uid != childUid &&
+                           exists(/databases/$(database)/documents/parental_pairing_codes/$(existing().pairingCode)) &&
+                           get(/databases/$(database)/documents/parental_pairing_codes/$(existing().pairingCode)).data.childUid == childUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['parentUid', 'parentName', 'updatedAt'])
+                         ) ||
+                         (
+                           existing().parentUid == request.auth.uid &&
+                           incoming().parentUid == existing().parentUid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'protectionLocked', 'blockAdultWebsitesForced', 'reelsBlockForced',
+                             'youtubeStudyForced', 'instantLockActive', 'dailyScreenLimitMinutes',
+                             'bedtimeEnabled', 'bedtimeStartMinute', 'bedtimeEndMinute',
+                             'blockedDomains', 'parentName', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().parentUid == request.auth.uid &&
+                           incoming().parentUid == '' &&
+                           incoming().parentName == '' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['parentUid', 'parentName', 'updatedAt'])
+                         ) ||
+                         (
+                           isOwner(childUid) &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'childName', 'pairingCode', 'childTodayScreenMinutes',
+                             'childBlockedAttempts', 'childLastSyncAtMillis', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           isOwner(childUid) &&
+                           existing().parentUid == '' &&
+                           incoming().parentUid == '' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'childName', 'pairingCode', 'protectionLocked', 'blockAdultWebsitesForced',
+                             'reelsBlockForced', 'youtubeStudyForced', 'instantLockActive',
+                             'dailyScreenLimitMinutes', 'bedtimeEnabled', 'bedtimeStartMinute',
+                             'bedtimeEndMinute', 'blockedDomains', 'childTodayScreenMinutes',
+                             'childBlockedAttempts', 'childLastSyncAtMillis', 'updatedAt'
+                           ])
+                         )
+                       );
+
+      allow delete: if isValidId(childUid) && ((isOwner(childUid) && existing().parentUid == '') || isAdmin());
+    }
+
+    match /parental_pairing_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+
+      allow create: if isSignedIn() && isValidId(code) &&
+                       incoming().childUid == request.auth.uid &&
+                       incoming().keys().hasAll(['code', 'childUid', 'childName', 'createdAt']) &&
+                       incoming().keys().hasOnly(['code', 'childUid', 'childName', 'createdAt']) &&
+                       isValidParentalPairingCode(incoming(), code);
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && isValidId(code) && (
+                         existing().childUid == request.auth.uid ||
+                         (exists(/databases/$(database)/documents/parental_links/$(existing().childUid)) &&
+                          get(/databases/$(database)/documents/parental_links/$(existing().childUid)).data.parentUid == request.auth.uid) ||
+                         isAdmin()
+                       );
+    }
+
+    // =========================================================================
+    // v5.0 Multi-Tenant Institutional / Campus Control (Schools, Colleges, etc.)
+    // =========================================================================
+
+    match /institutions/{instId} {
+      allow get: if isSignedIn() && isValidId(instId);
+      allow list: if isSignedIn() &&
+                     (resource.data.adminUid == request.auth.uid ||
+                      request.auth.uid in resource.data.staffUids ||
+                      isAdmin());
+
+      allow create: if isSignedIn() && isValidId(instId) &&
+                       incoming().adminUid == request.auth.uid &&
+                       incoming().staffUids.size() == 1 &&
+                       request.auth.uid in incoming().staffUids &&
+                       incoming().keys().hasAll([
+                         'instId', 'name', 'type', 'city', 'joinCode', 'teacherInviteCode',
+                         'adminUid', 'adminName', 'staffUids', 'studentCount',
+                         'protectionLocked', 'adultBlockForced', 'reelsBlockForced', 'youtubeStudyForced',
+                         'examLockActive', 'examLockUntilMillis', 'examLockLabel',
+                         'classScheduleEnabled', 'classStartMinute', 'classEndMinute', 'classActiveDays',
+                         'dailyLimitMinutes', 'blockedDomains', 'allowedYouTubeChannels', 'blockedAppPackages',
+                         'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'instId', 'name', 'type', 'city', 'joinCode', 'teacherInviteCode',
+                         'adminUid', 'adminName', 'staffUids', 'studentCount',
+                         'protectionLocked', 'adultBlockForced', 'reelsBlockForced', 'youtubeStudyForced',
+                         'examLockActive', 'examLockUntilMillis', 'examLockLabel',
+                         'classScheduleEnabled', 'classStartMinute', 'classEndMinute', 'classActiveDays',
+                         'dailyLimitMinutes', 'blockedDomains', 'allowedYouTubeChannels', 'blockedAppPackages',
+                         'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidInstitution(incoming(), instId);
+
+      allow update: if isSignedIn() && isValidId(instId) &&
+                       incoming().instId == existing().instId &&
+                       incoming().adminUid == existing().adminUid &&
+                       incoming().joinCode == existing().joinCode &&
+                       incoming().teacherInviteCode == existing().teacherInviteCode &&
+                       incoming().createdAt == existing().createdAt &&
+                       existing().adminUid in incoming().staffUids &&
+                       isValidInstitution(incoming(), instId) && (
+                         isAdmin() ||
+                         (
+                           existing().adminUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'name', 'type', 'city', 'adminName', 'staffUids', 'studentCount',
+                             'protectionLocked', 'adultBlockForced', 'reelsBlockForced', 'youtubeStudyForced',
+                             'examLockActive', 'examLockUntilMillis', 'examLockLabel',
+                             'classScheduleEnabled', 'classStartMinute', 'classEndMinute', 'classActiveDays',
+                             'dailyLimitMinutes', 'blockedDomains', 'allowedYouTubeChannels', 'blockedAppPackages',
+                             'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           request.auth.uid in existing().staffUids &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'examLockActive', 'examLockUntilMillis', 'examLockLabel', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           !(request.auth.uid in existing().staffUids) &&
+                           request.auth.uid in incoming().staffUids &&
+                           incoming().staffUids.hasAll(existing().staffUids) &&
+                           incoming().staffUids.size() == existing().staffUids.size() + 1 &&
+                           exists(/databases/$(database)/documents/institution_codes/$(existing().teacherInviteCode)) &&
+                           get(/databases/$(database)/documents/institution_codes/$(existing().teacherInviteCode)).data.instId == instId &&
+                           get(/databases/$(database)/documents/institution_codes/$(existing().teacherInviteCode)).data.role == 'TEACHER' &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['staffUids', 'updatedAt'])
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(instId) &&
+                       (existing().adminUid == request.auth.uid || isAdmin());
+
+      match /classes/{classId} {
+        allow get, list: if isSignedIn() && isValidId(instId);
+
+        allow create: if isSignedIn() && isValidId(instId) && isValidId(classId) &&
+                         exists(/databases/$(database)/documents/institutions/$(instId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/institutions/$(instId)).data.staffUids &&
+                         incoming().adminUid == get(/databases/$(database)/documents/institutions/$(instId)).data.adminUid &&
+                         incoming().keys().hasAll([
+                           'classId', 'instId', 'name', 'classCode', 'adminUid', 'teacherUid', 'teacherName',
+                           'staffUids', 'overrideExamLockActive', 'overrideExamLockUntilMillis',
+                           'overrideScheduleEnabled', 'overrideStartMinute', 'overrideEndMinute',
+                           'overrideBlockedDomains', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'classId', 'instId', 'name', 'classCode', 'adminUid', 'teacherUid', 'teacherName',
+                           'staffUids', 'overrideExamLockActive', 'overrideExamLockUntilMillis',
+                           'overrideScheduleEnabled', 'overrideStartMinute', 'overrideEndMinute',
+                           'overrideBlockedDomains', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInstitutionClass(incoming(), instId, classId);
+
+        allow update: if isSignedIn() && isValidId(instId) && isValidId(classId) &&
+                         incoming().classId == existing().classId &&
+                         incoming().instId == existing().instId &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         (isAdmin() ||
+                          existing().adminUid == request.auth.uid ||
+                          request.auth.uid in existing().staffUids) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'name', 'teacherUid', 'teacherName', 'staffUids',
+                           'overrideExamLockActive', 'overrideExamLockUntilMillis',
+                           'overrideScheduleEnabled', 'overrideStartMinute', 'overrideEndMinute',
+                           'overrideBlockedDomains', 'updatedAt'
+                         ]) &&
+                         isValidInstitutionClass(incoming(), instId, classId);
+
+        allow delete: if isSignedIn() && isValidId(instId) && isValidId(classId) &&
+                         (existing().adminUid == request.auth.uid ||
+                          request.auth.uid in existing().staffUids ||
+                          isAdmin());
+      }
+
+      match /students/{studentUid} {
+        allow get: if isSignedIn() && isValidId(instId) && isValidId(studentUid) &&
+                      (isOwner(studentUid) ||
+                       existing().adminUid == request.auth.uid ||
+                       request.auth.uid in existing().staffUids ||
+                       isAdmin());
+
+        allow list: if isSignedIn() && isValidId(instId) &&
+                       (resource.data.adminUid == request.auth.uid ||
+                        request.auth.uid in resource.data.staffUids ||
+                        isAdmin());
+
+        allow create: if isOwner(studentUid) && isValidId(instId) && isValidId(studentUid) &&
+                         exists(/databases/$(database)/documents/institutions/$(instId)) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/institutions/$(instId)).data.adminUid &&
+                         incoming().guardianConsentGiven == true &&
+                         incoming().status == 'ACTIVE' &&
+                         incoming().individualPaused == false &&
+                         incoming().approvedExceptionUntilMillis == 0 &&
+                         incoming().keys().hasAll([
+                           'studentUid', 'instId', 'adminUid', 'staffUids', 'classId', 'className',
+                           'studentName', 'rollNumber', 'guardianConsentGiven', 'status',
+                           'todayScreenMinutes', 'blockedAttempts', 'accessibilityEnabled',
+                           'lastSyncAtMillis', 'individualPaused', 'approvedExceptionUntilMillis',
+                           'studentNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'studentUid', 'instId', 'adminUid', 'staffUids', 'classId', 'className',
+                           'studentName', 'rollNumber', 'guardianConsentGiven', 'status',
+                           'todayScreenMinutes', 'blockedAttempts', 'accessibilityEnabled',
+                           'lastSyncAtMillis', 'individualPaused', 'approvedExceptionUntilMillis',
+                           'studentNote', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInstitutionStudent(incoming(), instId, studentUid);
+
+        allow update: if isSignedIn() && isValidId(instId) && isValidId(studentUid) &&
+                         incoming().studentUid == existing().studentUid &&
+                         incoming().instId == existing().instId &&
+                         incoming().adminUid == existing().adminUid &&
+                         incoming().createdAt == existing().createdAt &&
+                         isValidInstitutionStudent(incoming(), instId, studentUid) && (
+                           isAdmin() ||
+                           (
+                             isOwner(studentUid) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'classId', 'className', 'studentName', 'rollNumber',
+                               'guardianConsentGiven', 'status', 'todayScreenMinutes',
+                               'blockedAttempts', 'accessibilityEnabled', 'lastSyncAtMillis',
+                               'studentNote', 'updatedAt'
+                             ])
+                           ) ||
+                           (
+                             (existing().adminUid == request.auth.uid || request.auth.uid in existing().staffUids) &&
+                             incoming().diff(existing()).affectedKeys().hasOnly([
+                               'status', 'classId', 'className', 'staffUids',
+                               'individualPaused', 'approvedExceptionUntilMillis', 'updatedAt'
+                             ])
+                           )
+                         );
+
+        allow delete: if isSignedIn() && isValidId(instId) && isValidId(studentUid) &&
+                         (existing().adminUid == request.auth.uid || isOwner(studentUid) || isAdmin());
+      }
+
+      match /notices/{noticeId} {
+        allow get, list: if isSignedIn() && isValidId(instId);
+
+        allow create: if isSignedIn() && isValidId(instId) && isValidId(noticeId) &&
+                         exists(/databases/$(database)/documents/institutions/$(instId)) &&
+                         request.auth.uid in get(/databases/$(database)/documents/institutions/$(instId)).data.staffUids &&
+                         incoming().authorUid == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'noticeId', 'instId', 'adminUid', 'staffUids', 'title', 'body',
+                           'targetClassId', 'priority', 'authorUid', 'authorName', 'createdAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'noticeId', 'instId', 'adminUid', 'staffUids', 'title', 'body',
+                           'targetClassId', 'priority', 'authorUid', 'authorName', 'createdAt'
+                         ]) &&
+                         isValidInstitutionNotice(incoming(), instId, noticeId);
+
+        allow update: if false;
+
+        allow delete: if isSignedIn() && isValidId(instId) && isValidId(noticeId) &&
+                         (existing().authorUid == request.auth.uid ||
+                          existing().adminUid == request.auth.uid ||
+                          isAdmin());
+      }
+
+      match /exceptions/{exceptionId} {
+        allow get: if isSignedIn() && isValidId(instId) && isValidId(exceptionId) &&
+                      (existing().studentUid == request.auth.uid ||
+                       existing().adminUid == request.auth.uid ||
+                       request.auth.uid in existing().staffUids ||
+                       isAdmin());
+
+        allow list: if isSignedIn() && isValidId(instId) &&
+                       (resource.data.studentUid == request.auth.uid ||
+                        resource.data.adminUid == request.auth.uid ||
+                        request.auth.uid in resource.data.staffUids ||
+                        isAdmin());
+
+        allow create: if isSignedIn() && isValidId(instId) && isValidId(exceptionId) &&
+                         exists(/databases/$(database)/documents/institutions/$(instId)) &&
+                         exists(/databases/$(database)/documents/institutions/$(instId)/students/$(request.auth.uid)) &&
+                         incoming().adminUid == get(/databases/$(database)/documents/institutions/$(instId)).data.adminUid &&
+                         incoming().studentUid == request.auth.uid &&
+                         incoming().status == 'PENDING' &&
+                         incoming().reviewedByUid == '' &&
+                         incoming().keys().hasAll([
+                           'exceptionId', 'instId', 'adminUid', 'staffUids', 'studentUid',
+                           'studentName', 'rollNumber', 'classId', 'reason', 'requestedMinutes',
+                           'status', 'reviewedByUid', 'reviewedByName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'exceptionId', 'instId', 'adminUid', 'staffUids', 'studentUid',
+                           'studentName', 'rollNumber', 'classId', 'reason', 'requestedMinutes',
+                           'status', 'reviewedByUid', 'reviewedByName', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidInstitutionException(incoming(), instId, exceptionId);
+
+        allow update: if isSignedIn() && isValidId(instId) && isValidId(exceptionId) &&
+                         incoming().exceptionId == existing().exceptionId &&
+                         incoming().instId == existing().instId &&
+                         incoming().studentUid == existing().studentUid &&
+                         incoming().reason == existing().reason &&
+                         incoming().requestedMinutes == existing().requestedMinutes &&
+                         incoming().createdAt == existing().createdAt &&
+                         (isAdmin() ||
+                          existing().adminUid == request.auth.uid ||
+                          request.auth.uid in existing().staffUids) &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'status', 'reviewedByUid', 'reviewedByName', 'staffUids', 'updatedAt'
+                         ]) &&
+                         isValidInstitutionException(incoming(), instId, exceptionId);
+
+        allow delete: if isSignedIn() && isValidId(instId) && isValidId(exceptionId) &&
+                         (existing().studentUid == request.auth.uid ||
+                          existing().adminUid == request.auth.uid ||
+                          isAdmin());
+      }
+    }
+
+    match /institution_codes/{code} {
+      allow get: if isSignedIn() && isValidId(code);
+      allow list: if false;
+
+      allow create: if isSignedIn() && isValidId(code) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'code', 'instId', 'instName', 'instType', 'role', 'createdByUid', 'createdAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'code', 'instId', 'instName', 'instType', 'role', 'createdByUid', 'createdAt'
+                       ]) &&
+                       isValidInstitutionCode(incoming(), code);
+
+      allow update: if false;
+
+      allow delete: if isSignedIn() && isValidId(code) &&
+                       (existing().createdByUid == request.auth.uid || isAdmin());
+    }
+  }
+}

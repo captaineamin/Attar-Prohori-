@@ -1,0 +1,1742 @@
+package com.example
+
+import android.Manifest
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color as AndroidColor
+import android.os.Build
+import android.os.Bundle
+import androidx.activity.ComponentActivity
+import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.compose.setContent
+import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BarChart
+import androidx.compose.material.icons.outlined.CalendarMonth
+import androidx.compose.material.icons.outlined.Home
+import androidx.compose.material.icons.outlined.Settings
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material3.Icon
+import androidx.compose.material3.NavigationBar
+import androidx.compose.material3.NavigationBarItem
+import androidx.compose.material3.NavigationBarItemDefaults
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
+import androidx.compose.material3.NavigationRailItemDefaults
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import androidx.credentials.CredentialManager
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.lifecycle.viewmodel.initializer
+import androidx.lifecycle.viewmodel.viewModelFactory
+import androidx.navigation.compose.NavHost
+import androidx.navigation.compose.composable
+import androidx.navigation.compose.currentBackStackEntryAsState
+import androidx.navigation.compose.rememberNavController
+import com.example.alarm.AlarmScheduler
+import com.example.alarm.AlarmService
+import com.example.alarm.WakeUpSessionGuard
+import com.example.data.remote.AdminConfig
+import com.example.data.remote.AdminRepository
+import com.example.data.remote.BillingRepository
+import com.example.data.remote.FirebaseSyncRepository
+import com.example.campus.InstitutionViewModel
+import com.example.parental.ParentalControlViewModel
+import com.example.ui.AdminDashboardUiState
+import com.example.ui.AdminViewModel
+import com.example.ui.BillingViewModel
+import com.example.ui.CloudSyncUiState
+import com.example.ui.CloudSyncViewModel
+import com.example.ui.MainViewModel
+import com.example.ui.Routes
+import com.example.ui.auth.AuthScreen
+import com.example.ui.auth.GoogleSignInHelper
+import com.example.ui.auth.OnboardingScreen
+import com.example.data.local.HopeLocalStore
+import com.example.data.local.MotivationMediaCacheManager
+import kotlinx.coroutines.launch
+import com.example.hope.HopeUserPreferences
+import com.example.ui.components.EmotionalCheckInOverlay
+import com.example.ui.components.MotivationPopupOverlay
+import com.example.ui.components.WarriorLaunchIntro
+import com.example.ui.screens.ActivationGuideScreen
+import com.example.ui.screens.AdminDashboardScreen
+import com.example.ui.screens.AlarmScreen
+import com.example.ui.screens.CampusControlScreen
+import com.example.ui.screens.FocusSanctuaryScreen
+import com.example.ui.screens.HomeScreen
+import com.example.ui.screens.HopeCenterScreen
+import com.example.audio.SoundscapeEngine
+import com.example.audio.SoundscapePreset
+import com.example.ui.screens.ApHifDashboardScreen
+import com.example.ui.screens.ApicDashboardScreen
+import com.example.ui.screens.MindfulLoopScreen
+import com.example.ui.screens.NightCurfewScreen
+import com.example.ui.screens.OfflineShieldScreen
+import com.example.ui.screens.ParentalControlScreen
+import com.example.ui.screens.PrayerSilenceScreen
+import com.example.ui.screens.ProtectionScreen
+import com.example.ui.screens.SacredToolsScreen
+import com.example.ui.screens.ScheduleScreen
+import com.example.ui.screens.SettingsScreen
+import com.example.ui.screens.SoldierScreen
+import com.example.ui.screens.StudyLockScreen
+import com.example.ui.screens.UpgradeProScreen
+import com.example.ui.screens.UsageReportScreen
+import com.example.ui.screens.WeeklyReportScreen
+import com.example.ui.screens.YouTubeStudyScreen
+import com.example.ui.theme.DeepEmerald
+import com.example.ui.theme.EmeraldLightBg
+import com.example.ui.theme.GoldCrest
+import com.example.ui.theme.GuardGreen
+import com.example.ui.theme.HikmatixGuardTheme
+import com.example.ui.theme.HikmatixThemeMode
+import com.example.ui.theme.HikmatixThemePreferences
+import com.example.ui.theme.InkPrimary
+import com.example.ui.theme.InkSecondary
+import com.example.ui.theme.NeonBlue
+import com.example.ui.theme.NeonBlueSoft
+import com.example.ui.theme.PureWhite
+import com.example.ui.theme.SurfaceSoft
+import com.example.ui.theme.SurfaceWhite
+import com.google.firebase.Firebase
+import com.google.firebase.auth.FirebaseAuth
+import com.google.firebase.auth.FirebaseUser
+import com.google.firebase.auth.auth
+import com.google.firebase.firestore.FirebaseFirestore
+import kotlinx.coroutines.delay
+
+class MainActivity : ComponentActivity() {
+
+    private var pendingSubRouteState by mutableStateOf<String?>(null)
+
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+        val initialMode = HikmatixThemePreferences.init(this)
+        pendingSubRouteState = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
+        val darkBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+        enableEdgeToEdge(statusBarStyle = darkBarStyle, navigationBarStyle = darkBarStyle)
+
+        setContent {
+            val themeMode by HikmatixThemePreferences.modeFlow.collectAsStateWithLifecycle(initialValue = initialMode)
+            val systemDark = isSystemInDarkTheme()
+            val resolvedIsDark = when (themeMode) {
+                HikmatixThemeMode.SYSTEM -> systemDark
+                HikmatixThemeMode.LIGHT -> false
+                HikmatixThemeMode.DARK -> true
+            }
+            var isColdIntroVisible by rememberSaveable {
+                mutableStateOf(pendingSubRouteState.isNullOrBlank())
+            }
+            LaunchedEffect(resolvedIsDark, isColdIntroVisible) {
+                val style = if (resolvedIsDark || isColdIntroVisible) {
+                    SystemBarStyle.dark(AndroidColor.TRANSPARENT)
+                } else {
+                    SystemBarStyle.light(AndroidColor.TRANSPARENT, AndroidColor.TRANSPARENT)
+                }
+                enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
+            }
+            HikmatixGuardTheme(themeMode = themeMode) {
+                HikmatixAuthRoot(
+                    initialSubRoute = pendingSubRouteState,
+                    onSubRouteConsumed = { pendingSubRouteState = null },
+                    themeMode = themeMode,
+                    onSelectThemeMode = { mode -> HikmatixThemePreferences.setMode(this@MainActivity, mode) },
+                    showColdIntro = isColdIntroVisible,
+                    onColdIntroFinished = { isColdIntroVisible = false }
+                )
+            }
+        }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        val nextRoute = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
+        if (nextRoute != null) {
+            pendingSubRouteState = nextRoute
+        }
+    }
+
+    companion object {
+        const val EXTRA_START_ROUTE = "extra_start_route"
+
+        private val ALLOWED_EXTERNAL_START_ROUTES = setOf(
+            Routes.USAGE_REPORT,
+            Routes.SCHEDULE,
+            Routes.SETTINGS,
+            Routes.ALARM,
+            Routes.PROTECTION,
+            Routes.APP_BLOCK,
+            Routes.STUDY_LOCK,
+            Routes.FOCUS_MODE,
+            Routes.PRAYER_SILENCE,
+            Routes.SOLDIER,
+            Routes.NIGHT_CURFEW,
+            Routes.YOUTUBE_STUDY,
+            Routes.PARENTAL_CONTROL,
+            Routes.CAMPUS_CONTROL,
+            Routes.HOPE_CENTER,
+            Routes.UPGRADE_PRO,
+            Routes.ACTIVATION_GUIDE,
+            Routes.WEEKLY_REPORT,
+            Routes.OFFLINE_SHIELD,
+            Routes.SACRED_TOOLS,
+            Routes.MINDFUL_LOOP,
+            Routes.APIC_DASHBOARD,
+            Routes.AP_HIF_HUB
+        )
+
+        internal fun sanitizeStartRoute(rawRoute: String?): String? {
+            val cleaned = rawRoute?.trim().orEmpty()
+            return cleaned.takeIf { it in ALLOWED_EXTERNAL_START_ROUTES }
+        }
+    }
+}
+
+private data class BottomNavItem(
+    val route: String,
+    val label: String,
+    val selectedIcon: ImageVector,
+    val unselectedIcon: ImageVector,
+    val testTag: String
+)
+
+@Composable
+fun HikmatixAuthRoot(
+    initialSubRoute: String? = null,
+    onSubRouteConsumed: () -> Unit = {},
+    themeMode: HikmatixThemeMode = HikmatixThemeMode.SYSTEM,
+    onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
+    showColdIntro: Boolean = false,
+    onColdIntroFinished: () -> Unit = {}
+) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val credentialManager = remember(context) { CredentialManager.create(context) }
+
+    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+    var isSigningOut by remember { mutableStateOf(false) }
+
+    DisposableEffect(Unit) {
+        val listener = FirebaseAuth.AuthStateListener { auth ->
+            currentUser = auth.currentUser
+        }
+        Firebase.auth.addAuthStateListener(listener)
+        onDispose { Firebase.auth.removeAuthStateListener(listener) }
+    }
+
+    var localIntroDone by rememberSaveable { mutableStateOf(!initialSubRoute.isNullOrBlank()) }
+    val coldIntroVisible = showColdIntro && !localIntroDone
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(androidx.compose.ui.graphics.Color(0xFF05080E))
+    ) {
+        val activeUser = if (isSigningOut) null else currentUser
+        if (activeUser == null) {
+            AuthScreen(
+                onAuthSuccess = {
+                    isSigningOut = false
+                    currentUser = Firebase.auth.currentUser
+                }
+            )
+        } else {
+            HikmatixMainApp(
+                currentUser = activeUser,
+                initialSubRoute = initialSubRoute,
+                onSubRouteConsumed = onSubRouteConsumed,
+                themeMode = themeMode,
+                onSelectThemeMode = onSelectThemeMode,
+                onSignOut = {
+                    GoogleSignInHelper.signOut(
+                        credentialManager = credentialManager,
+                        scope = scope,
+                        beforeFirebaseSignOut = {
+                            SoundscapeEngine.stop()
+                            isSigningOut = true
+                            delay(80L)
+                        },
+                        onSignOutComplete = {
+                            isSigningOut = false
+                        }
+                    )
+                }
+            )
+        }
+        if (coldIntroVisible) {
+            WarriorLaunchIntro(
+                onFinished = {
+                    localIntroDone = true
+                    onColdIntroFinished()
+                }
+            )
+        }
+    }
+}
+
+@Composable
+fun HikmatixMainApp(
+    currentUser: FirebaseUser,
+    initialSubRoute: String? = null,
+    onSubRouteConsumed: () -> Unit = {},
+    themeMode: HikmatixThemeMode = HikmatixThemeMode.SYSTEM,
+    onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
+    onSignOut: () -> Unit = {},
+    viewModel: MainViewModel = viewModel()
+) {
+    val context = LocalContext.current
+    val app = context.applicationContext as HikmatixApp
+
+    val uid = currentUser.uid
+    val isAdmin = remember(currentUser.email, currentUser.isEmailVerified) {
+        AdminConfig.isAdminUser(currentUser.email, currentUser.isEmailVerified)
+    }
+
+    val cloudViewModel: CloudSyncViewModel = viewModel(
+        key = uid,
+        factory = viewModelFactory {
+            initializer {
+                val db = FirebaseFirestore.getInstance(
+                    app.getString(R.string.firestore_database_id)
+                )
+                CloudSyncViewModel(
+                    cloudRepo = FirebaseSyncRepository(db),
+                    localRepo = app.repository,
+                    currentUserId = uid
+                )
+            }
+        }
+    )
+    val syncState by cloudViewModel.syncState.collectAsStateWithLifecycle()
+
+    val billingViewModel: BillingViewModel = viewModel(
+        key = "billing_$uid",
+        factory = viewModelFactory {
+            initializer {
+                val db = FirebaseFirestore.getInstance(
+                    app.getString(R.string.firestore_database_id)
+                )
+                BillingViewModel(
+                    billingRepo = BillingRepository(db),
+                    localRepo = app.repository,
+                    currentUserId = uid
+                )
+            }
+        }
+    )
+    val billingRequestsState by billingViewModel.requestsState.collectAsStateWithLifecycle()
+    val billingBusy by billingViewModel.isBusy.collectAsStateWithLifecycle()
+    val billingStatusMsg by billingViewModel.statusMessage.collectAsStateWithLifecycle()
+
+    val adminViewModel: AdminViewModel? = if (isAdmin) {
+        viewModel(
+            key = "admin_$uid",
+            factory = viewModelFactory {
+                initializer {
+                    val db = FirebaseFirestore.getInstance(
+                        app.getString(R.string.firestore_database_id)
+                    )
+                    AdminViewModel(AdminRepository(db))
+                }
+            }
+        )
+    } else {
+        null
+    }
+
+    val activeMotivationsRepo = remember(uid) {
+        val db = FirebaseFirestore.getInstance(app.getString(R.string.firestore_database_id))
+        FirebaseSyncRepository(db)
+    }
+    val activeMotivationsFlow = remember(uid) { activeMotivationsRepo.observeActiveMotivations() }
+    val activeMotivations by activeMotivationsFlow.collectAsStateWithLifecycle(initialValue = emptyList())
+
+    val hopeStore = remember(app) { HopeLocalStore(app) }
+    val hopePrefs by hopeStore.stateFlow.collectAsStateWithLifecycle(initialValue = HopeUserPreferences())
+    val hopeScope = rememberCoroutineScope()
+    var showEmotionalCheckIn by remember { mutableStateOf(false) }
+    var manualMotivationToShow by remember { mutableStateOf<com.example.data.remote.MotivationDoc?>(null) }
+    val viewedMetricSentIds = remember { mutableSetOf<String>() }
+
+    // Background offline cache pre-download for eligible Firebase media when user allows autoDownload
+    LaunchedEffect(activeMotivations, hopePrefs.autoDownloadEnabled) {
+        if (!hopePrefs.autoDownloadEnabled) return@LaunchedEffect
+        activeMotivations.filter { it.autoDownload }.forEach { mot ->
+            if (mot.imageUrl.startsWith("https://", true)) {
+                MotivationMediaCacheManager.downloadIfNeeded(app, mot.imageUrl, isVideo = false)
+            }
+            if (mot.audioUrl.startsWith("https://", true)) {
+                MotivationMediaCacheManager.downloadIfNeeded(app, mot.audioUrl, isVideo = false)
+            }
+            if (mot.videoUrl.startsWith("https://", true)) {
+                MotivationMediaCacheManager.downloadIfNeeded(app, mot.videoUrl, isVideo = true)
+            }
+        }
+    }
+
+    val initialCloudProfileResolved by cloudViewModel.initialCloudProfileResolved.collectAsStateWithLifecycle()
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    val navController = rememberNavController()
+
+    val settings by viewModel.settings.collectAsStateWithLifecycle()
+    val alarms by viewModel.alarms.collectAsStateWithLifecycle()
+    val ayahs by viewModel.ayahs.collectAsStateWithLifecycle()
+    val activeFiveHourLocks by viewModel.activeFiveHourLocks.collectAsStateWithLifecycle()
+    val protectionEvents by viewModel.protectionEvents.collectAsStateWithLifecycle()
+    val customFilterRules by viewModel.customFilterRules.collectAsStateWithLifecycle()
+    val blockedApps by viewModel.blockedApps.collectAsStateWithLifecycle()
+    val installedApps by viewModel.installedApps.collectAsStateWithLifecycle()
+    val todayUsage by viewModel.todayUsage.collectAsStateWithLifecycle()
+    val weeklyTotals by viewModel.weeklyTotals.collectAsStateWithLifecycle()
+    val permissions by viewModel.permissions.collectAsStateWithLifecycle()
+    val mathRecords by viewModel.mathRecords.collectAsStateWithLifecycle()
+    val examCountdowns by viewModel.examCountdowns.collectAsStateWithLifecycle()
+    val batchedNotifications by viewModel.batchedNotifications.collectAsStateWithLifecycle()
+    val recentUsageLogs by viewModel.recentUsageLogs.collectAsStateWithLifecycle()
+    val apicSnapshots by viewModel.apicSnapshots.collectAsStateWithLifecycle()
+    val apicInterventions by viewModel.apicInterventions.collectAsStateWithLifecycle()
+    val hifEnergySamples by viewModel.hifEnergySamples.collectAsStateWithLifecycle()
+    val hifIntentSessions by viewModel.hifIntentSessions.collectAsStateWithLifecycle()
+    val hifFeedbackEvents by viewModel.hifFeedbackEvents.collectAsStateWithLifecycle()
+    val soundscapeState by viewModel.soundscapeState.collectAsStateWithLifecycle()
+    val soldierSchedule by viewModel.soldierSchedule.collectAsStateWithLifecycle()
+    val soldierSyncing by viewModel.soldierSyncing.collectAsStateWithLifecycle()
+    val soldierSyncMessage by viewModel.soldierSyncMessage.collectAsStateWithLifecycle()
+
+    val parentalViewModel: ParentalControlViewModel = viewModel()
+    val parentalUiState by parentalViewModel.uiState.collectAsStateWithLifecycle()
+
+    val campusViewModel: InstitutionViewModel = viewModel(key = "campus_$uid")
+    val campusUiState by campusViewModel.uiState.collectAsStateWithLifecycle()
+
+    var proClockMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    LaunchedEffect(settings.subscriptionExpiresAtMillis, isAdmin) {
+        proClockMillis = System.currentTimeMillis()
+        while (!isAdmin && settings.subscriptionExpiresAtMillis > 0L) {
+            delay(30_000L)
+            proClockMillis = System.currentTimeMillis()
+        }
+    }
+    val hasProAccess = isAdmin || settings.hasActivePro(proClockMillis)
+    var upgradePromptFeature by remember { mutableStateOf<String?>(null) }
+    var onboardingGateTimeoutElapsed by remember { mutableStateOf(false) }
+
+    LaunchedEffect(uid) {
+        delay(1800L)
+        onboardingGateTimeoutElapsed = true
+    }
+
+    val notificationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { }
+
+    LaunchedEffect(Unit) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            val granted = ContextCompat.checkSelfPermission(
+                context,
+                Manifest.permission.POST_NOTIFICATIONS
+            ) == PackageManager.PERMISSION_GRANTED
+            if (!granted) {
+                notificationLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    var subRouteGateBypassed by remember(uid) { mutableStateOf(false) }
+    val cloudGateReady = initialCloudProfileResolved || onboardingGateTimeoutElapsed
+    val allowMainShell = subRouteGateBypassed || !initialSubRoute.isNullOrBlank()
+    val entryStage = when {
+        allowMainShell -> 3
+        !settings.onboardingCompleted && !cloudGateReady -> 0
+        cloudGateReady && !settings.onboardingCompleted -> 1
+        settings.onboardingCompleted && !settings.activationGuideCompleted -> 2
+        else -> 3
+    }
+
+    LaunchedEffect(entryStage, initialSubRoute) {
+        if (entryStage == 3 && !initialSubRoute.isNullOrBlank()) {
+            subRouteGateBypassed = true
+            navController.navigate(initialSubRoute) {
+                launchSingleTop = true
+            }
+            onSubRouteConsumed()
+        }
+    }
+
+    LaunchedEffect(hasProAccess, settings.pendingWakeUpStage) {
+        if (hasProAccess &&
+            settings.isWakeUpVerificationActive() &&
+            !WakeUpSessionGuard.isRecentlyDismissed(context, settings.pendingWakeUpAlarmId)
+        ) {
+            val resumeIntent = Intent(context, AlarmService::class.java).apply {
+                putExtra(AlarmScheduler.EXTRA_ALARM_ID, settings.pendingWakeUpAlarmId)
+                putExtra(AlarmService.EXTRA_TEST_RING, settings.pendingWakeUpIsTestRing)
+                putExtra(AlarmService.EXTRA_SOUND_ID, settings.pendingWakeUpSoundId)
+                if (settings.pendingWakeUpCustomUri.isNotBlank()) {
+                    putExtra(AlarmService.EXTRA_CUSTOM_AUDIO_URI, settings.pendingWakeUpCustomUri)
+                }
+            }
+            runCatching { ContextCompat.startForegroundService(context, resumeIntent) }
+        }
+    }
+
+    LaunchedEffect(hasProAccess, settings.soldierEnabled, settings.religion) {
+        if (hasProAccess && settings.isSoldierAllowedForUser && settings.soldierEnabled) {
+            viewModel.ensureSoldierAnnualSchedule(forceApiRefresh = false)
+        }
+    }
+
+    LaunchedEffect(settings.isChildModeActive, uid) {
+        if (settings.isChildModeActive && uid.isNotBlank()) {
+            parentalViewModel.publishOrSyncChildTelemetry()
+        }
+    }
+
+    LaunchedEffect(settings.isCampusStudentActive, uid) {
+        if (settings.isCampusStudentActive && uid.isNotBlank()) {
+            campusViewModel.publishOrSyncStudentTelemetry()
+        }
+    }
+
+    DisposableEffect(lifecycleOwner, hasProAccess, settings.pendingWakeUpStage, settings.soldierEnabled, settings.religion) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                viewModel.refreshSystemState()
+                if (hasProAccess && settings.isSoldierAllowedForUser && settings.soldierEnabled) {
+                    viewModel.ensureSoldierAnnualSchedule(forceApiRefresh = false)
+                }
+                if (hasProAccess &&
+                    settings.isWakeUpVerificationActive() &&
+                    !WakeUpSessionGuard.isRecentlyDismissed(context, settings.pendingWakeUpAlarmId)
+                ) {
+                    val resumeIntent = Intent(context, AlarmService::class.java).apply {
+                        putExtra(AlarmScheduler.EXTRA_ALARM_ID, settings.pendingWakeUpAlarmId)
+                        putExtra(AlarmService.EXTRA_TEST_RING, settings.pendingWakeUpIsTestRing)
+                        putExtra(AlarmService.EXTRA_SOUND_ID, settings.pendingWakeUpSoundId)
+                        if (settings.pendingWakeUpCustomUri.isNotBlank()) {
+                            putExtra(AlarmService.EXTRA_CUSTOM_AUDIO_URI, settings.pendingWakeUpCustomUri)
+                        }
+                    }
+                    runCatching { ContextCompat.startForegroundService(context, resumeIntent) }
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
+
+    when (entryStage) {
+        0 -> {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color(0xFF05080E))
+                    .testTag("seamless_entry_gate")
+            )
+        }
+
+            1 -> {
+                // One-time Steps 2 & 3 of Onboarding (Religion -> Country & Study Cohort)
+                OnboardingScreen(
+                    initialReligion = settings.resolvedReligion,
+                    initialCountryCode = settings.countryCode,
+                    initialStudyGroup = settings.studyGroup,
+                    onCompleteOnboarding = viewModel::saveUserProfileOnboarding
+                )
+            }
+
+            2 -> {
+                // 7-Step Animated Protection & Private DNS Activation Guide
+                ActivationGuideScreen(
+                    permissions = permissions,
+                    isFirstTimeFlow = true,
+                    onRefreshPermissions = viewModel::refreshSystemState,
+                    onFinishSetup = viewModel::completeActivationGuide,
+                    onSkipSetup = viewModel::completeActivationGuide
+                )
+            }
+
+            else -> {
+                val navItems = listOf(
+                    BottomNavItem(Routes.HOME, "Home", Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
+                    BottomNavItem(Routes.USAGE_REPORT, "Usage", Icons.Rounded.BarChart, Icons.Outlined.BarChart, "nav_usage"),
+                    BottomNavItem(Routes.SCHEDULE, "Schedule", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth, "nav_schedule"),
+                    BottomNavItem(Routes.SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
+                )
+
+                val navBackStackEntry by navController.currentBackStackEntryAsState()
+                val currentRoute = navBackStackEntry?.destination?.route ?: Routes.HOME
+                val showTopLevelNav = currentRoute in navItems.map { it.route }
+
+                BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
+                    val useNavRail = maxWidth >= 600.dp
+
+        Scaffold(
+            containerColor = SurfaceWhite,
+            contentWindowInsets = when {
+                currentRoute == Routes.FOCUS_MODE -> WindowInsets(0, 0, 0, 0)
+                showTopLevelNav && !useNavRail -> WindowInsets.statusBars
+                else -> WindowInsets.safeDrawing
+            },
+            bottomBar = {
+                if (showTopLevelNav && !useNavRail) {
+                    NavigationBar(
+                        containerColor = SurfaceWhite,
+                        contentColor = InkPrimary
+                    ) {
+                        navItems.forEach { item ->
+                            val selected = currentRoute == item.route
+                            NavigationBarItem(
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) {
+                                        navController.navigate(item.route) {
+                                            popUpTo(Routes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label
+                                    )
+                                },
+                                label = { Text(item.label, maxLines = 1) },
+                                colors = NavigationBarItemDefaults.colors(
+                                    selectedIconColor = DeepEmerald,
+                                    selectedTextColor = DeepEmerald,
+                                    indicatorColor = EmeraldLightBg,
+                                    unselectedIconColor = InkSecondary,
+                                    unselectedTextColor = InkSecondary
+                                ),
+                                modifier = Modifier.testTag(item.testTag)
+                            )
+                        }
+                    }
+                }
+            }
+        ) { innerPadding ->
+            Row(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(innerPadding)
+            ) {
+                if (showTopLevelNav && useNavRail) {
+                    NavigationRail(
+                        containerColor = SurfaceWhite,
+                        modifier = Modifier.navigationBarsPadding()
+                    ) {
+                        navItems.forEach { item ->
+                            val selected = currentRoute == item.route
+                            NavigationRailItem(
+                                selected = selected,
+                                onClick = {
+                                    if (!selected) {
+                                        navController.navigate(item.route) {
+                                            popUpTo(Routes.HOME) { saveState = true }
+                                            launchSingleTop = true
+                                            restoreState = true
+                                        }
+                                    }
+                                },
+                                icon = {
+                                    Icon(
+                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
+                                        contentDescription = item.label
+                                    )
+                                },
+                                label = { Text(item.label, maxLines = 1) },
+                                colors = NavigationRailItemDefaults.colors(
+                                    selectedIconColor = DeepEmerald,
+                                    selectedTextColor = DeepEmerald,
+                                    indicatorColor = EmeraldLightBg,
+                                    unselectedIconColor = InkSecondary,
+                                    unselectedTextColor = InkSecondary
+                                ),
+                                modifier = Modifier.testTag("${item.testTag}_rail")
+                            )
+                        }
+                    }
+                }
+
+                Box(modifier = Modifier.weight(1f)) {
+                NavHost(
+                    navController = navController,
+                    startDestination = Routes.HOME
+                ) {
+                    composable(Routes.HOME) {
+                        HomeScreen(
+                            settings = settings,
+                            alarms = alarms,
+                            activeFiveHourLocks = activeFiveHourLocks,
+                            blockedApps = blockedApps,
+                            protectionEvents = protectionEvents,
+                            permissions = permissions,
+                            exams = examCountdowns,
+                            batchedNotifications = batchedNotifications,
+                            userDisplayName = currentUser.displayName,
+                            userEmail = currentUser.email,
+                            isAdmin = isAdmin,
+                            isProOrAdmin = hasProAccess,
+                            themeMode = themeMode,
+                            onSelectThemeMode = onSelectThemeMode,
+                            onOpenAlarm = { navController.navigate(Routes.ALARM) },
+                            onOpenProtection = { navController.navigate(Routes.PROTECTION) },
+                            onOpenAppBlock = { navController.navigate(Routes.APP_BLOCK) },
+                            onOpenFocusMode = { navController.navigate(Routes.FOCUS_MODE) },
+                            onOpenPrayerSilence = { navController.navigate(Routes.PRAYER_SILENCE) },
+                            onOpenStudyLock = { navController.navigate(Routes.STUDY_LOCK) },
+                            onOpenSoldier = { navController.navigate(Routes.SOLDIER) },
+                            onOpenNightCurfew = { navController.navigate(Routes.NIGHT_CURFEW) },
+                            onOpenYouTubeStudy = { navController.navigate(Routes.YOUTUBE_STUDY) },
+                            onOpenParentalControl = { navController.navigate(Routes.PARENTAL_CONTROL) },
+                            onOpenCampusControl = { navController.navigate(Routes.CAMPUS_CONTROL) },
+                            onOpenHopeCenter = { navController.navigate(Routes.HOPE_CENTER) },
+                            onOpenActivationGuide = { navController.navigate(Routes.ACTIVATION_GUIDE) },
+                            onOpenWeeklyReport = { navController.navigate(Routes.WEEKLY_REPORT) },
+                            onOpenOfflineShield = { navController.navigate(Routes.OFFLINE_SHIELD) },
+                            onOpenSacredTools = { navController.navigate(Routes.SACRED_TOOLS) },
+                            onOpenMindfulLoop = { navController.navigate(Routes.MINDFUL_LOOP) },
+                            onOpenApicDashboard = { navController.navigate(Routes.APIC_DASHBOARD) },
+                            onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
+                            onClearBatchedNotifications = viewModel::clearBatchedNotifications,
+                            onDismissFocusDigest = viewModel::dismissFocusDigest,
+                            onOpenUsageReport = {
+                                navController.navigate(Routes.USAGE_REPORT) {
+                                    popUpTo(Routes.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onOpenSchedule = {
+                                navController.navigate(Routes.SCHEDULE) {
+                                    popUpTo(Routes.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onOpenSettings = {
+                                navController.navigate(Routes.SETTINGS) {
+                                    popUpTo(Routes.HOME) { saveState = true }
+                                    launchSingleTop = true
+                                    restoreState = true
+                                }
+                            },
+                            onOpenAdminPanel = { navController.navigate(Routes.ADMIN_PANEL) },
+                            onSignOut = onSignOut,
+                            onOpenUpgradePro = {
+                                upgradePromptFeature = null
+                                navController.navigate(Routes.UPGRADE_PRO)
+                            },
+                            onDismissNotice = viewModel::dismissGlobalNotice
+                        )
+                    }
+
+                    val navigateHomeFromTab = {
+                        navController.navigate(Routes.HOME) {
+                            popUpTo(Routes.HOME) { saveState = true }
+                            launchSingleTop = true
+                            restoreState = true
+                        }
+                    }
+
+                    composable(Routes.USAGE_REPORT) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = navigateHomeFromTab
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Usage Report",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = navigateHomeFromTab
+                            )
+                        } else {
+                            UsageReportScreen(
+                                language = settings.language,
+                                todayUsage = todayUsage,
+                                weeklyTotals = weeklyTotals,
+                                blockedRules = blockedApps,
+                                permissions = permissions,
+                                onRefresh = { viewModel.refreshSystemState() },
+                                settings = settings,
+                                protectionEvents = protectionEvents,
+                                mathRecords = mathRecords,
+                                batchedNotifications = batchedNotifications,
+                                recentUsageLogs = recentUsageLogs
+                            )
+                        }
+                    }
+
+                    composable(Routes.SCHEDULE) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = navigateHomeFromTab
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "App Schedule",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = navigateHomeFromTab
+                            )
+                        } else {
+                            ScheduleScreen(
+                                language = settings.language,
+                                installedApps = installedApps,
+                                blockedRules = blockedApps,
+                                onSaveSchedule = viewModel::setScheduleRule,
+                                onDeleteSchedule = viewModel::removeScheduleRule
+                            )
+                        }
+                    }
+
+                    composable(Routes.SETTINGS) {
+                        SettingsScreen(
+                            settings = settings,
+                            permissions = permissions,
+                            syncState = syncState,
+                            userDisplayName = currentUser.displayName,
+                            userEmail = currentUser.email,
+                            isAdmin = isAdmin,
+                            themeMode = themeMode,
+                            onSelectThemeMode = onSelectThemeMode,
+                            onOpenAdminPanel = { navController.navigate(Routes.ADMIN_PANEL) },
+                            onOpenUpgradePro = {
+                                upgradePromptFeature = null
+                                navController.navigate(Routes.UPGRADE_PRO)
+                            },
+                            onOpenActivationGuide = { navController.navigate(Routes.ACTIVATION_GUIDE) },
+                            onSignOut = onSignOut,
+                            onToggleVisualDetection = { enabled ->
+                                if (hasProAccess && !(settings.accountSuspended && !isAdmin)) {
+                                    viewModel.setVisualDetectionEnabled(enabled)
+                                } else {
+                                    upgradePromptFeature = "Visual Auto Detection"
+                                    navController.navigate(Routes.UPGRADE_PRO)
+                                }
+                            },
+                            onRefreshPermissions = viewModel::refreshSystemState
+                        )
+                    }
+
+                    composable(Routes.UPGRADE_PRO) {
+                        UpgradeProScreen(
+                            settings = settings,
+                            requestsState = billingRequestsState,
+                            isBusy = billingBusy,
+                            statusMessage = billingStatusMsg,
+                            promptedFeature = upgradePromptFeature,
+                            isAdmin = isAdmin,
+                            onDismissStatus = billingViewModel::clearStatusMessage,
+                            onSubmitPayment = billingViewModel::submitPaymentRequest,
+                            onRedeemCode = billingViewModel::redeemLicenseCode,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.ADMIN_PANEL) {
+                        if (isAdmin && adminViewModel != null) {
+                            val adminUiState by adminViewModel.dashboardState.collectAsStateWithLifecycle()
+                            val adminBusy by adminViewModel.isBusy.collectAsStateWithLifecycle()
+                            val adminStatusMsg by adminViewModel.statusMessage.collectAsStateWithLifecycle()
+                            AdminDashboardScreen(
+                                language = settings.language,
+                                adminEmail = currentUser.email ?: AdminConfig.ADMIN_EMAIL,
+                                uiState = adminUiState,
+                                isBusy = adminBusy,
+                                statusMessage = adminStatusMsg,
+                                onDismissStatus = adminViewModel::clearStatusMessage,
+                                onUpdateUserEntitlement = adminViewModel::updateUserEntitlement,
+                                onPublishNotice = adminViewModel::publishGlobalNotice,
+                                onAddGlobalRule = adminViewModel::addGlobalBlockedItem,
+                                onRemoveGlobalRule = adminViewModel::removeGlobalBlockedItem,
+                                onSaveCommerceConfig = adminViewModel::saveCommerceConfig,
+                                onApprovePayment = adminViewModel::approvePaymentRequest,
+                                onRejectPayment = adminViewModel::rejectPaymentRequest,
+                                onCreateLicenseCode = adminViewModel::createLicenseCode,
+                                onToggleLicenseActive = adminViewModel::toggleLicenseCodeActive,
+                                onDeleteLicenseCode = adminViewModel::deleteLicenseCode,
+                                onSaveMotivation = adminViewModel::saveMotivationCampaign,
+                                onToggleMotivationActive = adminViewModel::toggleMotivationActive,
+                                onDeleteMotivation = adminViewModel::deleteMotivation,
+                                onSaveRemoteConfig = adminViewModel::saveRemoteSystemConfig,
+                                onUpdateSupportTicket = adminViewModel::updateSupportTicket,
+                                onDeleteSupportTicket = adminViewModel::deleteSupportTicket,
+                                onOpenParentalControl = { navController.navigate(Routes.PARENTAL_CONTROL) },
+                                onOpenCampusControl = { navController.navigate(Routes.CAMPUS_CONTROL) },
+                                onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
+                                onRecordQaException = adminViewModel::recordQaException,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            LaunchedEffect(Unit) {
+                                navController.popBackStack()
+                            }
+                        }
+                    }
+
+                    composable(Routes.ALARM) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Smart Alarm",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            AlarmScreen(
+                                language = settings.language,
+                                alarms = alarms,
+                                permissions = permissions,
+                                onSaveAlarm = viewModel::saveAlarm,
+                                onToggleAlarm = viewModel::toggleAlarm,
+                                onDeleteAlarm = viewModel::deleteAlarm,
+                                onTestRing = viewModel::triggerTestAlarm,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.PROTECTION) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Protection Shield",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            ProtectionScreen(
+                                settings = settings,
+                                ayahs = ayahs,
+                                activeFiveHourLocks = activeFiveHourLocks,
+                                recentEvents = protectionEvents,
+                                customFilterRules = customFilterRules,
+                                permissions = permissions,
+                                syncState = syncState,
+                                installedApps = installedApps,
+                                blockedRules = blockedApps,
+                                initialSection = null,
+                                onToggleProtection = viewModel::setProtectionEnabled,
+                                onToggleBlockAllAdultWebsites = viewModel::setBlockAllAdultWebsites,
+                                onToggleVisualDetection = viewModel::setVisualDetectionEnabled,
+                                onToggleBlur = viewModel::setAdultBlurEnabled,
+                                onToggleAntiTamper = viewModel::setAntiTamperEnabled,
+                                onToggleReelsBlock = viewModel::setReelsBlockEnabled,
+                                onToggleReelsPlatform = viewModel::setReelsPlatformEnabled,
+                                onToggleCustomFiveHourLock = viewModel::setCustomFilterFiveHourLock,
+                                onActivateStrictMode = viewModel::activateStrictMode,
+                                onLockFeatureDuration = viewModel::lockFeatureForDuration,
+                                onSetWebsiteFilterMode = viewModel::setWebsiteFilterMode,
+                                onSetAllowedWebsite = viewModel::setAllowedWebsite,
+                                onAddCustomFilterRule = viewModel::addCustomFilterRule,
+                                onToggleCustomFilterRule = viewModel::toggleCustomFilterRule,
+                                onDeleteCustomFilterRule = viewModel::deleteCustomFilterRule,
+                                onToggleAlwaysBlock = viewModel::toggleAlwaysBlock,
+                                onSetTempBlock = viewModel::setTemporaryBlock,
+                                onStartFocusSession = { d, l, pkgs -> viewModel.startFocusSession(d, l, pkgs, false) },
+                                onStopFocusSession = viewModel::stopFocusSession,
+                                onRefreshPermissions = viewModel::refreshSystemState,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.NIGHT_CURFEW) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Night Curfew Lock",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            NightCurfewScreen(
+                                settings = settings,
+                                permissions = permissions,
+                                onUpdateCurfew = viewModel::updateNightCurfewConfig,
+                                onLockFeatureDuration = viewModel::lockFeatureForDuration,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.YOUTUBE_STUDY) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "YouTube Study Mode",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            YouTubeStudyScreen(
+                                settings = settings,
+                                permissions = permissions,
+                                onUpdateConfig = viewModel::updateYouTubeStudyConfig,
+                                onSetAllowedChannel = viewModel::setYouTubeAllowedChannel,
+                                onLockFeatureDuration = viewModel::lockFeatureForDuration,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.APP_BLOCK) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "App Block",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            ProtectionScreen(
+                                settings = settings,
+                                ayahs = ayahs,
+                                activeFiveHourLocks = activeFiveHourLocks,
+                                recentEvents = protectionEvents,
+                                customFilterRules = customFilterRules,
+                                permissions = permissions,
+                                syncState = syncState,
+                                installedApps = installedApps,
+                                blockedRules = blockedApps,
+                                initialSection = "app_block",
+                                onToggleProtection = viewModel::setProtectionEnabled,
+                                onToggleBlockAllAdultWebsites = viewModel::setBlockAllAdultWebsites,
+                                onToggleVisualDetection = viewModel::setVisualDetectionEnabled,
+                                onToggleBlur = viewModel::setAdultBlurEnabled,
+                                onToggleAntiTamper = viewModel::setAntiTamperEnabled,
+                                onToggleReelsBlock = viewModel::setReelsBlockEnabled,
+                                onToggleReelsPlatform = viewModel::setReelsPlatformEnabled,
+                                onToggleCustomFiveHourLock = viewModel::setCustomFilterFiveHourLock,
+                                onActivateStrictMode = viewModel::activateStrictMode,
+                                onLockFeatureDuration = viewModel::lockFeatureForDuration,
+                                onSetWebsiteFilterMode = viewModel::setWebsiteFilterMode,
+                                onSetAllowedWebsite = viewModel::setAllowedWebsite,
+                                onAddCustomFilterRule = viewModel::addCustomFilterRule,
+                                onToggleCustomFilterRule = viewModel::toggleCustomFilterRule,
+                                onDeleteCustomFilterRule = viewModel::deleteCustomFilterRule,
+                                onToggleAlwaysBlock = viewModel::toggleAlwaysBlock,
+                                onSetTempBlock = viewModel::setTemporaryBlock,
+                                onStartFocusSession = { d, l, pkgs -> viewModel.startFocusSession(d, l, pkgs, false) },
+                                onStopFocusSession = viewModel::stopFocusSession,
+                                onRefreshPermissions = viewModel::refreshSystemState,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.FOCUS_MODE) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Focus Mode Sanctuary",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            FocusSanctuaryScreen(
+                                settings = settings,
+                                onStartFocusSession = viewModel::startFocusSession,
+                                onStopFocusSession = viewModel::stopFocusSession,
+                                onSaveCustomImagePath = viewModel::setFocusCustomImagePath,
+                                onSaveCustomAudio = viewModel::setFocusCustomAudio,
+                                onSaveCustomNote = viewModel::setFocusCustomNote,
+                                onToggleFocusLock = viewModel::setFocusLockEnabled,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.PRAYER_SILENCE) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Auto-Silent Prayer Times",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            PrayerSilenceScreen(
+                                settings = settings,
+                                schedule = soldierSchedule,
+                                permissions = permissions,
+                                onTogglePrayerSilence = viewModel::setPrayerSilenceEnabled,
+                                onToggleWaqtSilence = viewModel::setPrayerSilenceWaqtEnabled,
+                                onSetGlobalDuration = viewModel::setPrayerSilenceDurationMinutes,
+                                onUpdateWaqtOffsets = viewModel::setPrayerSilenceWaqtOffsets,
+                                onSelectMadhab = viewModel::updateSoldierMadhab,
+                                onSelectMethod = viewModel::updateSoldierMethod,
+                                onSelectWorldCity = viewModel::selectSoldierWorldCity,
+                                onSaveCustomCity = viewModel::saveSoldierCustomCity,
+                                onAutoDetectLocation = viewModel::autoDetectSoldierLocation,
+                                onSyncFullYear = { viewModel.ensureSoldierAnnualSchedule(forceApiRefresh = true) },
+                                onLockFeatureDuration = viewModel::lockFeatureForDuration,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.STUDY_LOCK) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "Smart Study Lock",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            StudyLockScreen(
+                                settings = settings,
+                                installedApps = installedApps,
+                                permissions = permissions,
+                                onUpdateConfig = viewModel::updateStudyLockConfig,
+                                onLockStudyPlan = viewModel::lockStudyPlan,
+                                onToggleCommApp = viewModel::toggleAllowedCommunicationApp,
+                                onOpenFocusMode = { navController.navigate(Routes.FOCUS_MODE) },
+                                exams = examCountdowns,
+                                soundscapeState = soundscapeState,
+                                onAddExam = viewModel::addExamCountdown,
+                                onDeleteExam = viewModel::deleteExamCountdown,
+                                onSelectSoundscape = viewModel::selectSoundscape,
+                                onSoundscapeVolumeChange = viewModel::setSoundscapeVolume,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.SOLDIER) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else if (!hasProAccess) {
+                            UpgradeProScreen(
+                                settings = settings,
+                                requestsState = billingRequestsState,
+                                isBusy = billingBusy,
+                                statusMessage = billingStatusMsg,
+                                promptedFeature = "SOLDIER Prayer Shield",
+                                isAdmin = isAdmin,
+                                onDismissStatus = billingViewModel::clearStatusMessage,
+                                onSubmitPayment = billingViewModel::submitPaymentRequest,
+                                onRedeemCode = billingViewModel::redeemLicenseCode,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            SoldierScreen(
+                                settings = settings,
+                                schedule = soldierSchedule,
+                                isSyncing = soldierSyncing,
+                                syncMessage = soldierSyncMessage,
+                                permissions = permissions,
+                                onToggleEnabled = viewModel::toggleSoldierEnabled,
+                                onSelectMadhab = viewModel::updateSoldierMadhab,
+                                onSelectMethod = viewModel::updateSoldierMethod,
+                                onSelectWorldCity = viewModel::selectSoldierWorldCity,
+                                onSaveCustomCity = viewModel::saveSoldierCustomCity,
+                                onAutoDetectLocation = viewModel::autoDetectSoldierLocation,
+                                onSyncFullYear = { viewModel.ensureSoldierAnnualSchedule(forceApiRefresh = true) },
+                                onPrayerQrScanned = viewModel::markSoldierPrayerScanned,
+                                onDismissSyncMessage = viewModel::clearSoldierSyncMessage,
+                                onStartCustomTimer = viewModel::startSoldierCustomTimer,
+                                onStopCustomTimer = viewModel::stopSoldierCustomTimer,
+                                onUpdateCustomSchedule = viewModel::updateSoldierCustomSchedule,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.PARENTAL_CONTROL) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            ParentalControlScreen(
+                                settings = settings,
+                                uiState = parentalUiState,
+                                onSelectParentMode = parentalViewModel::selectRoleAsParent,
+                                onActivateChildMode = parentalViewModel::activateChildMode,
+                                onPairChildByCode = parentalViewModel::pairChildWithCode,
+                                onSelectChild = parentalViewModel::selectChild,
+                                onPushParentPolicy = parentalViewModel::pushParentPolicy,
+                                onUnlinkChild = parentalViewModel::unlinkChild,
+                                onSwitchBackFromParent = parentalViewModel::switchBackFromParentMode,
+                                onVerifyChildPin = parentalViewModel::verifyChildPinAndUnlock,
+                                onLockChildSession = parentalViewModel::lockChildSessionAgain,
+                                onRegeneratePairingCode = parentalViewModel::regenerateChildPairingCode,
+                                onUpdateLocalChildPolicy = parentalViewModel::updateLocalChildPolicy,
+                                onExitChildModeWithPin = parentalViewModel::exitChildModeWithPinVerification,
+                                onSyncChildTelemetryNow = parentalViewModel::publishOrSyncChildTelemetry,
+                                onClearMessages = parentalViewModel::clearMessages,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.CAMPUS_CONTROL) {
+                        if (settings.accountSuspended && !isAdmin) {
+                            SuspendedAccountNotice(
+                                language = settings.language,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            CampusControlScreen(
+                                settings = settings,
+                                uiState = campusUiState,
+                                onCreateInstitution = campusViewModel::createInstitution,
+                                onLookupCode = campusViewModel::lookupCampusCode,
+                                onJoinAsTeacher = campusViewModel::joinAsTeacher,
+                                onEnrollAsStudent = campusViewModel::enrollAsStudent,
+                                onActivateExistingStaff = campusViewModel::activateExistingStaffInstitution,
+                                onSetExamLock = campusViewModel::setExamLock,
+                                onSyncStaffAccess = campusViewModel::syncStaffAccess,
+                                onUpdatePolicy = campusViewModel::updateGlobalPolicy,
+                                onCreateClass = campusViewModel::createClass,
+                                onToggleClassExamLock = campusViewModel::toggleClassExamLock,
+                                onDeleteClass = campusViewModel::deleteClass,
+                                onToggleStudentPause = campusViewModel::toggleStudentPause,
+                                onRemoveStudent = campusViewModel::removeStudent,
+                                onBroadcastNotice = campusViewModel::broadcastNotice,
+                                onDeleteNotice = campusViewModel::deleteNotice,
+                                onSubmitException = campusViewModel::submitExceptionRequest,
+                                onReviewException = campusViewModel::reviewException,
+                                onSyncTelemetry = campusViewModel::publishOrSyncStudentTelemetry,
+                                onLeaveCampusMode = campusViewModel::leaveOrExitCampusRole,
+                                onClearMessages = campusViewModel::clearMessages,
+                                onBack = { navController.popBackStack() }
+                            )
+                        }
+                    }
+
+                    composable(Routes.HOPE_CENTER) {
+                        HopeCenterScreen(
+                            language = settings.language,
+                            hopePrefs = hopePrefs,
+                            motivations = activeMotivations,
+                            onBack = { navController.popBackStack() },
+                            onOpenCheckIn = { showEmotionalCheckIn = true },
+                            onOpenMotivation = { mot -> manualMotivationToShow = mot },
+                            onToggleSaveMotivation = { id ->
+                                hopeScope.launch {
+                                    val wasSaved = id in hopePrefs.savedMotivationIds
+                                    hopeStore.toggleSaved(id)
+                                    if (!wasSaved) activeMotivationsRepo.incrementMotivationMetric(id, "savedCount")
+                                }
+                            },
+                            onToggleListenLater = { id ->
+                                hopeScope.launch { hopeStore.toggleListenLater(id) }
+                            },
+                            onCalmSessionCompleted = {
+                                hopeScope.launch { hopeStore.incrementCalmSessions() }
+                            },
+                            onStartChallenge = { days, goal ->
+                                hopeScope.launch { hopeStore.startComebackChallenge(days, goal) }
+                            },
+                            onToggleChallengeDay = { day ->
+                                hopeScope.launch { hopeStore.toggleChallengeDay(day) }
+                            },
+                            onResetChallenge = {
+                                hopeScope.launch { hopeStore.resetComebackChallenge() }
+                            },
+                            onAddSmallWin = { title ->
+                                hopeScope.launch { hopeStore.addSmallWin(title) }
+                            },
+                            onDeleteSmallWin = { id ->
+                                hopeScope.launch { hopeStore.deleteSmallWin(id) }
+                            },
+                            onAddJournalEntry = { mood, note ->
+                                hopeScope.launch { hopeStore.addJournalEntry(mood, note) }
+                            },
+                            onDeleteJournalEntry = { id ->
+                                hopeScope.launch { hopeStore.deleteJournalEntry(id) }
+                            },
+                            onAddFutureLetter = { title, msg, targetMillis ->
+                                hopeScope.launch { hopeStore.addFutureSelfLetter(title, msg, targetMillis) }
+                            },
+                            onDeleteFutureLetter = { id ->
+                                hopeScope.launch { hopeStore.deleteFutureSelfLetter(id) }
+                            },
+                            onAddTrustedContact = { name, rel, phone ->
+                                hopeScope.launch { hopeStore.addTrustedContact(name, rel, phone) }
+                            },
+                            onDeleteTrustedContact = { id ->
+                                hopeScope.launch { hopeStore.deleteTrustedContact(id) }
+                            },
+                            onSetAutoDownload = { enabled ->
+                                hopeScope.launch { hopeStore.setAutoDownload(enabled) }
+                            },
+                            onSetCheckInEnabled = { enabled ->
+                                hopeScope.launch { hopeStore.setCheckInEnabled(enabled) }
+                            },
+                            onSetDisplayMode = { mode ->
+                                hopeScope.launch { hopeStore.setDisplayMode(mode) }
+                            },
+                            onSubmitSupportTicket = { category, subject, message, onDone ->
+                                hopeScope.launch {
+                                    val res = activeMotivationsRepo.submitSupportTicket(
+                                        userName = currentUser.displayName?.takeIf { it.isNotBlank() } ?: "Attar Prohori User",
+                                        userEmail = currentUser.email.orEmpty(),
+                                        category = category,
+                                        subject = subject,
+                                        message = message
+                                    )
+                                    onDone(res)
+                                }
+                            }
+                        )
+                    }
+
+                    composable(Routes.ACTIVATION_GUIDE) {
+                        ActivationGuideScreen(
+                            permissions = permissions,
+                            isFirstTimeFlow = false,
+                            onRefreshPermissions = viewModel::refreshSystemState,
+                            onFinishSetup = {
+                                viewModel.completeActivationGuide()
+                                navController.popBackStack()
+                            },
+                            onSkipSetup = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.WEEKLY_REPORT) {
+                        WeeklyReportScreen(
+                            settings = settings,
+                            protectionEvents = protectionEvents,
+                            mathRecords = mathRecords,
+                            batchedNotifications = batchedNotifications,
+                            exams = examCountdowns,
+                            recentUsageLogs = recentUsageLogs,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.OFFLINE_SHIELD) {
+                        OfflineShieldScreen(
+                            settings = settings,
+                            onSetLocalVpnEnabled = viewModel::setLocalVpnEnabled,
+                            onSetLocalVpnBlockGambling = viewModel::setLocalVpnBlockGambling,
+                            onUpdateDetoxVeil = viewModel::updateDetoxVeilConfig,
+                            onSetPostureGuardEnabled = viewModel::setPostureGuardEnabled,
+                            onSetBreathingFrictionEnabled = viewModel::setBreathingFrictionEnabled,
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.SACRED_TOOLS) {
+                        SacredToolsScreen(
+                            settings = settings,
+                            soundscapeState = soundscapeState,
+                            onIncrementTasbih = viewModel::incrementTasbih,
+                            onResetTasbih = viewModel::resetTasbih,
+                            onSetTasbihTarget = viewModel::setTasbihTarget,
+                            onUpdateKhatamProgress = viewModel::updateKhatamProgress,
+                            onUpdateSabbathConfig = viewModel::updateSabbathConfig,
+                            onToggleSingingBowlAmbient = { viewModel.selectSoundscape(SoundscapePreset.SINGING_BOWL) },
+                            onStrikeBowl = { viewModel.strikeSingingBowl(0.75f) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.MINDFUL_LOOP) {
+                        MindfulLoopScreen(
+                            settings = settings,
+                            onSetEnabled = viewModel::setMindfulLoopEnabled,
+                            onUpdateConfig = viewModel::updateMindfulLoopConfig,
+                            onStartCooldownNow = viewModel::startMindfulCooldownNow,
+                            onClearCooldownNow = viewModel::clearMindfulCooldownNow,
+                            onResetStats = viewModel::resetMindfulLoopStats,
+                            onOpenFocusMode = {
+                                navController.navigate(Routes.FOCUS_MODE) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.APIC_DASHBOARD) {
+                        ApicDashboardScreen(
+                            snapshots = apicSnapshots,
+                            interventions = apicInterventions,
+                            onRefreshEvaluation = viewModel::refreshApicEvaluation,
+                            onClearApicData = viewModel::clearApicLocalData,
+                            onOpenFocusMode = {
+                                navController.navigate(Routes.FOCUS_MODE) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onOpenMindfulLoop = {
+                                navController.navigate(Routes.MINDFUL_LOOP) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onOpenApHifHub = {
+                                navController.navigate(Routes.AP_HIF_HUB) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.AP_HIF_HUB) {
+                        ApHifDashboardScreen(
+                            samples = hifEnergySamples,
+                            sessions = hifIntentSessions,
+                            feedbackEvents = hifFeedbackEvents,
+                            onRefreshEvaluation = viewModel::refreshApHifEvaluation,
+                            onDeclareIntent = viewModel::declareHifIntent,
+                            onOverrideIntent = viewModel::overrideHifIntent,
+                            onCompleteIntent = viewModel::completeHifIntent,
+                            onClearIntent = viewModel::clearHifIntent,
+                            onSelfReportFocus = viewModel::updateHifSelfReport,
+                            onUpdateScenario = viewModel::updateHifScenario,
+                            onRecordFeedback = viewModel::recordHifFeedback,
+                            onResetLocalData = viewModel::resetHifLocalData,
+                            onOpenFocusMode = {
+                                navController.navigate(Routes.FOCUS_MODE) {
+                                    launchSingleTop = true
+                                }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+                }
+            }
+                }
+            }
+        }
+        if (showEmotionalCheckIn) {
+            EmotionalCheckInOverlay(
+                language = settings.language,
+                onSelectMood = { mood ->
+                    showEmotionalCheckIn = false
+                    hopeScope.launch { hopeStore.recordEmotionalCheckIn(mood.code) }
+                    val matched = activeMotivations.firstOrNull {
+                        it.active && it.category.equals(mood.matchedCategory, ignoreCase = true)
+                    }
+                    manualMotivationToShow = matched ?: com.example.data.remote.MotivationDoc(
+                        id = "mood_${mood.code}",
+                        title = if (settings.language.startsWith("bn", true)) mood.labelBn else mood.labelEn,
+                        message = if (settings.language.startsWith("bn", true)) mood.encouragementBn else mood.encouragementEn,
+                        sourceRef = "Attar Prohori • Hope & Support",
+                        category = mood.matchedCategory,
+                        requireViewSeconds = 0,
+                        speakMessageAloud = true,
+                        requireConsentPlay = true
+                    )
+                },
+                onDismiss = { showEmotionalCheckIn = false }
+            )
+        } else if (manualMotivationToShow != null) {
+            val mot = manualMotivationToShow!!
+            LaunchedEffect(mot.id) {
+                if (!mot.id.startsWith("mood_") && viewedMetricSentIds.add(mot.id)) {
+                    activeMotivationsRepo.incrementMotivationMetric(mot.id, "viewCount")
+                }
+            }
+            MotivationPopupOverlay(
+                motivation = mot,
+                isPreview = false,
+                forceFloating = hopePrefs.interventionDisplayMode == "FLOATING",
+                isSaved = mot.id in hopePrefs.savedMotivationIds,
+                isListenLater = mot.id in hopePrefs.listenLaterIds,
+                onToggleSave = if (!mot.id.startsWith("mood_")) {
+                    {
+                        hopeScope.launch {
+                            val wasSaved = mot.id in hopePrefs.savedMotivationIds
+                            hopeStore.toggleSaved(mot.id)
+                            if (!wasSaved) activeMotivationsRepo.incrementMotivationMetric(mot.id, "savedCount")
+                        }
+                    }
+                } else null,
+                onListenLater = if (!mot.id.startsWith("mood_")) {
+                    { hopeScope.launch { hopeStore.toggleListenLater(mot.id) } }
+                } else null,
+                onMediaStarted = if (!mot.id.startsWith("mood_")) {
+                    { hopeScope.launch { activeMotivationsRepo.incrementMotivationMetric(mot.id, "listenCount") } }
+                } else null,
+                onDismiss = {
+                    if (!mot.id.startsWith("mood_")) {
+                        hopeScope.launch { activeMotivationsRepo.incrementMotivationMetric(mot.id, "dismissCount") }
+                    }
+                    manualMotivationToShow = null
+                }
+            )
+        } else if (settings.onboardingCompleted && !isAdmin && hopePrefs.interventionDisplayMode != "OFF") {
+            val todayPrefix = remember {
+                java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())
+            }
+            val nowMs = System.currentTimeMillis()
+            val nextMotivation = remember(
+                activeMotivations,
+                settings.religion,
+                settings.countryCode,
+                settings.language,
+                settings.dismissedMotivationIds,
+                hopePrefs.dailyDisplayCounts,
+                uid
+            ) {
+                activeMotivations.firstOrNull { mot ->
+                    val shownToday = hopePrefs.dailyDisplayCounts["$todayPrefix|${mot.id}"] ?: 0
+                    mot.id.isNotBlank() &&
+                        mot.id !in settings.dismissedMotivationIds &&
+                        mot.isEligibleNow(
+                            nowMillis = nowMs,
+                            userReligionCode = settings.religion,
+                            userCountryCode = settings.countryCode,
+                            userLanguage = settings.language,
+                            userId = uid,
+                            activeTrigger = "ANY",
+                            displayedTodayCount = shownToday
+                        )
+                }
+            }
+            if (nextMotivation != null) {
+                LaunchedEffect(nextMotivation.id) {
+                    if (viewedMetricSentIds.add(nextMotivation.id)) {
+                        activeMotivationsRepo.incrementMotivationMetric(nextMotivation.id, "viewCount")
+                    }
+                }
+                MotivationPopupOverlay(
+                    motivation = nextMotivation,
+                    isPreview = false,
+                    forceFloating = hopePrefs.interventionDisplayMode == "FLOATING",
+                    isSaved = nextMotivation.id in hopePrefs.savedMotivationIds,
+                    isListenLater = nextMotivation.id in hopePrefs.listenLaterIds,
+                    onToggleSave = {
+                        hopeScope.launch {
+                            val wasSaved = nextMotivation.id in hopePrefs.savedMotivationIds
+                            hopeStore.toggleSaved(nextMotivation.id)
+                            if (!wasSaved) activeMotivationsRepo.incrementMotivationMetric(nextMotivation.id, "savedCount")
+                        }
+                    },
+                    onListenLater = {
+                        hopeScope.launch {
+                            hopeStore.toggleListenLater(nextMotivation.id)
+                            hopeStore.recordMotivationDisplayedToday(nextMotivation.id)
+                            viewModel.markMotivationDismissed(nextMotivation.id)
+                        }
+                    },
+                    onMediaStarted = {
+                        hopeScope.launch { activeMotivationsRepo.incrementMotivationMetric(nextMotivation.id, "listenCount") }
+                    },
+                    onDismiss = {
+                        hopeScope.launch {
+                            hopeStore.recordMotivationDisplayedToday(nextMotivation.id)
+                            activeMotivationsRepo.incrementMotivationMetric(nextMotivation.id, "dismissCount")
+                        }
+                        viewModel.markMotivationDismissed(nextMotivation.id)
+                    }
+                )
+            }
+        }
+    }
+}
+}
+
+@Composable
+private fun SuspendedAccountNotice(
+    language: String,
+    onBack: (() -> Unit)? = null
+) {
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(SurfaceWhite)
+            .padding(24.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        androidx.compose.material3.Surface(
+            shape = androidx.compose.foundation.shape.RoundedCornerShape(20.dp),
+            color = SurfaceSoft,
+            border = androidx.compose.foundation.BorderStroke(
+                1.dp,
+                com.example.ui.theme.AlertRed.copy(alpha = 0.45f)
+            )
+        ) {
+            androidx.compose.foundation.layout.Column(
+                modifier = Modifier.padding(22.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = androidx.compose.foundation.layout.Arrangement.spacedBy(10.dp)
+            ) {
+                Text(
+                    text = "Account Access Suspended",
+                    style = androidx.compose.material3.MaterialTheme.typography.titleLarge,
+                    color = com.example.ui.theme.AlertRed
+                )
+                Text(
+                    text = "Your account access to Pro modules has been temporarily suspended by the administrator. Please contact support.",
+                    style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+                if (onBack != null) {
+                    androidx.compose.material3.OutlinedButton(onClick = onBack) {
+                        Text("Go Back")
+                    }
+                }
+            }
+        }
+    }
+}

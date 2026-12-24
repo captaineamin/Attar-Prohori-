@@ -1,0 +1,775 @@
+{
+  "schemaVersion": 1,
+  "appVersionName": "4.0",
+  "appVersionCode": 21,
+  "auditTimestampIso": "2026-12-24T09:04:56Z",
+  "buildStatus": "PASS",
+  "regressionStatus": "PASS",
+  "totalCases": 52,
+  "passedCases": 42,
+  "failedCases": 0,
+  "blockedCases": 0,
+  "notTestedCases": 10,
+  "openBugs": 0,
+  "criticalSecurityVulns": 0,
+  "releaseReadiness": "READY",
+  "blockingReasons": [],
+  "engines": [
+    {
+      "engineName": "FeatureTestEngine",
+      "category": "FEATURE",
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 0,
+      "checks": [
+        {
+          "id": "feat_smart_math_alarm",
+          "title": "Smart Math Alarm & QR Morning Alarm \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to HikmatixEngineTest, AutonomousFixesTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_app_blocking",
+          "title": "App Blocking & Reels/Shorts Blocker \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to V2FeaturesTest, V40FeaturesTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_study_lock",
+          "title": "Study Lock & Focus Mode \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to V40FeaturesTest, V30FeaturesTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_dns_guard",
+          "title": "DNS Guard & Adult Content Protection \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to V21FeaturesTest, V40EngineUnitTest, OfflineSuiteEngineTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_fajr_soldier",
+          "title": "Fajr Guardian & SOLDIER Prayer Engine \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to SoldierRobolectricTest, V40FeaturesTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_reading_room",
+          "title": "Reading Room & YouTube Study Guard \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "Mapped to V2FeaturesTest, YouTubeStudyGuardEngineTest",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "feat_motivation_hope",
+          "title": "Motivation System & Hope Center \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "Mapped to HopeCenterUnitTest, V51UpdatesUnitTest",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "feat_usage_monitoring",
+          "title": "Usage Monitoring & Mindful Loop \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to MindfulLoopGuardEngineTest, ApicIntelligenceCoreTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_premium_account",
+          "title": "Premium, Account & Admin Controls \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to SafeUrlValidatorTest, V51UpdatesUnitTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_parental_campus",
+          "title": "Parental & Campus Control \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Mapped to V21FeaturesTest, InstitutionPolicyEngineTest",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "feat_ap_hif_research",
+          "title": "AP-HIF Human Intelligence Framework \u2014 Test Suite Mapped",
+          "category": "FEATURE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "Mapped to ApHifFrameworkTest",
+          "requiredForRelease": false,
+          "remediation": ""
+        }
+      ]
+    },
+    {
+      "engineName": "SecurityAuditEngine",
+      "category": "SECURITY",
+      "status": "PASS",
+      "passed": 8,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 3,
+      "checks": [
+        {
+          "id": "sec_backup_policy",
+          "title": "Backup & Data Extraction Protection (MASVS-STORAGE)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "HIGH",
+          "evidence": "allowBackup=false: true, explicit XML excludes: true",
+          "requiredForRelease": true,
+          "remediation": "Set android:allowBackup=\"false\" and explicit <exclude> rules in backup/data extraction XMLs."
+        },
+        {
+          "id": "sec_network_cleartext",
+          "title": "Cleartext HTTP Blocking (MASVS-NETWORK)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "usesCleartextTraffic=false: true, raw http:// hits: 0",
+          "requiredForRelease": true,
+          "remediation": "Set android:usesCleartextTraffic=\"false\" and convert all endpoints to HTTPS."
+        },
+        {
+          "id": "sec_exported_components",
+          "title": "Android Exported Components Review (MASVS-PLATFORM)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "HIGH",
+          "evidence": "All exported services/receivers require system permissions or are intentional launcher/widget components.",
+          "requiredForRelease": true,
+          "remediation": "Set android:exported=\"false\" or protect exported services/receivers with appropriate android:permission."
+        },
+        {
+          "id": "sec_permissions_least_privilege",
+          "title": "Least-Privilege Permissions & Photo Picker Policy",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "HIGH",
+          "evidence": "No broad storage/media permissions declared.",
+          "requiredForRelease": true,
+          "remediation": "Remove broad media/storage permissions and use Android Photo Picker."
+        },
+        {
+          "id": "sec_hardcoded_secrets",
+          "title": "Hardcoded Secrets & Private Keys Scan (MASVS-CRYPTO)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Zero private keys or hardcoded cloud secrets detected across 148 Kotlin files.",
+          "requiredForRelease": true,
+          "remediation": "Move all secrets to AI Studio Secrets / BuildConfig environment variables."
+        },
+        {
+          "id": "sec_debug_pii_logging",
+          "title": "Debug & PII Logcat Hygiene (MASVS-PRIVACY)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "HIGH",
+          "evidence": "Zero PII fields detected in Log.* calls.",
+          "requiredForRelease": true,
+          "remediation": "Redact email, uid, token, password, and raw JSON payloads from Logcat output."
+        },
+        {
+          "id": "sec_insecure_apis",
+          "title": "Insecure Storage, DCL & WebView Guard (MASVS-CODE)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "Zero DCL, world-readable storage, or unsafe WebView JS detected.",
+          "requiredForRelease": true,
+          "remediation": "Remove dynamic code loading, world-readable modes, or untrusted WebView JS execution."
+        },
+        {
+          "id": "sec_firestore_rules",
+          "title": "Firebase Security Rules Baseline (MASVS-AUTH)",
+          "category": "SECURITY",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "exists=true, openWildcard=false, adminEmailVerified=true, immutableAdminLogs=true",
+          "requiredForRelease": true,
+          "remediation": "Ensure firestore.rules denies default access, verifies email_verified for admin, and keeps admin_logs immutable."
+        },
+        {
+          "id": "sec_release_minify",
+          "title": "Release R8 Minification & Obfuscation (MASVS-RESILIENCE)",
+          "category": "RELEASE_BUILD",
+          "status": "NOT_TESTED",
+          "severity": "MEDIUM",
+          "evidence": "isMinifyEnabled = false on release buildType (recommended before Play Store launch; not blocking debug QA).",
+          "requiredForRelease": false,
+          "remediation": "Enable isMinifyEnabled = true with verified ProGuard/R8 keep rules for Room, Firebase, and Compose before production upload."
+        },
+        {
+          "id": "sec_dependency_sca",
+          "title": "Dependency Vulnerability Scan (OSV / SCA)",
+          "category": "SECURITY",
+          "status": "NOT_TESTED",
+          "severity": "HIGH",
+          "evidence": "No SCA report artifact found locally (executed in CI via GitHub Actions workflow).",
+          "requiredForRelease": false,
+          "remediation": "Run GitHub Actions quality-gate workflow or OSV-Scanner to generate build/reports/qa/dependency_vulnerabilities.json."
+        },
+        {
+          "id": "sec_dynamic_pentest",
+          "title": "Dynamic Security Testing (DAST / Runtime Verification)",
+          "category": "SECURITY",
+          "status": "NOT_TESTED",
+          "severity": "MEDIUM",
+          "evidence": "Static analysis does not replace dynamic runtime testing (proxy interception, root/frida testing, auth bypass probes on device).",
+          "requiredForRelease": false,
+          "remediation": "Perform dynamic security testing on physical hardware prior to major public releases."
+        }
+      ]
+    },
+    {
+      "engineName": "UIUXVerificationEngine",
+      "category": "UI_UX",
+      "status": "PASS",
+      "passed": 5,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 0,
+      "checks": [
+        {
+          "id": "ui_app_name_policy",
+          "title": "App Title Play Policy Compliance",
+          "category": "UI_UX",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "app_name=\"Attar Prohori\" (length=13/30, buzzword=false, allCaps=false)",
+          "requiredForRelease": true,
+          "remediation": "Keep app_name <= 30 characters without emojis, ALL CAPS, or promotional buzzwords."
+        },
+        {
+          "id": "ui_test_tag_coverage",
+          "title": "Compose TestTag Coverage Across Screens",
+          "category": "UI_UX",
+          "status": "PASS",
+          "severity": "LOW",
+          "evidence": "35 / 38 screen files declare testTag (92%).",
+          "requiredForRelease": false,
+          "remediation": "Add descriptive snake_case Modifier.testTag() identifiers to interactive controls."
+        },
+        {
+          "id": "ui_touch_targets",
+          "title": "Minimum 48dp IconButton Touch Target Check",
+          "category": "UI_UX",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "No undersized (<48dp) IconButton modifiers detected.",
+          "requiredForRelease": false,
+          "remediation": "Reserve at least 48dp touch targets; size only the inner Icon composable."
+        },
+        {
+          "id": "ui_focus_compact_viewport",
+          "title": "Focus Sanctuary Compact & Split-Screen Layout",
+          "category": "UI_UX",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "verticalScroll + height-aware scaling present: true",
+          "requiredForRelease": true,
+          "remediation": "Ensure FocusSanctuaryScreen scales timer and scrolls vertically on compact heights."
+        },
+        {
+          "id": "ui_launch_intro_theme",
+          "title": "Android 12+ Flash-Free Dark Launch Theme",
+          "category": "UI_UX",
+          "status": "PASS",
+          "severity": "LOW",
+          "evidence": "values-v31 dark splash configured: true",
+          "requiredForRelease": false,
+          "remediation": "Keep dark windowBackground and zero-duration transparent splash icon in values-v31/themes.xml."
+        }
+      ]
+    },
+    {
+      "engineName": "PerformanceTestEngine",
+      "category": "PERFORMANCE",
+      "status": "PASS",
+      "passed": 4,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 6,
+      "checks": [
+        {
+          "id": "bench_url_filter_1000",
+          "title": "URL Allowlist Filter (1,000 checks)",
+          "category": "PERFORMANCE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "avg=11.27ms (budget=250.0ms, heapDelta=0KB)",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_reels_eval_1000",
+          "title": "Reels Node Classifier (1,000 checks)",
+          "category": "PERFORMANCE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "avg=3.03ms (budget=200.0ms, heapDelta=2048KB)",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_prayer_annual_365",
+          "title": "Offline Prayer Calendar (365 days)",
+          "category": "PERFORMANCE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "avg=19.12ms (budget=1500.0ms, heapDelta=8192KB)",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_parental_pbkdf2",
+          "title": "Parental PIN PBKDF2-SHA256 (100k iter)",
+          "category": "PERFORMANCE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "avg=158.64ms (budget=1500.0ms, heapDelta=0KB)",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_cold_startup",
+          "title": "Cold App Startup (Macrobenchmark)",
+          "category": "PERFORMANCE",
+          "status": "NOT_TESTED",
+          "severity": "LOW",
+          "evidence": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run.",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_warm_startup",
+          "title": "Warm App Startup (Macrobenchmark)",
+          "category": "PERFORMANCE",
+          "status": "NOT_TESTED",
+          "severity": "LOW",
+          "evidence": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run.",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_ui_frame_rendering",
+          "title": "UI Rendering / Frame Jank (Perfetto)",
+          "category": "PERFORMANCE",
+          "status": "NOT_TESTED",
+          "severity": "LOW",
+          "evidence": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run.",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_memory_pss_device",
+          "title": "On-Device Memory PSS / Leak Check",
+          "category": "PERFORMANCE",
+          "status": "NOT_TESTED",
+          "severity": "LOW",
+          "evidence": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run.",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_battery_drain",
+          "title": "Battery Usage & Doze Impact (Battery Historian)",
+          "category": "PERFORMANCE",
+          "status": "NOT_TESTED",
+          "severity": "LOW",
+          "evidence": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run.",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "bench_bg_service_overhead",
+          "title": "Accessibility & VPN Service CPU Overhead",
+          "category": "PERFORMANCE",
+          "status": "NOT_TESTED",
+          "severity": "LOW",
+          "evidence": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run.",
+          "requiredForRelease": false,
+          "remediation": ""
+        }
+      ]
+    },
+    {
+      "engineName": "RegressionTestEngine",
+      "category": "REGRESSION",
+      "status": "PASS",
+      "passed": 11,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 0,
+      "checks": [
+        {
+          "id": "reg_smart_math_alarm",
+          "title": "Regression: Smart Math Alarm & QR Morning Alarm",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "29/29 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_app_blocking",
+          "title": "Regression: App Blocking & Reels/Shorts Blocker",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "17/17 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_study_lock",
+          "title": "Regression: Study Lock & Focus Mode",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "19/19 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_dns_guard",
+          "title": "Regression: DNS Guard & Adult Content Protection",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "25/25 passed, 0 failed, 0 skipped across 3 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_fajr_soldier",
+          "title": "Regression: Fajr Guardian & SOLDIER Prayer Engine",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "13/13 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_reading_room",
+          "title": "Regression: Reading Room & YouTube Study Guard",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "22/22 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "reg_motivation_hope",
+          "title": "Regression: Motivation System & Hope Center",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "7/7 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": false,
+          "remediation": ""
+        },
+        {
+          "id": "reg_usage_monitoring",
+          "title": "Regression: Usage Monitoring & Mindful Loop",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "19/19 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_premium_account",
+          "title": "Regression: Premium, Account & Admin Controls",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "8/8 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_parental_campus",
+          "title": "Regression: Parental & Campus Control",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "CRITICAL",
+          "evidence": "17/17 passed, 0 failed, 0 skipped across 2 suite(s).",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "reg_ap_hif_research",
+          "title": "Regression: AP-HIF Human Intelligence Framework",
+          "category": "REGRESSION",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "10/10 passed, 0 failed, 0 skipped across 1 suite(s).",
+          "requiredForRelease": false,
+          "remediation": ""
+        }
+      ]
+    },
+    {
+      "engineName": "DeviceCompatibilityEngine",
+      "category": "DEVICE",
+      "status": "PASS",
+      "passed": 3,
+      "failed": 0,
+      "blocked": 0,
+      "notTested": 1,
+      "checks": [
+        {
+          "id": "dev_sdk_alignment",
+          "title": "SDK Version Bounds (minSdk 24 / targetSdk 36)",
+          "category": "DEVICE",
+          "status": "PASS",
+          "severity": "HIGH",
+          "evidence": "minSdk=24, targetSdk=36",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "dev_optional_camera_feature",
+          "title": "Optional Camera Hardware Declaration",
+          "category": "DEVICE",
+          "status": "PASS",
+          "severity": "MEDIUM",
+          "evidence": "android.hardware.camera.any required=false: true",
+          "requiredForRelease": true,
+          "remediation": "Mark camera hardware optional so devices without cameras can install Attar Prohori."
+        },
+        {
+          "id": "dev_pending_intent_immutability",
+          "title": "PendingIntent API 31+ Mutability Flag",
+          "category": "DEVICE",
+          "status": "PASS",
+          "severity": "HIGH",
+          "evidence": "All PendingIntent.get* calls declare explicit mutability.",
+          "requiredForRelease": true,
+          "remediation": ""
+        },
+        {
+          "id": "dev_live_oem_matrix",
+          "title": "Live Device / Emulator API Matrix (24, 29, 34, 36)",
+          "category": "DEVICE",
+          "status": "NOT_TESTED",
+          "severity": "MEDIUM",
+          "evidence": "Requires physical devices or GitHub Actions KVM emulator run (not available in local cloud container).",
+          "requiredForRelease": false,
+          "remediation": "Execute .github/workflows/quality-gate.yml emulator matrix and manual OEM battery tests."
+        }
+      ]
+    }
+  ],
+  "benchmarks": [
+    {
+      "id": "bench_url_filter_1000",
+      "name": "URL Allowlist Filter (1,000 checks)",
+      "scope": "JVM",
+      "valueMs": 11.27,
+      "budgetMs": 250.0,
+      "memoryDeltaKb": 0,
+      "status": "PASS",
+      "notes": "Measured locally on JVM (avg of 5 runs after 2 warmups)."
+    },
+    {
+      "id": "bench_reels_eval_1000",
+      "name": "Reels Node Classifier (1,000 checks)",
+      "scope": "JVM",
+      "valueMs": 3.03,
+      "budgetMs": 200.0,
+      "memoryDeltaKb": 2048,
+      "status": "PASS",
+      "notes": "Measured locally on JVM (avg of 5 runs after 2 warmups)."
+    },
+    {
+      "id": "bench_prayer_annual_365",
+      "name": "Offline Prayer Calendar (365 days)",
+      "scope": "JVM",
+      "valueMs": 19.12,
+      "budgetMs": 1500.0,
+      "memoryDeltaKb": 8192,
+      "status": "PASS",
+      "notes": "Astronomical offline calculation for Dhaka (avg of 3 runs)."
+    },
+    {
+      "id": "bench_parental_pbkdf2",
+      "name": "Parental PIN PBKDF2-SHA256 (100k iter)",
+      "scope": "JVM",
+      "valueMs": 158.64,
+      "budgetMs": 1500.0,
+      "memoryDeltaKb": 0,
+      "status": "PASS",
+      "notes": "Intentionally slow KDF budget balances brute-force resistance with UX latency."
+    },
+    {
+      "id": "bench_cold_startup",
+      "name": "Cold App Startup (Macrobenchmark)",
+      "scope": "DEVICE",
+      "valueMs": null,
+      "budgetMs": null,
+      "memoryDeltaKb": null,
+      "status": "NOT_TESTED",
+      "notes": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run."
+    },
+    {
+      "id": "bench_warm_startup",
+      "name": "Warm App Startup (Macrobenchmark)",
+      "scope": "DEVICE",
+      "valueMs": null,
+      "budgetMs": null,
+      "memoryDeltaKb": null,
+      "status": "NOT_TESTED",
+      "notes": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run."
+    },
+    {
+      "id": "bench_ui_frame_rendering",
+      "name": "UI Rendering / Frame Jank (Perfetto)",
+      "scope": "DEVICE",
+      "valueMs": null,
+      "budgetMs": null,
+      "memoryDeltaKb": null,
+      "status": "NOT_TESTED",
+      "notes": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run."
+    },
+    {
+      "id": "bench_memory_pss_device",
+      "name": "On-Device Memory PSS / Leak Check",
+      "scope": "DEVICE",
+      "valueMs": null,
+      "budgetMs": null,
+      "memoryDeltaKb": null,
+      "status": "NOT_TESTED",
+      "notes": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run."
+    },
+    {
+      "id": "bench_battery_drain",
+      "name": "Battery Usage & Doze Impact (Battery Historian)",
+      "scope": "DEVICE",
+      "valueMs": null,
+      "budgetMs": null,
+      "memoryDeltaKb": null,
+      "status": "NOT_TESTED",
+      "notes": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run."
+    },
+    {
+      "id": "bench_bg_service_overhead",
+      "name": "Accessibility & VPN Service CPU Overhead",
+      "scope": "DEVICE",
+      "valueMs": null,
+      "budgetMs": null,
+      "memoryDeltaKb": null,
+      "status": "NOT_TESTED",
+      "notes": "Requires physical Android hardware or CI KVM emulator Macrobenchmark run."
+    }
+  ],
+  "deviceMatrix": [
+    {
+      "apiLevel": 24,
+      "androidVersion": "Android 7.0 (minSdk)",
+      "role": "Minimum supported OS / PBKDF2 fallback verification",
+      "status": "NOT_TESTED",
+      "notes": "Queued for GitHub Actions emulator matrix."
+    },
+    {
+      "apiLevel": 29,
+      "androidVersion": "Android 10",
+      "role": "Scoped storage, dark mode & background restrictions",
+      "status": "NOT_TESTED",
+      "notes": "Queued for GitHub Actions emulator matrix."
+    },
+    {
+      "apiLevel": 34,
+      "androidVersion": "Android 14",
+      "role": "Foreground service types, exact alarms & POST_NOTIFICATIONS",
+      "status": "NOT_TESTED",
+      "notes": "Queued for GitHub Actions emulator matrix."
+    },
+    {
+      "apiLevel": 36,
+      "androidVersion": "Android 16 (targetSdk)",
+      "role": "Robolectric SDK target & latest edge-to-edge behavior",
+      "status": "NOT_TESTED",
+      "notes": "Robolectric JVM tests executed on SDK 36; live emulator pending CI KVM run."
+    }
+  ],
+  "junitTotals": {
+    "suites": 21,
+    "tests": 155,
+    "passed": 155,
+    "failures": 0,
+    "skipped": 0
+  },
+  "lintSummary": {
+    "status": "NOT_TESTED",
+    "errors": -1,
+    "warnings": -1
+  },
+  "history": [
+    {
+      "auditTimestampIso": "2026-12-24T09:04:56Z",
+      "appVersionName": "4.0",
+      "appVersionCode": 21,
+      "releaseReadiness": "READY",
+      "passedCases": 42,
+      "failedCases": 0,
+      "notTestedCases": 10,
+      "criticalSecurityVulns": 0,
+      "junitPassed": 155,
+      "junitTotal": 155
+    },
+    {
+      "auditTimestampIso": "2026-12-23T13:01:57Z",
+      "appVersionName": "4.0",
+      "appVersionCode": 21,
+      "releaseReadiness": "READY",
+      "passedCases": 42,
+      "failedCases": 0,
+      "notTestedCases": 10,
+      "criticalSecurityVulns": 0,
+      "junitPassed": 153,
+      "junitTotal": 153
+    }
+  ]
+}

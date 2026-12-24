@@ -1,0 +1,12 @@
+<resources>
+    <string name="app_name">Attar Prohori</string>
+    <string name="accessibility_service_description">Attar Prohori Guard Service detects explicit web URLs, enforces Study Lock, Night Curfew, YouTube Study Mode (pausing Shorts and off-topic feeds), optional prayer schedules, and enforces Uninstall and Private DNS Locks locally on device.</string>
+    <string name="device_admin_description">Keeps your self-imposed Study Lock, Night Curfew, and Guard Shield active by preventing impulsive uninstallation while enabled.</string>
+    <string name="alarm_channel_name">Smart Alarm</string>
+    <string name="alarm_channel_desc">High-priority alarm alerts with optional Math or QR verification.</string>
+    <string name="guard_channel_name">Guard Shield Alerts</string>
+    <string name="guard_channel_desc">Status updates for usage limits, focus sessions, and active shields.</string>
+    <string name="notification_listener_label">Attar Prohori Focus Notification Batcher</string>
+    <string name="widget_name">Attar Prohori Focus &amp; Streak</string>
+    <string name="widget_description">Track your Clean Streak, Study Progress, and launch Focus Mode in one tap.</string>
+</resources>

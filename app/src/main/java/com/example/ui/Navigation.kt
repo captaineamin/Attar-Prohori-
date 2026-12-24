@@ -1,0 +1,39 @@
+package com.example.ui
+
+object Routes {
+    const val HOME = "home"
+    const val USAGE_REPORT = "usage_report"
+    const val SCHEDULE = "schedule"
+    const val SETTINGS = "settings"
+
+    // Dedicated Module Dashboards
+    const val ALARM = "alarm"
+    const val PROTECTION = "protection"
+    const val APP_BLOCK = "app_block"
+    const val STUDY_LOCK = "study_lock"
+    const val FOCUS_MODE = "focus_mode"
+    const val PRAYER_SILENCE = "prayer_silence"
+    const val SOLDIER = "soldier"
+    const val NIGHT_CURFEW = "night_curfew"
+    const val YOUTUBE_STUDY = "youtube_study"
+    const val PARENTAL_CONTROL = "parental_control"
+    const val CAMPUS_CONTROL = "campus_control"
+    const val HOPE_CENTER = "hope_center"
+
+    // Owner Admin Console
+    const val ADMIN_PANEL = "admin_panel"
+
+    // Commercial Upgrade & License Redemption
+    const val UPGRADE_PRO = "upgrade_pro"
+
+    // v3.0 Setup Guide & Weekly Reports
+    const val ACTIVATION_GUIDE = "activation_guide"
+    const val WEEKLY_REPORT = "weekly_report"
+
+    // On-Device Offline Shield, Sacred Tools & APIC Intelligence Core
+    const val OFFLINE_SHIELD = "offline_shield"
+    const val SACRED_TOOLS = "sacred_tools"
+    const val MINDFUL_LOOP = "mindful_loop"
+    const val APIC_DASHBOARD = "apic_dashboard"
+    const val AP_HIF_HUB = "ap_hif_hub"
+}

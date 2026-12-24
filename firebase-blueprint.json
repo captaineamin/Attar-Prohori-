@@ -1,0 +1,673 @@
+{
+  "entities": {
+    "UserGuardProfile": {
+      "title": "UserGuardProfile",
+      "description": "Cloud-synced Attar Prohori preferences, protection status, and admin-managed subscription entitlement for an authenticated user. Timestamps must be submitted via FieldValue.serverTimestamp().",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string", "description": "Authenticated Google Firebase UID matching the document ID." },
+        "displayName": { "type": "string", "description": "User display name from Google Sign-In." },
+        "email": { "type": "string", "description": "Optional verified Google email used by the owner and Admin directory." },
+        "language": { "type": "string", "enum": ["en", "bn"] },
+        "religion": { "type": "string", "enum": ["ISLAM", "HINDUISM", "CHRISTIANITY", "BUDDHISM", "OTHER"], "description": "User selected faith (excludes Judaism)." },
+        "countryCode": { "type": "string", "description": "ISO country code selected during onboarding." },
+        "countryName": { "type": "string", "description": "Country name selected during onboarding." },
+        "studyGroup": { "type": "string", "description": "Grade or competitive exam cohort selected for Reading Room." },
+        "onboardingCompleted": { "type": "boolean", "description": "True after completing 3-step onboarding." },
+        "protectionEnabled": { "type": "boolean" },
+        "adultBlurEnabled": { "type": "boolean" },
+        "antiTamperEnabled": { "type": "boolean" },
+        "customFilterFiveHourLock": { "type": "boolean" },
+        "reelsBlockEnabled": { "type": "boolean", "description": "Blocks short-form Reels/Shorts/TikTok feeds." },
+        "dailyChallengeStreak": { "type": "integer" },
+        "isPremium": { "type": "boolean", "description": "Admin-controlled premium entitlement flag." },
+        "subscriptionTier": { "type": "string", "enum": ["FREE", "MONTHLY", "YEARLY", "LIFETIME"] },
+        "subscriptionExpiresAtMillis": { "type": "integer", "description": "Epoch millis when subscription expires (0 for Free or Lifetime)." },
+        "accountSuspended": { "type": "boolean", "description": "Admin-controlled suspension flag." },
+        "adminNote": { "type": "string", "description": "Optional note recorded by Admin about subscription or account." },
+        "activeLicenseCode": { "type": "string", "description": "Optional redeemed license code linked to this user's active Pro plan." },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "displayName", "language", "protectionEnabled",
+        "adultBlurEnabled", "antiTamperEnabled", "customFilterFiveHourLock",
+        "dailyChallengeStreak", "createdAt", "updatedAt"
+      ]
+    },
+    "GlobalAppConfigDoc": {
+      "title": "GlobalAppConfigDoc",
+      "description": "Global platform configuration published by the Admin: broadcast notice banner and global blocked domains/keywords synced to all users.",
+      "type": "object",
+      "properties": {
+        "noticeTitle": { "type": "string" },
+        "noticeMessage": { "type": "string" },
+        "noticeActive": { "type": "boolean" },
+        "globalBlockedDomains": { "type": "array" },
+        "globalBlockedKeywords": { "type": "array" },
+        "monthlyPriceBdt": { "type": "integer", "description": "Editable BDT price for Monthly Pro plan." },
+        "yearlyPriceBdt": { "type": "integer", "description": "Editable BDT price for Yearly Pro plan." },
+        "lifetimePriceBdt": { "type": "integer", "description": "Editable BDT price for Lifetime Pro plan." },
+        "bkashNumber": { "type": "string", "description": "Official bKash number shown to buyers." },
+        "nagadNumber": { "type": "string", "description": "Official Nagad number shown to buyers." },
+        "supportContact": { "type": "string", "description": "Official support email or WhatsApp contact." },
+        "updatedByUid": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "noticeTitle", "noticeMessage", "noticeActive",
+        "globalBlockedDomains", "globalBlockedKeywords", "updatedByUid", "updatedAt"
+      ]
+    },
+    "PaymentRequestDoc": {
+      "title": "PaymentRequestDoc",
+      "description": "Manual bKash or Nagad TrxID payment verification request submitted by a user and reviewed by Admin.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "userName": { "type": "string" },
+        "userEmail": { "type": "string" },
+        "planTier": { "type": "string", "enum": ["MONTHLY", "YEARLY", "LIFETIME"] },
+        "amountBdt": { "type": "integer" },
+        "method": { "type": "string", "enum": ["BKASH", "NAGAD"] },
+        "senderNumber": { "type": "string" },
+        "trxId": { "type": "string" },
+        "note": { "type": "string" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "adminFeedback": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "userId", "userName", "userEmail", "planTier", "amountBdt",
+        "method", "senderNumber", "trxId", "note", "status", "adminFeedback",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "LicenseCodeDoc": {
+      "title": "LicenseCodeDoc",
+      "description": "Single-seat or institutional bulk license activation key issued by Admin.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "tier": { "type": "string", "enum": ["MONTHLY", "YEARLY", "LIFETIME"] },
+        "durationDays": { "type": "integer" },
+        "maxUses": { "type": "integer" },
+        "usedCount": { "type": "integer" },
+        "buyerLabel": { "type": "string" },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "code", "tier", "durationDays", "maxUses", "usedCount",
+        "buyerLabel", "active", "createdByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "LicenseRedemptionDoc": {
+      "title": "LicenseRedemptionDoc",
+      "description": "Per-user claim record under a license code preventing duplicate use.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "code": { "type": "string" },
+        "userName": { "type": "string" },
+        "redeemedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["uid", "code", "userName", "redeemedAt"]
+    },
+    "CustomFilterRuleDoc": {
+      "title": "CustomFilterRuleDoc",
+      "description": "User-defined blocked website domain or text keyword rule synced to Firestore.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "pattern": { "type": "string" },
+        "ruleType": { "type": "string", "enum": ["DOMAIN", "KEYWORD"] },
+        "enabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "pattern", "ruleType", "enabled", "createdAt", "updatedAt"]
+    },
+    "FiveHourLockDoc": {
+      "title": "FiveHourLockDoc",
+      "description": "Per-app 5-hour lock record triggered by adult content detection.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "unlockAtMillis": { "type": "integer" },
+        "ayahId": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "packageName", "appName", "unlockAtMillis", "ayahId", "createdAt", "updatedAt"]
+    },
+    "ProtectionEventDoc": {
+      "title": "ProtectionEventDoc",
+      "description": "Immutable log entry for blocked porn sites, custom rules, or anti-tamper triggers.",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "packageName": { "type": "string" },
+        "appName": { "type": "string" },
+        "matchedTerm": { "type": "string" },
+        "ayahRef": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "packageName", "appName", "matchedTerm", "ayahRef", "createdAt"]
+    },
+    "StudySessionDoc": {
+      "title": "StudySessionDoc",
+      "description": "Common 1-hour Chapter Study Session cohort for students studying the same Class, Subject, and Chapter before automatic squad formation.",
+      "type": "object",
+      "properties": {
+        "className": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "hostUid": { "type": "string" },
+        "status": { "type": "string", "enum": ["studying", "squads_formed"] },
+        "durationMinutes": { "type": "integer" },
+        "startedAtMillis": { "type": "integer" },
+        "endsAtMillis": { "type": "integer" },
+        "participantUids": { "type": "array" },
+        "participantMap": { "type": "object" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "className", "subject", "chapter", "hostUid", "status",
+        "durationMinutes", "startedAtMillis", "endsAtMillis",
+        "participantUids", "participantMap", "createdAt", "updatedAt"
+      ]
+    },
+    "StudySquadDoc": {
+      "title": "StudySquadDoc",
+      "description": "Study Squad room (max 5 members) formed automatically or as a custom squad, holding live voice states and captain whiteboard permissions.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "className": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "squadType": { "type": "string", "enum": ["AUTO", "CUSTOM"] },
+        "sessionId": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "captainUid": { "type": "string" },
+        "createdByUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "memberStates": { "type": "object" },
+        "boardClearedAtMillis": { "type": "integer" },
+        "boardRevision": { "type": "integer" },
+        "currentSpeakerUid": { "type": "string" },
+        "speakingQueueUids": { "type": "array" },
+        "speakingTurnStartedAtMillis": { "type": "integer" },
+        "smartTurnEnabled": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "name", "className", "subject", "chapter", "squadType",
+        "sessionId", "inviteCode", "isPrivate", "captainUid", "createdByUid",
+        "memberUids", "memberStates", "boardClearedAtMillis", "boardRevision",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "SquadInviteDoc": {
+      "title": "SquadInviteDoc",
+      "description": "Invite lookup document mapping an invite code to a Custom Study Squad.",
+      "type": "object",
+      "properties": {
+        "squadId": { "type": "string" },
+        "squadName": { "type": "string" },
+        "className": { "type": "string" },
+        "subject": { "type": "string" },
+        "chapter": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["squadId", "squadName", "className", "subject", "chapter", "ownerUid", "createdAt"]
+    },
+    "MemberBoardDoc": {
+      "title": "MemberBoardDoc",
+      "description": "Per-member real-time interactive whiteboard elements inside a Study Squad.",
+      "type": "object",
+      "properties": {
+        "memberUid": { "type": "string" },
+        "lastAction": { "type": "string", "enum": ["DRAW", "WRITE", "ERASE", "IMAGE", "SAVE", "SYNC"] },
+        "items": { "type": "array" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUid", "lastAction", "items", "updatedAt"]
+    },
+    "VoiceStreamDoc": {
+      "title": "VoiceStreamDoc",
+      "description": "Per-member compressed real-time voice audio stream packet inside a Study Squad.",
+      "type": "object",
+      "properties": {
+        "memberUid": { "type": "string" },
+        "seq": { "type": "integer" },
+        "sampleRate": { "type": "integer" },
+        "adpcmBase64": { "type": "string" },
+        "speaking": { "type": "boolean" },
+        "sentAtMillis": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["memberUid", "seq", "sampleRate", "adpcmBase64", "speaking", "sentAtMillis", "updatedAt"]
+    },
+    "ReadingRoomMemberDoc": {
+      "title": "ReadingRoomMemberDoc",
+      "description": "Live Reading Room presence and cumulative study leaderboard stats per user.",
+      "type": "object",
+      "properties": {
+        "uid": { "type": "string" },
+        "displayName": { "type": "string" },
+        "subject": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "countryName": { "type": "string" },
+        "studyGroup": { "type": "string" },
+        "activeReadingGroupId": { "type": "string" },
+        "activeReadingGroupName": { "type": "string" },
+        "isStudyingNow": { "type": "boolean" },
+        "sessionStartedAtMillis": { "type": "integer" },
+        "todayMinutes": { "type": "integer" },
+        "totalMinutes": { "type": "integer" },
+        "totalSessions": { "type": "integer" },
+        "lastActiveAtMillis": { "type": "integer" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "uid", "displayName", "subject", "isStudyingNow",
+        "sessionStartedAtMillis", "todayMinutes", "totalMinutes",
+        "totalSessions", "lastActiveAtMillis", "updatedAt"
+      ]
+    },
+    "ReadingGroupDoc": {
+      "title": "ReadingGroupDoc",
+      "description": "User-created or suggested country/cohort study group in Reading Room with invite code sharing.",
+      "type": "object",
+      "properties": {
+        "groupId": { "type": "string" },
+        "name": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "countryName": { "type": "string" },
+        "studyGroup": { "type": "string" },
+        "subject": { "type": "string" },
+        "inviteCode": { "type": "string" },
+        "isPrivate": { "type": "boolean" },
+        "ownerUid": { "type": "string" },
+        "memberUids": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "groupId", "name", "countryCode", "countryName", "studyGroup",
+        "subject", "inviteCode", "isPrivate", "ownerUid", "memberUids",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ReadingGroupInviteDoc": {
+      "title": "ReadingGroupInviteDoc",
+      "description": "Invite code lookup record pointing to a ReadingGroupDoc.",
+      "type": "object",
+      "properties": {
+        "inviteCode": { "type": "string" },
+        "groupId": { "type": "string" },
+        "groupName": { "type": "string" },
+        "countryCode": { "type": "string" },
+        "studyGroup": { "type": "string" },
+        "ownerUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "inviteCode", "groupId", "groupName", "countryCode",
+        "studyGroup", "ownerUid", "createdAt"
+      ]
+    },
+    "MotivationDoc": {
+      "title": "MotivationDoc",
+      "description": "Admin-curated motivational passage targeted by country and religion.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "sourceRef": { "type": "string" },
+        "targetCountry": { "type": "string" },
+        "targetReligion": { "type": "string", "enum": ["ALL", "ISLAM", "HINDUISM", "CHRISTIANITY", "BUDDHISM", "OTHER"] },
+        "active": { "type": "boolean" },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "title", "message", "sourceRef", "targetCountry", "targetReligion",
+        "active", "createdByUid", "createdAt", "updatedAt"
+      ]
+    },
+    "ParentalLinkDoc": {
+      "title": "ParentalLinkDoc",
+      "description": "Dedicated Parent-to-Child supervision link and remote policy enforcement document keyed by the Child device UID.",
+      "type": "object",
+      "properties": {
+        "childUid": { "type": "string" },
+        "childName": { "type": "string" },
+        "parentUid": { "type": "string" },
+        "parentName": { "type": "string" },
+        "pairingCode": { "type": "string" },
+        "protectionLocked": { "type": "boolean" },
+        "blockAdultWebsitesForced": { "type": "boolean" },
+        "reelsBlockForced": { "type": "boolean" },
+        "youtubeStudyForced": { "type": "boolean" },
+        "instantLockActive": { "type": "boolean" },
+        "dailyScreenLimitMinutes": { "type": "integer" },
+        "bedtimeEnabled": { "type": "boolean" },
+        "bedtimeStartMinute": { "type": "integer" },
+        "bedtimeEndMinute": { "type": "integer" },
+        "blockedDomains": { "type": "array" },
+        "childTodayScreenMinutes": { "type": "integer" },
+        "childBlockedAttempts": { "type": "integer" },
+        "childLastSyncAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "childUid", "childName", "parentUid", "parentName", "pairingCode",
+        "protectionLocked", "blockAdultWebsitesForced", "reelsBlockForced",
+        "youtubeStudyForced", "instantLockActive", "dailyScreenLimitMinutes",
+        "bedtimeEnabled", "bedtimeStartMinute", "bedtimeEndMinute", "blockedDomains",
+        "childTodayScreenMinutes", "childBlockedAttempts", "childLastSyncAtMillis",
+        "createdAt", "updatedAt"
+      ]
+    },
+    "ParentalPairingCodeDoc": {
+      "title": "ParentalPairingCodeDoc",
+      "description": "Short invite pairing code mapping a Child UID to allow a Parent Controller device to link safely.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "childUid": { "type": "string" },
+        "childName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "childUid", "childName", "createdAt"]
+    },
+    "InstitutionDoc": {
+      "title": "InstitutionDoc",
+      "description": "Multi-tenant School, College, Madrasa, Coaching Center, or University campus policy profile managed by Principal/Admin and Teachers.",
+      "type": "object",
+      "properties": {
+        "instId": { "type": "string" },
+        "name": { "type": "string" },
+        "type": { "type": "string", "enum": ["SCHOOL", "COLLEGE", "MADRASA", "COACHING", "UNIVERSITY", "OTHER"] },
+        "city": { "type": "string" },
+        "joinCode": { "type": "string" },
+        "teacherInviteCode": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "adminName": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "studentCount": { "type": "integer" },
+        "protectionLocked": { "type": "boolean" },
+        "adultBlockForced": { "type": "boolean" },
+        "reelsBlockForced": { "type": "boolean" },
+        "youtubeStudyForced": { "type": "boolean" },
+        "examLockActive": { "type": "boolean" },
+        "examLockUntilMillis": { "type": "integer" },
+        "examLockLabel": { "type": "string" },
+        "classScheduleEnabled": { "type": "boolean" },
+        "classStartMinute": { "type": "integer" },
+        "classEndMinute": { "type": "integer" },
+        "classActiveDays": { "type": "array" },
+        "dailyLimitMinutes": { "type": "integer" },
+        "blockedDomains": { "type": "array" },
+        "allowedYouTubeChannels": { "type": "array" },
+        "blockedAppPackages": { "type": "array" },
+        "noticeTitle": { "type": "string" },
+        "noticeMessage": { "type": "string" },
+        "noticeUpdatedAtMillis": { "type": "integer" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "instId", "name", "type", "city", "joinCode", "teacherInviteCode",
+        "adminUid", "adminName", "staffUids", "studentCount",
+        "protectionLocked", "adultBlockForced", "reelsBlockForced", "youtubeStudyForced",
+        "examLockActive", "examLockUntilMillis", "examLockLabel",
+        "classScheduleEnabled", "classStartMinute", "classEndMinute", "classActiveDays",
+        "dailyLimitMinutes", "blockedDomains", "allowedYouTubeChannels", "blockedAppPackages",
+        "noticeTitle", "noticeMessage", "noticeUpdatedAtMillis", "createdAt", "updatedAt"
+      ]
+    },
+    "InstitutionCodeDoc": {
+      "title": "InstitutionCodeDoc",
+      "description": "Lookup index mapping a Campus Student Join Code or Teacher Invite Code to an institution ID.",
+      "type": "object",
+      "properties": {
+        "code": { "type": "string" },
+        "instId": { "type": "string" },
+        "instName": { "type": "string" },
+        "instType": { "type": "string", "enum": ["SCHOOL", "COLLEGE", "MADRASA", "COACHING", "UNIVERSITY", "OTHER"] },
+        "role": { "type": "string", "enum": ["STUDENT", "TEACHER"] },
+        "createdByUid": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["code", "instId", "instName", "instType", "role", "createdByUid", "createdAt"]
+    },
+    "InstitutionClassDoc": {
+      "title": "InstitutionClassDoc",
+      "description": "Class, department, or batch under an institution with optional exam lock and schedule overrides.",
+      "type": "object",
+      "properties": {
+        "classId": { "type": "string" },
+        "instId": { "type": "string" },
+        "name": { "type": "string" },
+        "classCode": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "teacherUid": { "type": "string" },
+        "teacherName": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "overrideExamLockActive": { "type": "boolean" },
+        "overrideExamLockUntilMillis": { "type": "integer" },
+        "overrideScheduleEnabled": { "type": "boolean" },
+        "overrideStartMinute": { "type": "integer" },
+        "overrideEndMinute": { "type": "integer" },
+        "overrideBlockedDomains": { "type": "array" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "classId", "instId", "name", "classCode", "adminUid", "teacherUid", "teacherName",
+        "staffUids", "overrideExamLockActive", "overrideExamLockUntilMillis",
+        "overrideScheduleEnabled", "overrideStartMinute", "overrideEndMinute",
+        "overrideBlockedDomains", "createdAt", "updatedAt"
+      ]
+    },
+    "InstitutionStudentDoc": {
+      "title": "InstitutionStudentDoc",
+      "description": "Consent-based student enrollment record with minimal compliance telemetry (no private calls/SMS/media).",
+      "type": "object",
+      "properties": {
+        "studentUid": { "type": "string" },
+        "instId": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "classId": { "type": "string" },
+        "className": { "type": "string" },
+        "studentName": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "guardianConsentGiven": { "type": "boolean" },
+        "status": { "type": "string", "enum": ["ACTIVE", "SUSPENDED", "LEFT"] },
+        "todayScreenMinutes": { "type": "integer" },
+        "blockedAttempts": { "type": "integer" },
+        "accessibilityEnabled": { "type": "boolean" },
+        "lastSyncAtMillis": { "type": "integer" },
+        "individualPaused": { "type": "boolean" },
+        "approvedExceptionUntilMillis": { "type": "integer" },
+        "studentNote": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "studentUid", "instId", "adminUid", "staffUids", "classId", "className",
+        "studentName", "rollNumber", "guardianConsentGiven", "status",
+        "todayScreenMinutes", "blockedAttempts", "accessibilityEnabled",
+        "lastSyncAtMillis", "individualPaused", "approvedExceptionUntilMillis",
+        "studentNote", "createdAt", "updatedAt"
+      ]
+    },
+    "InstitutionNoticeDoc": {
+      "title": "InstitutionNoticeDoc",
+      "description": "Announcement broadcast by Principal/Admin or Teachers to the institution.",
+      "type": "object",
+      "properties": {
+        "noticeId": { "type": "string" },
+        "instId": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "title": { "type": "string" },
+        "body": { "type": "string" },
+        "targetClassId": { "type": "string" },
+        "priority": { "type": "string", "enum": ["NORMAL", "EXAM", "URGENT"] },
+        "authorUid": { "type": "string" },
+        "authorName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "noticeId", "instId", "adminUid", "staffUids", "title", "body",
+        "targetClassId", "priority", "authorUid", "authorName", "createdAt"
+      ]
+    },
+    "InstitutionExceptionDoc": {
+      "title": "InstitutionExceptionDoc",
+      "description": "Transparent student leave or temporary unlock pass request reviewed by institution staff.",
+      "type": "object",
+      "properties": {
+        "exceptionId": { "type": "string" },
+        "instId": { "type": "string" },
+        "adminUid": { "type": "string" },
+        "staffUids": { "type": "array" },
+        "studentUid": { "type": "string" },
+        "studentName": { "type": "string" },
+        "rollNumber": { "type": "string" },
+        "classId": { "type": "string" },
+        "reason": { "type": "string" },
+        "requestedMinutes": { "type": "integer" },
+        "status": { "type": "string", "enum": ["PENDING", "APPROVED", "REJECTED"] },
+        "reviewedByUid": { "type": "string" },
+        "reviewedByName": { "type": "string" },
+        "createdAt": { "type": "string", "format": "date-time" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      },
+      "required": [
+        "exceptionId", "instId", "adminUid", "staffUids", "studentUid",
+        "studentName", "rollNumber", "classId", "reason", "requestedMinutes",
+        "status", "reviewedByUid", "reviewedByName", "createdAt", "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserGuardProfile" },
+      "description": "User's Attar Prohori profile, protection settings, and admin-managed premium status."
+    },
+    "/app_config/{configId}": {
+      "schema": { "$ref": "#/entities/GlobalAppConfigDoc" },
+      "description": "Admin-managed global broadcast notices and global blocked domains/keywords."
+    },
+    "/users/{userId}/custom_filters/{ruleId}": {
+      "schema": { "$ref": "#/entities/CustomFilterRuleDoc" },
+      "description": "User's custom blocked domains and keywords."
+    },
+    "/users/{userId}/five_hour_locks/{lockId}": {
+      "schema": { "$ref": "#/entities/FiveHourLockDoc" },
+      "description": "Per-app 5-hour lock entries."
+    },
+    "/users/{userId}/protection_events/{eventId}": {
+      "schema": { "$ref": "#/entities/ProtectionEventDoc" },
+      "description": "Audit log of blocked attempts and Quran reminder triggers."
+    },
+    "/study_sessions/{sessionId}": {
+      "schema": { "$ref": "#/entities/StudySessionDoc" },
+      "description": "Common 1-hour Chapter Study Session rooms keyed deterministically by class/subject/chapter."
+    },
+    "/study_squads/{squadId}": {
+      "schema": { "$ref": "#/entities/StudySquadDoc" },
+      "description": "Automatic and Custom Study Squads (max 5 members each)."
+    },
+    "/squad_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/SquadInviteDoc" },
+      "description": "Invite code lookup records for joining Custom Study Squads."
+    },
+    "/study_squads/{squadId}/member_boards/{memberUid}": {
+      "schema": { "$ref": "#/entities/MemberBoardDoc" },
+      "description": "Real-time shared whiteboard strokes, shapes, text, equations, and images contributed by each squad member."
+    },
+    "/study_squads/{squadId}/voice_streams/{memberUid}": {
+      "schema": { "$ref": "#/entities/VoiceStreamDoc" },
+      "description": "Real-time voice audio stream packet per active member in a squad."
+    },
+    "/reading_room_members/{memberUid}": {
+      "schema": { "$ref": "#/entities/ReadingRoomMemberDoc" },
+      "description": "Live collaborative Reading Room presence and study hours leaderboard."
+    },
+    "/reading_groups/{groupId}": {
+      "schema": { "$ref": "#/entities/ReadingGroupDoc" },
+      "description": "Country and cohort Reading Room groups with member lists and invite sharing."
+    },
+    "/reading_group_invites/{inviteCode}": {
+      "schema": { "$ref": "#/entities/ReadingGroupInviteDoc" },
+      "description": "Direct invite-code lookup table for joining a Reading Room group."
+    },
+    "/payment_requests/{requestId}": {
+      "schema": { "$ref": "#/entities/PaymentRequestDoc" },
+      "description": "User bKash/Nagad TrxID submissions awaiting or processed by Admin."
+    },
+    "/license_codes/{code}": {
+      "schema": { "$ref": "#/entities/LicenseCodeDoc" },
+      "description": "Individual and school/coaching bulk activation license keys."
+    },
+    "/license_codes/{code}/redemptions/{uid}": {
+      "schema": { "$ref": "#/entities/LicenseRedemptionDoc" },
+      "description": "Unique redemption receipt per user UID under each license code."
+    },
+    "/motivations/{motivationId}": {
+      "schema": { "$ref": "#/entities/MotivationDoc" },
+      "description": "Admin-managed country and religion targeted motivational passages."
+    },
+    "/parental_links/{childUid}": {
+      "schema": { "$ref": "#/entities/ParentalLinkDoc" },
+      "description": "Parent-to-Child remote supervision link, rules, and Child screen-time telemetry."
+    },
+    "/parental_pairing_codes/{code}": {
+      "schema": { "$ref": "#/entities/ParentalPairingCodeDoc" },
+      "description": "Lookup index mapping a child pairing code to childUid for Parent linking."
+    },
+    "/institutions/{instId}": {
+      "schema": { "$ref": "#/entities/InstitutionDoc" },
+      "description": "Multi-tenant School/College/Madrasa/Coaching campus policy document."
+    },
+    "/institution_codes/{code}": {
+      "schema": { "$ref": "#/entities/InstitutionCodeDoc" },
+      "description": "Direct code lookup table for student join codes and teacher invite codes."
+    },
+    "/institutions/{instId}/classes/{classId}": {
+      "schema": { "$ref": "#/entities/InstitutionClassDoc" },
+      "description": "Classes, batches, or departments under an institution."
+    },
+    "/institutions/{instId}/students/{studentUid}": {
+      "schema": { "$ref": "#/entities/InstitutionStudentDoc" },
+      "description": "Consent-based enrolled student status and compliance telemetry."
+    },
+    "/institutions/{instId}/notices/{noticeId}": {
+      "schema": { "$ref": "#/entities/InstitutionNoticeDoc" },
+      "description": "Campus announcements broadcast by staff."
+    },
+    "/institutions/{instId}/exceptions/{exceptionId}": {
+      "schema": { "$ref": "#/entities/InstitutionExceptionDoc" },
+      "description": "Student temporary unlock/leave pass requests."
+    }
+  }
+}

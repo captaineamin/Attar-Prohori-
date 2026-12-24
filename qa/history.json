@@ -1,0 +1,26 @@
+[
+  {
+    "auditTimestampIso": "2026-12-23T13:01:57Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 153,
+    "junitTotal": 153
+  },
+  {
+    "auditTimestampIso": "2026-12-24T09:04:56Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 155,
+    "junitTotal": 155
+  }
+]
