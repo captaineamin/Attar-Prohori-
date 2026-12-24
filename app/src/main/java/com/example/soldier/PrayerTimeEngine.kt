@@ -706,10 +706,15 @@ object PrayerTimeEngine {
 
     fun formatCountdownMs(ms: Long): String {
         val sec = (ms / 1000L).coerceAtLeast(0L)
-        val h = sec / 3600L
+        val d = sec / 86_400L
+        val h = (sec % 86_400L) / 3600L
         val m = (sec % 3600L) / 60L
         val s = sec % 60L
-        return String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+        return if (d > 0L) {
+            String.format(Locale.US, "%dd %02d:%02d:%02d", d, h, m, s)
+        } else {
+            String.format(Locale.US, "%02d:%02d:%02d", h, m, s)
+        }
     }
 
     fun resolveDayTimes(
@@ -1096,6 +1101,48 @@ object PrayerTimeEngine {
             label = "",
             unlockAtMillis = 0L
         )
+    }
+
+    const val MIN_STRICT_DAYS = 1
+    const val MAX_STRICT_DAYS = 365
+    private const val DAY_MS = 86_400_000L
+
+    val SOLDIER_STRICT_PRESET_DAYS: List<Int> = listOf(1, 3, 7, 14, 21, 30, 60, 90, 120, 180, 270, 365)
+
+    fun describeStrictDuration(days: Int): String {
+        val safe = days.coerceIn(MIN_STRICT_DAYS, MAX_STRICT_DAYS)
+        return when (safe) {
+            1 -> "1 Day"
+            7 -> "7 Days • 1 Week"
+            14 -> "14 Days • 2 Weeks"
+            21 -> "21 Days • 3 Weeks"
+            30 -> "30 Days • 1 Month"
+            60 -> "60 Days • 2 Months"
+            90 -> "90 Days • 3 Months"
+            120 -> "120 Days • 4 Months"
+            180 -> "180 Days • 6 Months"
+            270 -> "270 Days • 9 Months"
+            365 -> "365 Days • 1 Full Year"
+            else -> "$safe Days"
+        }
+    }
+
+    /**
+     * Computes a monotonic SOLDIER Strict Mode unlock timestamp (1..365 days).
+     * If a lock is already active in the future, it can only be extended, never shortened.
+     */
+    fun computeStrictUnlockAtMillis(
+        nowMillis: Long,
+        existingUnlockAtMillis: Long,
+        durationDays: Int
+    ): Long {
+        val safeDays = durationDays.coerceIn(MIN_STRICT_DAYS, MAX_STRICT_DAYS)
+        val candidate = nowMillis + safeDays * DAY_MS
+        return if (existingUnlockAtMillis > nowMillis) {
+            maxOf(existingUnlockAtMillis, candidate)
+        } else {
+            candidate
+        }
     }
 }
 

@@ -885,40 +885,28 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
 
     fun toggleSoldierEnabled(enabled: Boolean) {
         viewModelScope.launch {
-            repo.setSoldierEnabled(enabled)
+            val applied = repo.setSoldierEnabled(enabled)
+            if (!applied) {
+                _soldierSyncMessage.value = "SOLDIER Strict Mode is locked and cannot be turned off until expiry."
+                return@launch
+            }
             if (enabled) {
                 ensureSoldierAnnualSchedule(forceApiRefresh = false)
             }
         }
     }
 
-    fun startSoldierCustomTimer(durationMinutes: Int, label: String) {
+    fun activateSoldierStrictLock(durationDays: Int) {
+        val safeDays = durationDays.coerceIn(
+            PrayerTimeEngine.MIN_STRICT_DAYS,
+            PrayerTimeEngine.MAX_STRICT_DAYS
+        )
         viewModelScope.launch {
-            repo.startSoldierCustomTimer(durationMinutes, label)
-            _soldierSyncMessage.value = "SOLDIER mission locked for ${durationMinutes}m."
-        }
-    }
-
-    fun stopSoldierCustomTimer() {
-        viewModelScope.launch {
-            repo.stopSoldierCustomTimer()
-            _soldierSyncMessage.value = "Custom SOLDIER timer ended."
-        }
-    }
-
-    fun updateSoldierCustomSchedule(
-        enabled: Boolean,
-        startMinute: Int,
-        endMinute: Int,
-        activeDays: Set<String>
-    ) {
-        viewModelScope.launch {
-            repo.updateSoldierSchedule(enabled, startMinute, endMinute, activeDays)
-            _soldierSyncMessage.value = if (enabled) {
-                "Daily SOLDIER schedule saved & armed."
-            } else {
-                "Daily SOLDIER schedule paused."
-            }
+            val unlockAt = repo.activateSoldierStrictLock(safeDays)
+            ensureSoldierAnnualSchedule(forceApiRefresh = false)
+            val dateLabel = java.text.SimpleDateFormat("MMM d, yyyy • h:mm a", java.util.Locale.US)
+                .format(java.util.Date(unlockAt))
+            _soldierSyncMessage.value = "Strict Mode locked until $dateLabel. Cannot be disabled early."
         }
     }
 

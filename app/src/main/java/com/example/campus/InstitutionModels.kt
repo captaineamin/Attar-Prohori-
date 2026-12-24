@@ -98,6 +98,7 @@ data class InstitutionDoc(
     val noticeTitle: String = "",
     val noticeMessage: String = "",
     val noticeUpdatedAtMillis: Long = 0L,
+    val extendedPolicies: Map<String, Any> = emptyMap(),
     @ServerTimestamp val createdAt: Timestamp? = null,
     @ServerTimestamp val updatedAt: Timestamp? = null
 )
@@ -219,8 +220,169 @@ data class EffectiveCampusPolicy(
     val individualPaused: Boolean = false,
     val approvedExceptionUntilMillis: Long = 0L,
     val noticeTitle: String = "",
-    val noticeMessage: String = ""
+    val noticeMessage: String = "",
+    val extendedPolicies: CampusExtendedPolicies = CampusExtendedPolicies()
 )
+
+/**
+ * Full Attar Prohori feature policy controllable from Campus Control.
+ * Phone-only hardware features ([smartAlarmForced], [soldierPrayerForced]) are enforced
+ * exclusively on handheld phones and hidden from wide tablet/desktop layouts.
+ */
+data class CampusExtendedPolicies(
+    val dnsGuardForced: Boolean = false,
+    val dnsPreset: String = "ADGUARD_FAMILY",
+    val nightCurfewForced: Boolean = false,
+    val focusModeForced: Boolean = false,
+    val studyTargetMinutes: Int = 0,
+    val mindfulLoopForced: Boolean = false,
+    val focusDigestForced: Boolean = false,
+    val strictAntiUninstallForced: Boolean = false,
+    val strictSplitFloatingForced: Boolean = false,
+    val offlineShieldForced: Boolean = false,
+    val readingRoomEnabled: Boolean = true,
+    val hopeCenterEnabled: Boolean = true,
+    val apicInsightsEnabled: Boolean = true,
+    // Phone-only hardware/mobile features
+    val smartAlarmForced: Boolean = false,
+    val soldierPrayerForced: Boolean = false
+) {
+    fun toFirestoreMap(): Map<String, Any> = mapOf(
+        "dnsGuardForced" to dnsGuardForced,
+        "dnsPreset" to dnsPreset.ifBlank { "ADGUARD_FAMILY" },
+        "nightCurfewForced" to nightCurfewForced,
+        "focusModeForced" to focusModeForced,
+        "studyTargetMinutes" to studyTargetMinutes.coerceIn(0, 480),
+        "mindfulLoopForced" to mindfulLoopForced,
+        "focusDigestForced" to focusDigestForced,
+        "strictAntiUninstallForced" to strictAntiUninstallForced,
+        "strictSplitFloatingForced" to strictSplitFloatingForced,
+        "offlineShieldForced" to offlineShieldForced,
+        "readingRoomEnabled" to readingRoomEnabled,
+        "hopeCenterEnabled" to hopeCenterEnabled,
+        "apicInsightsEnabled" to apicInsightsEnabled,
+        "smartAlarmForced" to smartAlarmForced,
+        "soldierPrayerForced" to soldierPrayerForced
+    )
+
+    fun toJsonString(): String {
+        return org.json.JSONObject().apply {
+            put("dnsGuardForced", dnsGuardForced)
+            put("dnsPreset", dnsPreset.ifBlank { "ADGUARD_FAMILY" })
+            put("nightCurfewForced", nightCurfewForced)
+            put("focusModeForced", focusModeForced)
+            put("studyTargetMinutes", studyTargetMinutes.coerceIn(0, 480))
+            put("mindfulLoopForced", mindfulLoopForced)
+            put("focusDigestForced", focusDigestForced)
+            put("strictAntiUninstallForced", strictAntiUninstallForced)
+            put("strictSplitFloatingForced", strictSplitFloatingForced)
+            put("offlineShieldForced", offlineShieldForced)
+            put("readingRoomEnabled", readingRoomEnabled)
+            put("hopeCenterEnabled", hopeCenterEnabled)
+            put("apicInsightsEnabled", apicInsightsEnabled)
+            put("smartAlarmForced", smartAlarmForced)
+            put("soldierPrayerForced", soldierPrayerForced)
+        }.toString()
+    }
+
+    companion object {
+        val VALID_DNS_PRESETS = listOf(
+            "ADGUARD_FAMILY" to "AdGuard Family",
+            "CLOUDFLARE_FAMILY" to "Cloudflare Family",
+            "OPENDNS_FAMILY" to "OpenDNS Family",
+            "CLEANBROWSING_FAMILY" to "CleanBrowsing"
+        )
+
+        fun fromMap(raw: Map<String, Any>?): CampusExtendedPolicies {
+            if (raw.isNullOrEmpty()) return CampusExtendedPolicies()
+            fun b(key: String, def: Boolean) = (raw[key] as? Boolean) ?: def
+            fun i(key: String, def: Int) = (raw[key] as? Number)?.toInt() ?: def
+            fun s(key: String, def: String) = (raw[key] as? String)?.takeIf { it.isNotBlank() } ?: def
+            val preset = s("dnsPreset", "ADGUARD_FAMILY")
+            val validPreset = if (VALID_DNS_PRESETS.any { it.first == preset }) preset else "ADGUARD_FAMILY"
+            return CampusExtendedPolicies(
+                dnsGuardForced = b("dnsGuardForced", false),
+                dnsPreset = validPreset,
+                nightCurfewForced = b("nightCurfewForced", false),
+                focusModeForced = b("focusModeForced", false),
+                studyTargetMinutes = i("studyTargetMinutes", 0).coerceIn(0, 480),
+                mindfulLoopForced = b("mindfulLoopForced", false),
+                focusDigestForced = b("focusDigestForced", false),
+                strictAntiUninstallForced = b("strictAntiUninstallForced", false),
+                strictSplitFloatingForced = b("strictSplitFloatingForced", false),
+                offlineShieldForced = b("offlineShieldForced", false),
+                readingRoomEnabled = b("readingRoomEnabled", true),
+                hopeCenterEnabled = b("hopeCenterEnabled", true),
+                apicInsightsEnabled = b("apicInsightsEnabled", true),
+                smartAlarmForced = b("smartAlarmForced", false),
+                soldierPrayerForced = b("soldierPrayerForced", false)
+            )
+        }
+
+        fun fromJsonString(raw: String?): CampusExtendedPolicies {
+            if (raw.isNullOrBlank()) return CampusExtendedPolicies()
+            return try {
+                val obj = org.json.JSONObject(raw)
+                val map = buildMap<String, Any> {
+                    val keys = obj.keys()
+                    while (keys.hasNext()) {
+                        val k = keys.next()
+                        put(k, obj.get(k))
+                    }
+                }
+                fromMap(map)
+            } catch (_: Throwable) {
+                CampusExtendedPolicies()
+            }
+        }
+    }
+}
+
+data class CampusModuleEntry(
+    val route: String,
+    val title: String,
+    val subtitle: String,
+    val category: String,
+    val isPhoneOnly: Boolean = false
+)
+
+object CampusControlRegistry {
+    val ALL_MODULES: List<CampusModuleEntry> = listOf(
+        // Protection & Web
+        CampusModuleEntry("protection", "Protection & DNS Guard", "Adult filter, Safe Web & Reels guard", "Protection"),
+        CampusModuleEntry("app_block", "App Block", "Block distracting & gaming apps", "Protection"),
+        CampusModuleEntry("offline_shield", "Offline Shield Suite", "Local VPN DNS, Detox Veil & Posture", "Protection"),
+        CampusModuleEntry("activation_guide", "7-Step Activation", "Accessibility, DNS & setup checks", "Protection"),
+        // Focus & Study
+        CampusModuleEntry("focus_mode", "Focus Sanctuary", "Deep focus sessions & soundscapes", "Study & Focus"),
+        CampusModuleEntry("study_lock", "Study Lock", "Daily target, exam countdown & plan", "Study & Focus"),
+        CampusModuleEntry("youtube_study", "YouTube Study Mode", "Academic channels & Shorts blocker", "Study & Focus"),
+        CampusModuleEntry("night_curfew", "Night Curfew Lock", "Communication-only bedtime curfew", "Study & Focus"),
+        CampusModuleEntry("mindful_loop", "Impulse Control (SIC)", "Stop mindless pickups & loops", "Study & Focus"),
+        // Intelligence & Community
+        CampusModuleEntry("apic_dashboard", "APIC Intelligence", "Focus & distraction analytics", "Insights & Care"),
+        CampusModuleEntry("ap_hif_hub", "AP-HIF Lab", "Adaptive habit friction engine", "Insights & Care"),
+        CampusModuleEntry("hope_center", "Hope & Motivation", "Daily reminders & reflection feed", "Insights & Care"),
+        CampusModuleEntry("usage_report", "Usage Report", "Daily screen time & block metrics", "Insights & Care"),
+        CampusModuleEntry("weekly_report", "Weekly Report", "Trend summary & progress", "Insights & Care"),
+        CampusModuleEntry("schedule", "App Schedule", "Timed daily app rules", "Insights & Care"),
+        CampusModuleEntry("parental_control", "Parent & Kids Control", "Family safety pairing & PIN", "Insights & Care"),
+        CampusModuleEntry("sacred_tools", "Sacred Tools", "Tasbih, Khatam & quiet hours", "Insights & Care"),
+        CampusModuleEntry("settings", "Settings & Sync", "Theme, backup & cloud account", "Insights & Care"),
+        // Phone-Only Mobile Modules (hidden on wide desktop/tablet layouts)
+        CampusModuleEntry("alarm", "Smart Math / QR Alarm", "Morning wake-up challenge", "Phone Only", isPhoneOnly = true),
+        CampusModuleEntry("soldier", "SOLDIER Prayer Guard", "1–365 day strict prayer lock", "Phone Only", isPhoneOnly = true),
+        CampusModuleEntry("prayer_silence", "Prayer Silence (DND)", "Auto-silent during waqt", "Phone Only", isPhoneOnly = true)
+    )
+
+    fun modulesForFormFactor(isWideDesktopOrTablet: Boolean): List<CampusModuleEntry> {
+        return if (isWideDesktopOrTablet) {
+            ALL_MODULES.filterNot { it.isPhoneOnly }
+        } else {
+            ALL_MODULES
+        }
+    }
+}
 
 data class CampusComplianceSummary(
     val totalStudents: Int = 0,
@@ -380,7 +542,8 @@ object InstitutionPolicyEngine {
             individualPaused = studentDoc?.individualPaused == true,
             approvedExceptionUntilMillis = studentDoc?.approvedExceptionUntilMillis ?: 0L,
             noticeTitle = institution.noticeTitle,
-            noticeMessage = institution.noticeMessage
+            noticeMessage = institution.noticeMessage,
+            extendedPolicies = CampusExtendedPolicies.fromMap(institution.extendedPolicies)
         )
     }
 

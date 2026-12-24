@@ -168,7 +168,8 @@ class GuardRepository(
         individualPaused: Boolean,
         approvedExceptionUntilMillis: Long,
         lastNoticeTitle: String,
-        lastNoticeMessage: String
+        lastNoticeMessage: String,
+        extendedPolicies: com.example.campus.CampusExtendedPolicies = com.example.campus.CampusExtendedPolicies()
     ) = preferences.applyCampusPolicySnapshot(
         instId = instId,
         instName = instName,
@@ -193,7 +194,8 @@ class GuardRepository(
         individualPaused = individualPaused,
         approvedExceptionUntilMillis = approvedExceptionUntilMillis,
         lastNoticeTitle = lastNoticeTitle,
-        lastNoticeMessage = lastNoticeMessage
+        lastNoticeMessage = lastNoticeMessage,
+        extendedPolicies = extendedPolicies
     )
 
     suspend fun clearCampusMode() = preferences.clearCampusMode()
@@ -506,7 +508,10 @@ class GuardRepository(
     suspend fun clearWakeUpVerification() = preferences.clearWakeUpVerification()
 
     // SOLDIER Prayer Accountability
-    suspend fun setSoldierEnabled(enabled: Boolean) = preferences.setSoldierEnabled(enabled)
+    suspend fun setSoldierEnabled(enabled: Boolean): Boolean = preferences.setSoldierEnabled(enabled)
+
+    suspend fun activateSoldierStrictLock(durationDays: Int): Long =
+        preferences.activateSoldierStrictLock(durationDays)
 
     suspend fun setSoldierCustomLockMode(mode: String) = preferences.setSoldierCustomLockMode(mode)
 

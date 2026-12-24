@@ -31,7 +31,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -39,36 +38,31 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Call
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.HorizontalRule
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.Place
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.HorizontalRule
-import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Stop
 import androidx.compose.material.icons.rounded.Sync
-import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.VerifiedUser
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Slider
+import androidx.compose.material3.SliderDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
-import androidx.compose.material3.TimeInput
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.minimumInteractiveComponentSize
-import androidx.compose.material3.rememberTimePickerState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -81,11 +75,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
@@ -93,9 +84,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.example.R
 import com.example.alarm.WakeUpQrEngine
 import com.example.data.local.GuardSettingsState
@@ -105,7 +95,6 @@ import com.example.soldier.AnnualPrayerSchedule
 import com.example.soldier.PrayerMadhab
 import com.example.soldier.PrayerTimeEngine
 import com.example.soldier.SoldierEvaluation
-import com.example.soldier.SoldierPhase
 import com.example.soldier.SoldierPosterPdfGenerator
 import com.example.soldier.WorldCityPreset
 import com.example.ui.components.ModuleTopBar
@@ -119,26 +108,27 @@ import com.example.ui.theme.DeepEmerald
 import com.example.ui.theme.GoldCrest
 import com.example.ui.theme.GuardGreen
 import com.example.ui.theme.GuardGreenSoft
-import com.example.ui.theme.InkMuted
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.MonoFontFamily
-import com.example.ui.theme.NeonBlue
-import com.example.ui.theme.NeonBlueSoft
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceMuted
 import com.example.ui.theme.SurfaceSoft
 import com.example.ui.theme.SurfaceWhite
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.text.SimpleDateFormat
+import java.util.Date
 import java.util.Locale
+import kotlin.math.roundToInt
 
 /**
- * Completely redesigned SOLDIER Tactical Command screen featuring:
+ * SOLDIER Tactical Command screen featuring:
  * - Animated radar lock hero status
- * - NEW Custom Mission Timer (presets + custom H/M) & Daily Schedule Window (offline enforced!)
- * - Clean 5-Waqt accountability timeline + Madhab/City selector + QR Poster Pass + 1-year timetable
+ * - Unbreakable Strict Mode Lock (1 day up to 365 days / 1 full year — cannot disable until expiry)
+ * - 5-Waqt prayer accountability timeline + Madhab/City selector + QR Poster Pass + 1-year timetable
+ *
+ * Legacy "Custom Mission Timer" and "Scheduled Daily Lock" options have been removed.
  */
 @Composable
 fun SoldierScreen(
@@ -156,9 +146,7 @@ fun SoldierScreen(
     onSyncFullYear: () -> Unit,
     onPrayerQrScanned: (SoldierEvaluation) -> Unit,
     onDismissSyncMessage: () -> Unit,
-    onStartCustomTimer: (Int, String) -> Unit = { _, _ -> },
-    onStopCustomTimer: () -> Unit = {},
-    onUpdateCustomSchedule: (Boolean, Int, Int, Set<String>) -> Unit = { _, _, _, _ -> },
+    onActivateStrictLock: (Int) -> Unit = {},
     onBack: () -> Unit
 ) {
     BackHandler { onBack() }
@@ -178,8 +166,8 @@ fun SoldierScreen(
     var showLocationDialog by remember { mutableStateOf(false) }
     var showQrScanner by remember { mutableStateOf(false) }
     var showPosterPreview by remember { mutableStateOf(false) }
-    var showStartTimePicker by remember { mutableStateOf(false) }
-    var showEndTimePicker by remember { mutableStateOf(false) }
+    var showStrictConfirmDialog by remember { mutableStateOf(false) }
+    var showExtendOptions by remember { mutableStateOf(false) }
     var qrExpanded by remember { mutableStateOf(false) }
     var isExportingPdf by remember { mutableStateOf(false) }
     var posterFeedback by remember { mutableStateOf<String?>(null) }
@@ -187,10 +175,14 @@ fun SoldierScreen(
         mutableStateOf(permissions.cameraGranted || PermissionHelper.isCameraGranted(context))
     }
 
-    // Local custom timer builder state
-    var timerLabel by remember { mutableStateOf("Deep Mission") }
-    var customHours by remember { mutableIntStateOf(1) }
-    var customMinutes by remember { mutableIntStateOf(0) }
+    var selectedStrictDays by remember(settings.soldierStrictSelectedDays) {
+        mutableIntStateOf(
+            settings.soldierStrictSelectedDays.coerceIn(
+                PrayerTimeEngine.MIN_STRICT_DAYS,
+                PrayerTimeEngine.MAX_STRICT_DAYS
+            )
+        )
+    }
 
     val effectiveSchedule = remember(
         schedule,
@@ -216,10 +208,13 @@ fun SoldierScreen(
         )
     }
 
+    val isStrictLocked = settings.isSoldierStrictLocked(nowMillis)
+    val effectiveSoldierOn = settings.isEffectiveSoldierEnabled(nowMillis)
+
     val prayerEval = remember(
         nowMillis / 1000L,
         effectiveSchedule,
-        settings.soldierEnabled,
+        effectiveSoldierOn,
         settings.soldierActivatedAtMillis,
         settings.soldierCompletedDateKey,
         settings.soldierCompletedPrayers,
@@ -229,32 +224,12 @@ fun SoldierScreen(
         PrayerTimeEngine.evaluateSoldierState(
             nowMillis = nowMillis,
             schedule = effectiveSchedule,
-            soldierEnabled = settings.soldierEnabled,
+            soldierEnabled = effectiveSoldierOn,
             soldierActivatedAtMillis = settings.soldierActivatedAtMillis,
             completedDateKey = settings.soldierCompletedDateKey,
             completedPrayersRaw = settings.soldierCompletedPrayers,
             prevDateKey = settings.soldierPrevDateKey,
             prevIshaCompleted = settings.soldierPrevIshaCompleted
-        )
-    }
-
-    val customLockEval = remember(
-        nowMillis / 1000L,
-        settings.soldierCustomTimerEndMillis,
-        settings.soldierCustomTimerLabel,
-        settings.soldierScheduleEnabled,
-        settings.soldierScheduleStartMinute,
-        settings.soldierScheduleEndMinute,
-        settings.soldierScheduleActiveDays
-    ) {
-        PrayerTimeEngine.evaluateCustomSoldierLock(
-            nowMillis = nowMillis,
-            timerEndMillis = settings.soldierCustomTimerEndMillis,
-            timerLabel = settings.soldierCustomTimerLabel,
-            scheduleEnabled = settings.soldierScheduleEnabled,
-            scheduleStartMinute = settings.soldierScheduleStartMinute,
-            scheduleEndMinute = settings.soldierScheduleEndMinute,
-            activeDays = settings.soldierScheduleActiveDays
         )
     }
 
@@ -283,7 +258,16 @@ fun SoldierScreen(
         }
     }
 
-    val isAnyLockActive = customLockEval.isLocked || prayerEval.isLocked
+    val unlockDateFormatter = remember { SimpleDateFormat("MMM d, yyyy • h:mm a", Locale.US) }
+    val strictRemainingMs = (settings.soldierStrictLockedUntilMillis - nowMillis).coerceAtLeast(0L)
+    val previewUnlockMillis = remember(nowMillis / 60_000L, selectedStrictDays, settings.soldierStrictLockedUntilMillis) {
+        PrayerTimeEngine.computeStrictUnlockAtMillis(
+            nowMillis = nowMillis,
+            existingUnlockAtMillis = settings.soldierStrictLockedUntilMillis,
+            durationDays = selectedStrictDays
+        )
+    }
+    val wouldExtend = !isStrictLocked || previewUnlockMillis > settings.soldierStrictLockedUntilMillis
 
     Box(
         modifier = Modifier
@@ -298,8 +282,12 @@ fun SoldierScreen(
         ) {
             ModuleTopBar(
                 title = "SOLDIER Command",
-                subtitle = if (isAnyLockActive) "LOCK ACTIVE • Essential apps only" else "Custom Timer • Schedule • Prayer Shield",
-                accentColor = if (isAnyLockActive) AlertRedSoft else DeepEmerald,
+                subtitle = when {
+                    prayerEval.isLocked -> "PRAYER LOCK ACTIVE • Scan QR to unlock"
+                    isStrictLocked -> "STRICT LOCK ACTIVE • Cannot turn off"
+                    else -> "Strict Mode (1 Day – 1 Year) • Prayer Shield"
+                },
+                accentColor = if (prayerEval.isLocked || isStrictLocked) AlertRedSoft else DeepEmerald,
                 onBack = onBack
             )
 
@@ -341,12 +329,12 @@ fun SoldierScreen(
 
                 // 1. TACTICAL RADAR HERO
                 SoldierRadarHeroCard(
-                    isLocked = isAnyLockActive,
-                    customLockEval = customLockEval,
+                    isPrayerLocked = prayerEval.isLocked,
+                    isStrictLocked = isStrictLocked,
+                    strictRemainingMs = strictRemainingMs,
                     prayerEval = prayerEval,
-                    prayerEnabled = settings.soldierEnabled,
+                    prayerEnabled = effectiveSoldierOn,
                     nowMillis = nowMillis,
-                    onStopTimer = onStopCustomTimer,
                     onOpenQrScan = {
                         if (cameraGrantedLocal) showQrScanner = true
                         else cameraLauncher.launch(Manifest.permission.CAMERA)
@@ -357,7 +345,7 @@ fun SoldierScreen(
                 if (!permissions.accessibilityEnabled || !permissions.overlayGranted) {
                     PermissionStatusRow(
                         title = "App Lock Shield Needed",
-                        description = "Enable Accessibility & Overlay so SOLDIER enforces timer, schedule & prayer locks offline.",
+                        description = "Enable Accessibility & Overlay so SOLDIER enforces your strict prayer lock offline.",
                         isGranted = false,
                         buttonLabel = "Setup",
                         onGrantClick = { PermissionHelper.openAccessibilitySettings(context) },
@@ -365,16 +353,18 @@ fun SoldierScreen(
                     )
                 }
 
-                // 3. NEW: CUSTOM LOCK TIMER CARD
+                // 3. UNBREAKABLE STRICT MODE LOCK (1 DAY TO 365 DAYS / 1 FULL YEAR)
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("soldier_strict_mode_card"),
                     shape = RoundedCornerShape(24.dp),
                     color = SurfaceCard,
                     border = BorderStroke(
-                        1.dp,
-                        if (customLockEval.source == "TIMER") AlertRed.copy(alpha = 0.55f) else DeepEmerald.copy(alpha = 0.35f)
+                        1.4.dp,
+                        if (isStrictLocked) GoldCrest.copy(alpha = 0.85f) else DeepEmerald.copy(alpha = 0.35f)
                     ),
-                    shadowElevation = 2.dp
+                    shadowElevation = 3.dp
                 ) {
                     Column(
                         modifier = Modifier.padding(16.dp),
@@ -387,43 +377,59 @@ fun SoldierScreen(
                         ) {
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
                                 Box(
                                     modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(DeepEmerald.copy(alpha = 0.14f)),
+                                        .size(38.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isStrictLocked) GoldCrest.copy(alpha = 0.20f)
+                                            else DeepEmerald.copy(alpha = 0.14f)
+                                        ),
                                     contentAlignment = Alignment.Center
                                 ) {
-                                    Icon(Icons.Rounded.Timer, contentDescription = null, tint = DeepEmerald, modifier = Modifier.size(20.dp))
+                                    Icon(
+                                        imageVector = Icons.Rounded.Lock,
+                                        contentDescription = null,
+                                        tint = if (isStrictLocked) AmberGold else DeepEmerald,
+                                        modifier = Modifier.size(20.dp)
+                                    )
                                 }
                                 Column {
                                     Text(
-                                        text = "Custom Mission Timer",
+                                        text = "Strict Mode Lock (1 Day – 1 Year)",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = InkPrimary
                                     )
                                     Text(
-                                        text = "Lock distracting apps for an exact duration",
+                                        text = if (isStrictLocked) {
+                                            "Locked • Cannot be turned off until expiry"
+                                        } else {
+                                            "একবার চালু করলে মেয়াদ শেষ না হওয়া পর্যন্ত অফ করা যাবে না"
+                                        },
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary
+                                        color = if (isStrictLocked) AlertRedSoft else InkSecondary
                                     )
                                 }
                             }
                             StatusPill(
-                                text = if (customLockEval.source == "TIMER") "LIVE" else "OFFLINE",
-                                color = if (customLockEval.source == "TIMER") AlertRedSoft else GuardGreenSoft
+                                text = if (isStrictLocked) "LOCKED" else "1–365D",
+                                color = if (isStrictLocked) AlertRedSoft else DeepEmerald
                             )
                         }
 
-                        if (customLockEval.source == "TIMER") {
-                            val remMs = (customLockEval.unlockAtMillis - nowMillis).coerceAtLeast(0L)
+                        if (isStrictLocked) {
+                            val totalPlannedMs = (settings.soldierStrictSelectedDays * 86_400_000L).coerceAtLeast(86_400_000L)
+                            val elapsedFraction = (1f - (strictRemainingMs.toFloat() / totalPlannedMs.toFloat())).coerceIn(0f, 1f)
                             Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(16.dp),
-                                color = AlertRed.copy(alpha = 0.10f),
-                                border = BorderStroke(1.dp, AlertRed.copy(alpha = 0.4f))
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("soldier_strict_active_panel"),
+                                shape = RoundedCornerShape(18.dp),
+                                color = AlertRed.copy(alpha = 0.08f),
+                                border = BorderStroke(1.dp, GoldCrest.copy(alpha = 0.55f))
                             ) {
                                 Column(
                                     modifier = Modifier.padding(16.dp),
@@ -431,279 +437,75 @@ fun SoldierScreen(
                                     verticalArrangement = Arrangement.spacedBy(6.dp)
                                 ) {
                                     Text(
-                                        text = customLockEval.label,
-                                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Bold),
+                                        text = "REMAINING COMMITMENT TIME",
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
                                         color = AlertRedSoft
                                     )
                                     Text(
-                                        text = PrayerTimeEngine.formatCountdownMs(remMs),
-                                        style = MaterialTheme.typography.displaySmall.copy(
+                                        text = PrayerTimeEngine.formatCountdownMs(strictRemainingMs),
+                                        style = MaterialTheme.typography.headlineLarge.copy(
                                             fontFamily = MonoFontFamily,
                                             fontWeight = FontWeight.Black
                                         ),
-                                        color = InkPrimary
+                                        color = InkPrimary,
+                                        textAlign = TextAlign.Center
                                     )
                                     Text(
-                                        text = "Only Calls, SMS, Camera & Photos stay unlocked.",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary
+                                        text = "Unlocks on ${unlockDateFormatter.format(Date(settings.soldierStrictLockedUntilMillis))}",
+                                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = InkSecondary,
+                                        textAlign = TextAlign.Center
                                     )
                                     Spacer(modifier = Modifier.height(4.dp))
-                                    OutlinedButton(
-                                        onClick = onStopCustomTimer,
-                                        border = BorderStroke(1.dp, AlertRed.copy(alpha = 0.5f)),
+                                    LinearProgressIndicator(
+                                        progress = { elapsedFraction },
+                                        color = GoldCrest,
+                                        trackColor = BorderLight,
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .height(48.dp)
-                                            .testTag("soldier_stop_timer_button")
-                                    ) {
-                                        Icon(Icons.Rounded.Stop, contentDescription = null, tint = AlertRedSoft, modifier = Modifier.size(18.dp))
-                                        Spacer(modifier = Modifier.width(6.dp))
-                                        Text("End Mission Early", color = AlertRedSoft, fontWeight = FontWeight.Bold)
-                                    }
-                                }
-                            }
-                        } else {
-                            // Preset quick duration chips
-                            Row(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
-                            ) {
-                                listOf(15 to "15m", 30 to "30m", 60 to "1h", 120 to "2h", 180 to "3h", 240 to "4h")
-                                    .forEach { (mins, label) ->
-                                        val selected = customHours * 60 + customMinutes == mins
-                                        FilterChip(
-                                            selected = selected,
-                                            onClick = {
-                                                customHours = mins / 60
-                                                customMinutes = mins % 60
-                                            },
-                                            label = { Text(label) },
-                                            colors = FilterChipDefaults.filterChipColors(
-                                                selectedContainerColor = DeepEmerald.copy(alpha = 0.16f),
-                                                selectedLabelColor = DeepEmerald
-                                            )
-                                        )
-                                    }
-                            }
-
-                            // Custom Hours & Minutes Steppers
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp)
-                            ) {
-                                DurationStepperTile(
-                                    modifier = Modifier.weight(1f),
-                                    label = "HOURS",
-                                    value = customHours,
-                                    onDec = { customHours = (customHours - 1).coerceAtLeast(0) },
-                                    onInc = { customHours = (customHours + 1).coerceAtMost(23) }
-                                )
-                                DurationStepperTile(
-                                    modifier = Modifier.weight(1f),
-                                    label = "MINUTES",
-                                    value = customMinutes,
-                                    onDec = { customMinutes = (customMinutes - 5).coerceAtLeast(0) },
-                                    onInc = { customMinutes = (customMinutes + 5).coerceAtMost(55) }
-                                )
-                            }
-
-                            OutlinedTextField(
-                                value = timerLabel,
-                                onValueChange = { if (it.length <= 50) timerLabel = it },
-                                label = { Text("Mission Name") },
-                                singleLine = true,
-                                modifier = Modifier.fillMaxWidth()
-                            )
-
-                            val totalMins = (customHours * 60 + customMinutes).coerceAtLeast(0)
-                            Button(
-                                enabled = totalMins >= 1,
-                                onClick = {
-                                    onStartCustomTimer(totalMins, timerLabel.ifBlank { "SOLDIER Mission" })
-                                },
-                                colors = ButtonDefaults.buttonColors(containerColor = DeepEmerald, contentColor = PureWhite),
-                                shape = RoundedCornerShape(14.dp),
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .height(50.dp)
-                                    .testTag("soldier_start_timer_button")
-                            ) {
-                                Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
-                                Spacer(modifier = Modifier.width(6.dp))
-                                Text(
-                                    text = "Start ${if (customHours > 0) "${customHours}h " else ""}${customMinutes}m Lock",
-                                    fontWeight = FontWeight.ExtraBold
-                                )
-                            }
-                        }
-                    }
-                }
-
-                // 4. NEW: DAILY SCHEDULED LOCK WINDOW CARD
-                Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(24.dp),
-                    color = SurfaceCard,
-                    border = BorderStroke(
-                        1.dp,
-                        if (settings.soldierScheduleEnabled) NeonBlue.copy(alpha = 0.45f) else BorderLight
-                    ),
-                    shadowElevation = 2.dp
-                ) {
-                    Column(
-                        modifier = Modifier.padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp)
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(36.dp)
-                                        .clip(RoundedCornerShape(10.dp))
-                                        .background(NeonBlue.copy(alpha = 0.14f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(Icons.Rounded.Schedule, contentDescription = null, tint = NeonBlueSoft, modifier = Modifier.size(20.dp))
-                                }
-                                Column {
-                                    Text(
-                                        text = "Scheduled Daily Lock",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                        color = InkPrimary
+                                            .height(7.dp)
+                                            .clip(RoundedCornerShape(999.dp))
                                     )
+                                    Spacer(modifier = Modifier.height(2.dp))
                                     Text(
-                                        text = "Auto-locks every selected day (supports overnight)",
+                                        text = "Disable switch is permanently locked until this countdown reaches zero.",
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary
+                                        color = AlertRedSoft,
+                                        textAlign = TextAlign.Center
                                     )
                                 }
                             }
-                            Switch(
-                                checked = settings.soldierScheduleEnabled,
-                                onCheckedChange = { enabled ->
-                                    onUpdateCustomSchedule(
-                                        enabled,
-                                        settings.soldierScheduleStartMinute,
-                                        settings.soldierScheduleEndMinute,
-                                        settings.soldierScheduleActiveDays
-                                    )
-                                },
-                                colors = SwitchDefaults.colors(checkedThumbColor = PureWhite, checkedTrackColor = NeonBlue),
-                                modifier = Modifier.testTag("soldier_schedule_switch")
+
+                            OutlinedButton(
+                                onClick = { showExtendOptions = !showExtendOptions },
+                                border = BorderStroke(1.dp, GoldCrest.copy(alpha = 0.65f)),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("soldier_extend_toggle_button")
+                            ) {
+                                Text(
+                                    text = if (showExtendOptions) "Hide Extend Options" else "Extend Lock Duration (Longer Only)",
+                                    color = DeepEmerald,
+                                    fontWeight = FontWeight.Bold
+                                )
+                            }
+                        }
+
+                        if (!isStrictLocked || showExtendOptions) {
+                            StrictDurationPickerContent(
+                                selectedDays = selectedStrictDays,
+                                onSelectDays = { selectedStrictDays = it.coerceIn(1, 365) },
+                                previewUnlockText = unlockDateFormatter.format(Date(previewUnlockMillis)),
+                                isExtending = isStrictLocked,
+                                canCommit = wouldExtend,
+                                onActivateClick = { showStrictConfirmDialog = true }
                             )
-                        }
-
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(10.dp)
-                        ) {
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { showStartTimePicker = true },
-                                shape = RoundedCornerShape(14.dp),
-                                color = SurfaceSoft,
-                                border = BorderStroke(1.dp, BorderLight)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text("START", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-                                    Text(
-                                        text = formatMinuteOfDay12h(settings.soldierScheduleStartMinute),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = MonoFontFamily,
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = NeonBlueSoft
-                                    )
-                                }
-                            }
-
-                            Surface(
-                                modifier = Modifier
-                                    .weight(1f)
-                                    .clickable { showEndTimePicker = true },
-                                shape = RoundedCornerShape(14.dp),
-                                color = SurfaceSoft,
-                                border = BorderStroke(1.dp, BorderLight)
-                            ) {
-                                Column(
-                                    modifier = Modifier.padding(12.dp),
-                                    horizontalAlignment = Alignment.CenterHorizontally
-                                ) {
-                                    Text("END", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-                                    Text(
-                                        text = formatMinuteOfDay12h(settings.soldierScheduleEndMinute),
-                                        style = MaterialTheme.typography.titleLarge.copy(
-                                            fontFamily = MonoFontFamily,
-                                            fontWeight = FontWeight.ExtraBold
-                                        ),
-                                        color = DeepEmerald
-                                    )
-                                }
-                            }
-                        }
-
-                        // Weekday Chips ("1"=Sun .. "7"=Sat)
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(4.dp)
-                        ) {
-                            listOf("1" to "S", "2" to "M", "3" to "T", "4" to "W", "5" to "T", "6" to "F", "7" to "S")
-                                .forEach { (code, letter) ->
-                                    val selected = code in settings.soldierScheduleActiveDays
-                                    Box(
-                                        modifier = Modifier
-                                            .weight(1f)
-                                            .height(48.dp)
-                                            .clickable {
-                                                val next = if (selected) {
-                                                    settings.soldierScheduleActiveDays - code
-                                                } else {
-                                                    settings.soldierScheduleActiveDays + code
-                                                }
-                                                onUpdateCustomSchedule(
-                                                    settings.soldierScheduleEnabled,
-                                                    settings.soldierScheduleStartMinute,
-                                                    settings.soldierScheduleEndMinute,
-                                                    next.ifEmpty { setOf(code) }
-                                                )
-                                            },
-                                        contentAlignment = Alignment.Center
-                                    ) {
-                                        Box(
-                                            modifier = Modifier
-                                                .size(34.dp)
-                                                .clip(RoundedCornerShape(10.dp))
-                                                .background(if (selected) NeonBlue else SurfaceMuted),
-                                            contentAlignment = Alignment.Center
-                                        ) {
-                                            Text(
-                                                text = letter,
-                                                style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
-                                                color = if (selected) PureWhite else InkSecondary
-                                            )
-                                        }
-                                    }
-                                }
                         }
                     }
                 }
 
-                // 5. Prayer-First Accountability Toggle & Location
+                // 4. Prayer-First Accountability Toggle & Location
                 if (settings.isSoldierAllowedForUser) {
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
@@ -726,7 +528,12 @@ fun SoldierScreen(
                                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                                     modifier = Modifier.weight(1f)
                                 ) {
-                                    Icon(Icons.Rounded.VerifiedUser, contentDescription = null, tint = GoldCrest, modifier = Modifier.size(22.dp))
+                                    Icon(
+                                        imageVector = if (isStrictLocked) Icons.Rounded.Lock else Icons.Rounded.VerifiedUser,
+                                        contentDescription = null,
+                                        tint = GoldCrest,
+                                        modifier = Modifier.size(22.dp)
+                                    )
                                     Column {
                                         Text(
                                             text = "5-Waqt Prayer Shield",
@@ -734,16 +541,30 @@ fun SoldierScreen(
                                             color = InkPrimary
                                         )
                                         Text(
-                                            text = "${settings.soldierCity}, ${settings.soldierCountry} • ${madhab.displayName}",
+                                            text = if (isStrictLocked) {
+                                                "Strict Mode Locked ON • ${settings.soldierCity}"
+                                            } else {
+                                                "${settings.soldierCity}, ${settings.soldierCountry} • ${madhab.displayName}"
+                                            },
                                             style = MaterialTheme.typography.bodySmall,
-                                            color = InkSecondary
+                                            color = if (isStrictLocked) AlertRedSoft else InkSecondary
                                         )
                                     }
                                 }
                                 Switch(
-                                    checked = settings.soldierEnabled,
-                                    onCheckedChange = onToggleEnabled,
-                                    colors = SwitchDefaults.colors(checkedThumbColor = PureWhite, checkedTrackColor = GuardGreen),
+                                    checked = effectiveSoldierOn,
+                                    enabled = !isStrictLocked,
+                                    onCheckedChange = { checked ->
+                                        if (!isStrictLocked) {
+                                            onToggleEnabled(checked)
+                                        }
+                                    },
+                                    colors = SwitchDefaults.colors(
+                                        checkedThumbColor = PureWhite,
+                                        checkedTrackColor = GuardGreen,
+                                        disabledCheckedThumbColor = PureWhite,
+                                        disabledCheckedTrackColor = GoldCrest
+                                    ),
                                     modifier = Modifier.testTag("soldier_prayer_switch")
                                 )
                             }
@@ -849,7 +670,7 @@ fun SoldierScreen(
                         }
                     }
 
-                    // 6. Collapsible Musalla QR Poster Pass
+                    // 5. Collapsible Musalla QR Poster Pass
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(22.dp),
@@ -946,7 +767,7 @@ fun SoldierScreen(
                         }
                     }
 
-                    // 7. Full 1-Year Timetable (Preserved from SoldierComponents.kt)
+                    // 6. Full 1-Year Timetable
                     AnnualTimetableCard(
                         language = "en",
                         schedule = effectiveSchedule,
@@ -980,37 +801,53 @@ fun SoldierScreen(
         }
     }
 
-    if (showStartTimePicker) {
-        ScheduleTimePickerDialog(
-            title = "Lock Start Time",
-            initialMinute = settings.soldierScheduleStartMinute,
-            onDismiss = { showStartTimePicker = false },
-            onConfirm = { newMin ->
-                showStartTimePicker = false
-                onUpdateCustomSchedule(
-                    settings.soldierScheduleEnabled,
-                    newMin,
-                    settings.soldierScheduleEndMinute,
-                    settings.soldierScheduleActiveDays
+    if (showStrictConfirmDialog) {
+        val unlockLabel = unlockDateFormatter.format(Date(previewUnlockMillis))
+        AlertDialog(
+            onDismissRequest = { showStrictConfirmDialog = false },
+            containerColor = SurfaceWhite,
+            icon = {
+                Icon(
+                    imageVector = Icons.Rounded.Lock,
+                    contentDescription = null,
+                    tint = AlertRedSoft
                 )
-            }
-        )
-    }
-
-    if (showEndTimePicker) {
-        ScheduleTimePickerDialog(
-            title = "Lock End Time",
-            initialMinute = settings.soldierScheduleEndMinute,
-            onDismiss = { showEndTimePicker = false },
-            onConfirm = { newMin ->
-                showEndTimePicker = false
-                onUpdateCustomSchedule(
-                    settings.soldierScheduleEnabled,
-                    settings.soldierScheduleStartMinute,
-                    newMin,
-                    settings.soldierScheduleActiveDays
+            },
+            title = {
+                Text(
+                    text = if (isStrictLocked) "Extend Strict Lock?" else "Lock SOLDIER Strict Mode?",
+                    fontWeight = FontWeight.ExtraBold,
+                    color = InkPrimary
                 )
-            }
+            },
+            text = {
+                Text(
+                    text = "Duration: ${PrayerTimeEngine.describeStrictDuration(selectedStrictDays)}\n\n" +
+                        "Unlocks on: $unlockLabel\n\n" +
+                        "Once confirmed, SOLDIER CANNOT be turned off or shortened until this period expires.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = InkSecondary
+                )
+            },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        showStrictConfirmDialog = false
+                        showExtendOptions = false
+                        onActivateStrictLock(selectedStrictDays)
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = DeepEmerald, contentColor = PureWhite),
+                    modifier = Modifier.testTag("soldier_strict_confirm_button")
+                ) {
+                    Text("Lock & Commit", fontWeight = FontWeight.Bold)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showStrictConfirmDialog = false }) {
+                    Text("Cancel", color = InkSecondary)
+                }
+            },
+            modifier = Modifier.testTag("soldier_strict_confirm_dialog")
         )
     }
 
@@ -1066,13 +903,157 @@ fun SoldierScreen(
 }
 
 @Composable
+private fun StrictDurationPickerContent(
+    selectedDays: Int,
+    onSelectDays: (Int) -> Unit,
+    previewUnlockText: String,
+    isExtending: Boolean,
+    canCommit: Boolean,
+    onActivateClick: () -> Unit
+) {
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        // Preset duration chips spanning 1 day to 1 full year (365 days)
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState()),
+            horizontalArrangement = Arrangement.spacedBy(8.dp)
+        ) {
+            PrayerTimeEngine.SOLDIER_STRICT_PRESET_DAYS.forEach { days ->
+                val chipLabel = when (days) {
+                    1 -> "1 Day"
+                    7 -> "7d"
+                    30 -> "1 Mo"
+                    60 -> "2 Mo"
+                    90 -> "3 Mo"
+                    120 -> "4 Mo"
+                    180 -> "6 Mo"
+                    270 -> "9 Mo"
+                    365 -> "1 Year"
+                    else -> "${days}d"
+                }
+                val selected = selectedDays == days
+                FilterChip(
+                    selected = selected,
+                    onClick = { onSelectDays(days) },
+                    label = { Text(chipLabel, fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = DeepEmerald.copy(alpha = 0.16f),
+                        selectedLabelColor = DeepEmerald
+                    ),
+                    modifier = Modifier
+                        .minimumInteractiveComponentSize()
+                        .testTag("soldier_strict_chip_$days")
+                )
+            }
+        }
+
+        // Exact day stepper + slider (1..365 days)
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(16.dp),
+            color = SurfaceSoft,
+            border = BorderStroke(1.dp, BorderLight)
+        ) {
+            Column(
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    IconButton(
+                        onClick = { onSelectDays((selectedDays - 1).coerceAtLeast(1)) },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("soldier_strict_dec_day")
+                    ) {
+                        Icon(Icons.Rounded.HorizontalRule, contentDescription = "Decrease days", tint = InkPrimary)
+                    }
+                    Column(horizontalAlignment = Alignment.CenterHorizontally) {
+                        Text(
+                            text = PrayerTimeEngine.describeStrictDuration(selectedDays),
+                            style = MaterialTheme.typography.titleMedium.copy(
+                                fontWeight = FontWeight.ExtraBold
+                            ),
+                            color = DeepEmerald
+                        )
+                        Text(
+                            text = "Unlocks: $previewUnlockText",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = InkSecondary
+                        )
+                    }
+                    IconButton(
+                        onClick = { onSelectDays((selectedDays + 1).coerceAtMost(365)) },
+                        modifier = Modifier
+                            .minimumInteractiveComponentSize()
+                            .testTag("soldier_strict_inc_day")
+                    ) {
+                        Icon(Icons.Rounded.Add, contentDescription = "Increase days", tint = InkPrimary)
+                    }
+                }
+                Slider(
+                    value = selectedDays.toFloat(),
+                    onValueChange = { onSelectDays(it.roundToInt().coerceIn(1, 365)) },
+                    valueRange = 1f..365f,
+                    colors = SliderDefaults.colors(
+                        thumbColor = DeepEmerald,
+                        activeTrackColor = DeepEmerald,
+                        inactiveTrackColor = BorderLight
+                    ),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("soldier_strict_slider")
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween
+                ) {
+                    Text("1 Day", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                    Text("6 Months", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                    Text("365 Days", style = MaterialTheme.typography.labelSmall, color = InkSecondary)
+                }
+            }
+        }
+
+        Button(
+            enabled = canCommit,
+            onClick = onActivateClick,
+            colors = ButtonDefaults.buttonColors(
+                containerColor = DeepEmerald,
+                contentColor = PureWhite
+            ),
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(50.dp)
+                .testTag("soldier_activate_strict_button")
+        ) {
+            Icon(Icons.Rounded.Lock, contentDescription = null, modifier = Modifier.size(18.dp))
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = when {
+                    isExtending && !canCommit -> "Choose Longer Duration to Extend"
+                    isExtending -> "Extend Strict Lock to $selectedDays Days"
+                    else -> "Activate $selectedDays-Day Strict Lock"
+                },
+                fontWeight = FontWeight.ExtraBold
+            )
+        }
+    }
+}
+
+@Composable
 private fun SoldierRadarHeroCard(
-    isLocked: Boolean,
-    customLockEval: PrayerTimeEngine.CustomSoldierLockEval,
+    isPrayerLocked: Boolean,
+    isStrictLocked: Boolean,
+    strictRemainingMs: Long,
     prayerEval: SoldierEvaluation,
     prayerEnabled: Boolean,
     nowMillis: Long,
-    onStopTimer: () -> Unit,
     onOpenQrScan: () -> Unit
 ) {
     val infinite = rememberInfiniteTransition(label = "soldier_radar")
@@ -1085,13 +1066,17 @@ private fun SoldierRadarHeroCard(
         ),
         label = "radar_sweep"
     )
-    val accent = if (isLocked) AlertRed else GuardGreen
+    val accent = when {
+        isPrayerLocked -> AlertRed
+        isStrictLocked -> GoldCrest
+        else -> GuardGreen
+    }
 
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(26.dp),
         color = Color(0xFF0A1419),
-        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.6f)),
+        border = BorderStroke(1.5.dp, accent.copy(alpha = 0.65f)),
         shadowElevation = 6.dp
     ) {
         Row(
@@ -1127,7 +1112,7 @@ private fun SoldierRadarHeroCard(
                     }
                 }
                 Icon(
-                    imageVector = if (isLocked) Icons.Rounded.Lock else Icons.Rounded.Shield,
+                    imageVector = if (isPrayerLocked || isStrictLocked) Icons.Rounded.Lock else Icons.Rounded.Shield,
                     contentDescription = null,
                     tint = Color.White,
                     modifier = Modifier.size(30.dp)
@@ -1140,135 +1125,44 @@ private fun SoldierRadarHeroCard(
             ) {
                 StatusPill(
                     text = when {
-                        customLockEval.source == "TIMER" -> "MISSION LOCK"
-                        customLockEval.source == "SCHEDULE" -> "SCHEDULE LOCK"
-                        prayerEval.isLocked -> "PRAYER LOCK"
+                        isPrayerLocked -> "PRAYER LOCK"
+                        isStrictLocked -> "STRICT LOCKED"
                         else -> "STANDBY READY"
                     },
                     color = accent
                 )
                 Text(
                     text = when {
-                        customLockEval.isLocked -> customLockEval.label
-                        prayerEval.isLocked -> "${prayerEval.missedWaqt?.displayName ?: "Prayer"} Missed"
+                        isPrayerLocked -> "${prayerEval.missedWaqt?.displayName ?: "Prayer"} Missed"
+                        isStrictLocked -> "Commitment Active"
                         prayerEnabled -> "Next: ${prayerEval.nextWaqtName}"
                         else -> "SOLDIER Command"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
                     color = Color.White
                 )
-                val targetMs = when {
-                    customLockEval.isLocked -> customLockEval.unlockAtMillis
-                    prayerEnabled -> prayerEval.nextTransitionMillis
-                    else -> 0L
+                val targetSubtitle = when {
+                    isStrictLocked && strictRemainingMs > 0L ->
+                        "Locked: ${PrayerTimeEngine.formatCountdownMs(strictRemainingMs)}"
+                    prayerEnabled && prayerEval.nextTransitionMillis > nowMillis ->
+                        "Next in: ${PrayerTimeEngine.formatCountdownMs(prayerEval.nextTransitionMillis - nowMillis)}"
+                    else -> "Pick a 1–365 day strict lock below"
                 }
                 Text(
-                    text = if (targetMs > nowMillis) {
-                        "Remaining: ${PrayerTimeEngine.formatCountdownMs(targetMs - nowMillis)}"
-                    } else {
-                        "Set a timer or daily window below"
-                    },
+                    text = targetSubtitle,
                     style = MaterialTheme.typography.bodySmall.copy(fontFamily = MonoFontFamily),
                     color = Color(0xFFBBD0D6)
                 )
-                if (prayerEval.isLocked) {
+                if (isPrayerLocked) {
                     Button(
                         onClick = onOpenQrScan,
                         colors = ButtonDefaults.buttonColors(containerColor = GoldCrest, contentColor = Color(0xFF0A1419)),
-                        modifier = Modifier.height(40.dp)
+                        modifier = Modifier.height(48.dp)
                     ) {
                         Text("Scan Prayer QR", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.labelMedium)
                     }
-                } else if (customLockEval.source == "TIMER") {
-                    TextButton(onClick = onStopTimer) {
-                        Text("Stop Timer", color = AlertRedSoft, fontWeight = FontWeight.Bold)
-                    }
                 }
             }
         }
     }
-}
-
-@Composable
-private fun DurationStepperTile(
-    modifier: Modifier,
-    label: String,
-    value: Int,
-    onDec: () -> Unit,
-    onInc: () -> Unit
-) {
-    Surface(
-        modifier = modifier,
-        shape = RoundedCornerShape(14.dp),
-        color = SurfaceSoft,
-        border = BorderStroke(1.dp, BorderLight)
-    ) {
-        Column(
-            modifier = Modifier.padding(8.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
-        ) {
-            Text(label, style = MaterialTheme.typography.labelSmall, color = InkSecondary)
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                IconButton(onClick = onDec, modifier = Modifier.minimumInteractiveComponentSize()) {
-                    Icon(Icons.Rounded.HorizontalRule, contentDescription = "Decrease $label", tint = InkPrimary)
-                }
-                Text(
-                    text = String.format(Locale.US, "%02d", value),
-                    style = MaterialTheme.typography.titleLarge.copy(
-                        fontFamily = MonoFontFamily,
-                        fontWeight = FontWeight.ExtraBold
-                    ),
-                    color = DeepEmerald
-                )
-                IconButton(onClick = onInc, modifier = Modifier.minimumInteractiveComponentSize()) {
-                    Icon(Icons.Rounded.Add, contentDescription = "Increase $label", tint = InkPrimary)
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-private fun ScheduleTimePickerDialog(
-    title: String,
-    initialMinute: Int,
-    onDismiss: () -> Unit,
-    onConfirm: (Int) -> Unit
-) {
-    val state = rememberTimePickerState(
-        initialHour = (initialMinute / 60).coerceIn(0, 23),
-        initialMinute = (initialMinute % 60).coerceIn(0, 59),
-        is24Hour = false
-    )
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        containerColor = SurfaceWhite,
-        title = { Text(title, fontWeight = FontWeight.Bold, color = InkPrimary) },
-        text = { TimeInput(state = state) },
-        confirmButton = {
-            Button(
-                onClick = { onConfirm(state.hour * 60 + state.minute) },
-                colors = ButtonDefaults.buttonColors(containerColor = NeonBlue, contentColor = PureWhite)
-            ) {
-                Text("Apply")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss) { Text("Cancel", color = InkSecondary) }
-        }
-    )
-}
-
-private fun formatMinuteOfDay12h(totalMinutes: Int): String {
-    val safe = ((totalMinutes % 1440) + 1440) % 1440
-    val h24 = safe / 60
-    val m = safe % 60
-    val h12 = if (h24 % 12 == 0) 12 else h24 % 12
-    val amPm = if (h24 < 12) "AM" else "PM"
-    return String.format(Locale.US, "%d:%02d %s", h12, m, amPm)
 }

@@ -14,6 +14,7 @@ import com.example.engine.AdultFilterEngine
 import com.example.engine.FeatureLockKeys
 import com.example.engine.StrictLockPolicyEngine
 import com.example.soldier.PrayerMadhab
+import com.example.soldier.PrayerTimeEngine
 import com.example.soldier.PrayerWaqt
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
@@ -110,6 +111,9 @@ data class GuardSettingsState(
     val soldierScheduleStartMinute: Int = 21 * 60,
     val soldierScheduleEndMinute: Int = 23 * 60,
     val soldierScheduleActiveDays: Set<String> = setOf("1", "2", "3", "4", "5", "6", "7"),
+    // v5.2 SOLDIER Unbreakable Strict Mode Lock (1..365 days; cannot disable until expiry)
+    val soldierStrictLockedUntilMillis: Long = 0L,
+    val soldierStrictSelectedDays: Int = 7,
     // v5.1 Admin Motivation Popup local read/dismiss tracking
     val dismissedMotivationIds: Set<String> = emptySet(),
     // v2.0 Profile, Onboarding & Country/Class Cohort
@@ -245,8 +249,11 @@ data class GuardSettingsState(
     val campusIndividualPaused: Boolean = false,
     val campusApprovedExceptionUntilMillis: Long = 0L,
     val campusLastNoticeTitle: String = "",
-    val campusLastNoticeMessage: String = ""
+    val campusLastNoticeMessage: String = "",
+    val campusExtendedPoliciesJson: String = ""
 ) {
+    fun parsedCampusExtendedPolicies(): com.example.campus.CampusExtendedPolicies =
+        com.example.campus.CampusExtendedPolicies.fromJsonString(campusExtendedPoliciesJson)
     val resolvedReligion: AppReligion
         get() = AppReligion.fromCode(religion)
 
@@ -276,6 +283,14 @@ data class GuardSettingsState(
 
     fun isStrictModeActive(nowMillis: Long = System.currentTimeMillis()): Boolean {
         return StrictLockPolicyEngine.isLocked(strictModeUnlockAtMillis, nowMillis)
+    }
+
+    fun isSoldierStrictLocked(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        return StrictLockPolicyEngine.isLocked(soldierStrictLockedUntilMillis, nowMillis)
+    }
+
+    fun isEffectiveSoldierEnabled(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        return soldierEnabled || isSoldierStrictLocked(nowMillis)
     }
 
     val isCampusStudentActive: Boolean
@@ -602,6 +617,7 @@ class GuardPreferences(private val context: Context) {
         val CAMPUS_EXCEPTION_UNTIL = longPreferencesKey("v50_campus_exception_until")
         val CAMPUS_LAST_NOTICE_TITLE = stringPreferencesKey("v50_campus_last_notice_title")
         val CAMPUS_LAST_NOTICE_MSG = stringPreferencesKey("v50_campus_last_notice_msg")
+        val CAMPUS_EXTENDED_POLICIES_JSON = stringPreferencesKey("v52_campus_extended_policies_json")
         // v5.1 Soldier Custom Timer / Schedule & Admin Motivation Dismiss tracking
         val SOLDIER_CUSTOM_LOCK_MODE = stringPreferencesKey("v51_soldier_custom_lock_mode")
         val SOLDIER_CUSTOM_TIMER_END = longPreferencesKey("v51_soldier_custom_timer_end")
@@ -611,6 +627,9 @@ class GuardPreferences(private val context: Context) {
         val SOLDIER_SCHEDULE_END_MIN = intPreferencesKey("v51_soldier_schedule_end_min")
         val SOLDIER_SCHEDULE_ACTIVE_DAYS = stringSetPreferencesKey("v51_soldier_schedule_active_days")
         val DISMISSED_MOTIVATION_IDS = stringSetPreferencesKey("v51_dismissed_motivation_ids")
+        // v5.2 SOLDIER Unbreakable Strict Mode Lock (1..365 days)
+        val SOLDIER_STRICT_LOCKED_UNTIL = longPreferencesKey("v52_soldier_strict_locked_until")
+        val SOLDIER_STRICT_SELECTED_DAYS = intPreferencesKey("v52_soldier_strict_selected_days")
     }
 
     private fun todayDateKeyNow(): String {
@@ -741,6 +760,9 @@ class GuardPreferences(private val context: Context) {
             soldierScheduleStartMinute = (prefs[Keys.SOLDIER_SCHEDULE_START_MIN] ?: (21 * 60)).coerceIn(0, 1439),
             soldierScheduleEndMinute = (prefs[Keys.SOLDIER_SCHEDULE_END_MIN] ?: (23 * 60)).coerceIn(0, 1439),
             soldierScheduleActiveDays = prefs[Keys.SOLDIER_SCHEDULE_ACTIVE_DAYS] ?: setOf("1", "2", "3", "4", "5", "6", "7"),
+            soldierStrictLockedUntilMillis = (prefs[Keys.SOLDIER_STRICT_LOCKED_UNTIL] ?: 0L).coerceAtLeast(0L),
+            soldierStrictSelectedDays = (prefs[Keys.SOLDIER_STRICT_SELECTED_DAYS] ?: 7)
+                .coerceIn(PrayerTimeEngine.MIN_STRICT_DAYS, PrayerTimeEngine.MAX_STRICT_DAYS),
             dismissedMotivationIds = prefs[Keys.DISMISSED_MOTIVATION_IDS] ?: emptySet(),
             religion = AppReligion.fromCode(prefs[Keys.USER_RELIGION]).name,
             countryCode = prefs[Keys.USER_COUNTRY_CODE] ?: "BD",
@@ -898,7 +920,8 @@ class GuardPreferences(private val context: Context) {
             campusIndividualPaused = prefs[Keys.CAMPUS_INDIVIDUAL_PAUSED] ?: false,
             campusApprovedExceptionUntilMillis = prefs[Keys.CAMPUS_EXCEPTION_UNTIL] ?: 0L,
             campusLastNoticeTitle = prefs[Keys.CAMPUS_LAST_NOTICE_TITLE] ?: "",
-            campusLastNoticeMessage = prefs[Keys.CAMPUS_LAST_NOTICE_MSG] ?: ""
+            campusLastNoticeMessage = prefs[Keys.CAMPUS_LAST_NOTICE_MSG] ?: "",
+            campusExtendedPoliciesJson = prefs[Keys.CAMPUS_EXTENDED_POLICIES_JSON] ?: ""
         )
     }
 
@@ -1439,14 +1462,54 @@ class GuardPreferences(private val context: Context) {
     }
 
     // SOLDIER Prayer Accountability mutations
-    suspend fun setSoldierEnabled(enabled: Boolean) {
+    suspend fun setSoldierEnabled(enabled: Boolean): Boolean {
+        val now = System.currentTimeMillis()
+        var applied = true
         context.guardDataStore.edit { prefs ->
+            val strictUntil = prefs[Keys.SOLDIER_STRICT_LOCKED_UNTIL] ?: 0L
+            if (!enabled && StrictLockPolicyEngine.isLocked(strictUntil, now)) {
+                applied = false
+                prefs[Keys.SOLDIER_ENABLED] = true
+                return@edit
+            }
             val wasEnabled = prefs[Keys.SOLDIER_ENABLED] ?: false
             prefs[Keys.SOLDIER_ENABLED] = enabled
             if (enabled && !wasEnabled) {
-                prefs[Keys.SOLDIER_ACTIVATED_AT_MILLIS] = System.currentTimeMillis()
+                prefs[Keys.SOLDIER_ACTIVATED_AT_MILLIS] = now
             }
         }
+        return applied
+    }
+
+    /**
+     * Activates an unbreakable SOLDIER Strict Mode commitment for 1..365 days.
+     * Monotonic: if a strict lock is already active, it can only be extended, never shortened or cleared.
+     * Also clears legacy Custom Mission Timer and Scheduled Daily Lock preferences.
+     */
+    suspend fun activateSoldierStrictLock(durationDays: Int): Long {
+        val safeDays = durationDays.coerceIn(PrayerTimeEngine.MIN_STRICT_DAYS, PrayerTimeEngine.MAX_STRICT_DAYS)
+        val now = System.currentTimeMillis()
+        var finalUnlockAt = 0L
+        context.guardDataStore.edit { prefs ->
+            val existingUntil = prefs[Keys.SOLDIER_STRICT_LOCKED_UNTIL] ?: 0L
+            finalUnlockAt = PrayerTimeEngine.computeStrictUnlockAtMillis(
+                nowMillis = now,
+                existingUnlockAtMillis = existingUntil,
+                durationDays = safeDays
+            )
+            val wasEnabled = prefs[Keys.SOLDIER_ENABLED] ?: false
+            prefs[Keys.SOLDIER_STRICT_LOCKED_UNTIL] = finalUnlockAt
+            prefs[Keys.SOLDIER_STRICT_SELECTED_DAYS] = safeDays
+            prefs[Keys.SOLDIER_ENABLED] = true
+            if (!wasEnabled) {
+                prefs[Keys.SOLDIER_ACTIVATED_AT_MILLIS] = now
+            }
+            // Clear removed legacy modes so stale prefs cannot lock unexpectedly
+            prefs[Keys.SOLDIER_CUSTOM_TIMER_END] = 0L
+            prefs[Keys.SOLDIER_CUSTOM_TIMER_LABEL] = ""
+            prefs[Keys.SOLDIER_SCHEDULE_ENABLED] = false
+        }
+        return finalUnlockAt
     }
 
     suspend fun updateSoldierLocationAndMadhab(
@@ -1524,7 +1587,10 @@ class GuardPreferences(private val context: Context) {
             prefs[Keys.USER_STUDY_GROUP] = studyGroup.trim().ifEmpty { "General Focus" }
             prefs[Keys.ONBOARDING_COMPLETED] = completed
             if (!religion.supportsSoldierPrayer) {
-                prefs[Keys.SOLDIER_ENABLED] = false
+                val strictUntil = prefs[Keys.SOLDIER_STRICT_LOCKED_UNTIL] ?: 0L
+                if (!StrictLockPolicyEngine.isLocked(strictUntil, System.currentTimeMillis())) {
+                    prefs[Keys.SOLDIER_ENABLED] = false
+                }
             }
         }
     }
@@ -1697,6 +1763,9 @@ class GuardPreferences(private val context: Context) {
             prefs.remove(Keys.REELS_BLOCK_TIKTOK)
             prefs.remove(Keys.REELS_BLOCK_ENABLED)
             prefs.remove(Keys.HAS_PER_PLATFORM_REELS)
+            prefs.remove(Keys.SOLDIER_STRICT_LOCKED_UNTIL)
+            prefs.remove(Keys.SOLDIER_STRICT_SELECTED_DAYS)
+            prefs.remove(Keys.SOLDIER_ENABLED)
         }
     }
 
@@ -2029,7 +2098,8 @@ class GuardPreferences(private val context: Context) {
         individualPaused: Boolean,
         approvedExceptionUntilMillis: Long,
         lastNoticeTitle: String,
-        lastNoticeMessage: String
+        lastNoticeMessage: String,
+        extendedPolicies: com.example.campus.CampusExtendedPolicies = com.example.campus.CampusExtendedPolicies()
     ) {
         val cleanDomains = blockedDomains
             .asSequence()
@@ -2062,6 +2132,7 @@ class GuardPreferences(private val context: Context) {
             prefs[Keys.CAMPUS_EXCEPTION_UNTIL] = approvedExceptionUntilMillis.coerceAtLeast(0L)
             prefs[Keys.CAMPUS_LAST_NOTICE_TITLE] = lastNoticeTitle.take(100)
             prefs[Keys.CAMPUS_LAST_NOTICE_MSG] = lastNoticeMessage.take(400)
+            prefs[Keys.CAMPUS_EXTENDED_POLICIES_JSON] = extendedPolicies.toJsonString()
             if (adultBlockForced) {
                 prefs[Keys.PROTECTION_ENABLED] = true
                 prefs[Keys.BLOCK_ALL_ADULT_WEBSITES] = true
@@ -2072,6 +2143,22 @@ class GuardPreferences(private val context: Context) {
             }
             if (youtubeStudyForced) {
                 prefs[Keys.YOUTUBE_STUDY_MODE_ENABLED] = true
+            }
+            if (extendedPolicies.nightCurfewForced) {
+                prefs[Keys.NIGHT_CURFEW_ENABLED] = true
+            }
+            if (extendedPolicies.mindfulLoopForced) {
+                prefs[Keys.MINDFUL_LOOP_ENABLED] = true
+            }
+            if (extendedPolicies.strictAntiUninstallForced) {
+                prefs[Keys.STRICT_BLOCK_UNINSTALL] = true
+            }
+            if (extendedPolicies.strictSplitFloatingForced) {
+                prefs[Keys.STRICT_BLOCK_SPLIT_SCREEN] = true
+                prefs[Keys.STRICT_BLOCK_FLOATING_WINDOW] = true
+            }
+            if (extendedPolicies.offlineShieldForced) {
+                prefs[Keys.LOCAL_VPN_ENABLED] = true
             }
         }
     }
@@ -2099,6 +2186,7 @@ class GuardPreferences(private val context: Context) {
             prefs[Keys.CAMPUS_EXCEPTION_UNTIL] = 0L
             prefs[Keys.CAMPUS_LAST_NOTICE_TITLE] = ""
             prefs[Keys.CAMPUS_LAST_NOTICE_MSG] = ""
+            prefs[Keys.CAMPUS_EXTENDED_POLICIES_JSON] = ""
         }
     }
 

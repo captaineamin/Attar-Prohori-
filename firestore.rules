@@ -337,6 +337,7 @@ service cloud.firestore {
              data.noticeTitle is string && data.noticeTitle.size() <= 100 &&
              data.noticeMessage is string && data.noticeMessage.size() <= 400 &&
              data.noticeUpdatedAtMillis is int && data.noticeUpdatedAtMillis >= 0 &&
+             (!('extendedPolicies' in data) || (data.extendedPolicies is map && data.extendedPolicies.size() <= 30)) &&
              data.createdAt is timestamp && data.createdAt <= request.time &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -995,7 +996,7 @@ service cloud.firestore {
                          'examLockActive', 'examLockUntilMillis', 'examLockLabel',
                          'classScheduleEnabled', 'classStartMinute', 'classEndMinute', 'classActiveDays',
                          'dailyLimitMinutes', 'blockedDomains', 'allowedYouTubeChannels', 'blockedAppPackages',
-                         'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'createdAt', 'updatedAt'
+                         'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'extendedPolicies', 'createdAt', 'updatedAt'
                        ]) &&
                        isValidInstitution(incoming(), instId);
 
@@ -1016,7 +1017,7 @@ service cloud.firestore {
                              'examLockActive', 'examLockUntilMillis', 'examLockLabel',
                              'classScheduleEnabled', 'classStartMinute', 'classEndMinute', 'classActiveDays',
                              'dailyLimitMinutes', 'blockedDomains', 'allowedYouTubeChannels', 'blockedAppPackages',
-                             'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'updatedAt'
+                             'noticeTitle', 'noticeMessage', 'noticeUpdatedAtMillis', 'extendedPolicies', 'updatedAt'
                            ])
                          ) ||
                          (

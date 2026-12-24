@@ -4,9 +4,11 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -38,13 +40,14 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.NavigationRail
+import androidx.compose.material3.NavigationRailItem
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Tab
-import androidx.compose.material3.TabRow
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
@@ -96,6 +99,7 @@ fun CampusControlScreen(
     onSyncTelemetry: () -> Unit,
     onLeaveCampusMode: () -> Unit,
     onClearMessages: () -> Unit,
+    onOpenRoute: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     val cs = MaterialTheme.colorScheme
@@ -150,117 +154,191 @@ fun CampusControlScreen(
             )
         }
     ) { padding ->
-        Box(
+        BoxWithConstraints(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(padding),
-            contentAlignment = Alignment.TopCenter
+                .padding(padding)
         ) {
-            Column(
-                modifier = Modifier
-                    .widthIn(max = 720.dp)
-                    .fillMaxSize()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(12.dp)
+            val isWideScreen = maxWidth >= 840.dp
+            var tabIndex by remember { mutableIntStateOf(0) }
+            val staffTabs = listOf(
+                "Overview" to Icons.Rounded.AdminPanelSettings,
+                "Classes" to Icons.Rounded.School,
+                "Students" to Icons.Rounded.GroupAdd,
+                "All Controls" to Icons.Rounded.Shield,
+                "Notices" to Icons.Rounded.NotificationsActive
+            )
+
+            val isStaffActive = uiState.role.isStaff && uiState.institution != null
+
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                horizontalArrangement = Arrangement.Center
             ) {
-                uiState.statusMessage?.let { msg ->
-                    StatusBanner(text = msg, isError = false, onDismiss = onClearMessages)
-                }
-                uiState.errorMessage?.let { err ->
-                    StatusBanner(text = err, isError = true, onDismiss = onClearMessages)
-                }
-                if (uiState.isBusy) {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.Center,
-                        verticalAlignment = Alignment.CenterVertically
+                if (isWideScreen && isStaffActive) {
+                    NavigationRail(
+                        containerColor = cs.surfaceContainerLow,
+                        modifier = Modifier
+                            .fillMaxHeight()
+                            .testTag("campus_adaptive_nav_rail")
                     ) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
-                        Spacer(Modifier.width(8.dp))
-                        Text("Syncing with Campus Cloud…", style = MaterialTheme.typography.bodySmall)
+                        Spacer(Modifier.height(12.dp))
+                        staffTabs.forEachIndexed { idx, (label, icon) ->
+                            NavigationRailItem(
+                                selected = tabIndex == idx,
+                                onClick = { tabIndex = idx },
+                                icon = { Icon(icon, contentDescription = label) },
+                                label = { Text(label, maxLines = 1) },
+                                modifier = Modifier.testTag("campus_rail_${label.lowercase().replace(" ", "_")}")
+                            )
+                        }
                     }
                 }
 
-                when (uiState.role) {
-                    CampusRole.NONE -> CampusRoleOnboarding(
-                        uiState = uiState,
-                        onCreateInstitution = onCreateInstitution,
-                        onLookupCode = onLookupCode,
-                        onJoinAsTeacher = onJoinAsTeacher,
-                        onEnrollAsStudent = onEnrollAsStudent,
-                        onActivateExistingStaff = onActivateExistingStaff
-                    )
-                    CampusRole.INSTITUTION_ADMIN, CampusRole.TEACHER -> {
-                        val inst = uiState.institution
-                        if (inst == null) {
-                            Surface(
-                                modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(18.dp),
-                                color = cs.surfaceContainerHigh
-                            ) {
-                                Text(
-                                    text = "Loading institution dashboard… Make sure you are signed in with Google and online.",
-                                    style = MaterialTheme.typography.bodyMedium,
-                                    modifier = Modifier.padding(20.dp)
-                                )
-                            }
-                        } else {
-                            var tabIndex by remember { mutableIntStateOf(0) }
-                            val tabs = listOf("Overview", "Classes", "Students", "Policy")
-                            TabRow(selectedTabIndex = tabIndex, containerColor = cs.background) {
-                                tabs.forEachIndexed { idx, title ->
-                                    Tab(
-                                        selected = tabIndex == idx,
-                                        onClick = { tabIndex = idx },
-                                        text = { Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1) },
-                                        modifier = Modifier.testTag("campus_tab_${title.lowercase()}")
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = if (isWideScreen) 1120.dp else 720.dp)
+                        .weight(1f)
+                        .fillMaxSize()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 16.dp, vertical = 10.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                ) {
+                    uiState.statusMessage?.let { msg ->
+                        StatusBanner(text = msg, isError = false, onDismiss = onClearMessages)
+                    }
+                    uiState.errorMessage?.let { err ->
+                        StatusBanner(text = err, isError = true, onDismiss = onClearMessages)
+                    }
+                    if (uiState.isBusy) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.Center,
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                            Spacer(Modifier.width(8.dp))
+                            Text("Syncing with Campus Cloud…", style = MaterialTheme.typography.bodySmall)
+                        }
+                    }
+
+                    when (uiState.role) {
+                        CampusRole.NONE -> {
+                            CampusRoleOnboarding(
+                                uiState = uiState,
+                                onCreateInstitution = onCreateInstitution,
+                                onLookupCode = onLookupCode,
+                                onJoinAsTeacher = onJoinAsTeacher,
+                                onEnrollAsStudent = onEnrollAsStudent,
+                                onActivateExistingStaff = onActivateExistingStaff
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            CampusAllFeaturesPanel(
+                                inst = null,
+                                isAdmin = false,
+                                isWideScreen = isWideScreen,
+                                localExtendedPolicies = settings.parsedCampusExtendedPolicies(),
+                                onUpdatePolicy = onUpdatePolicy,
+                                onOpenRoute = onOpenRoute
+                            )
+                        }
+                        CampusRole.INSTITUTION_ADMIN, CampusRole.TEACHER -> {
+                            val inst = uiState.institution
+                            if (inst == null) {
+                                Surface(
+                                    modifier = Modifier.fillMaxWidth(),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = cs.surfaceContainerHigh
+                                ) {
+                                    Text(
+                                        text = "Loading institution dashboard… Make sure you are signed in with Google and online.",
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        modifier = Modifier.padding(20.dp)
+                                    )
+                                }
+                            } else {
+                                if (!isWideScreen) {
+                                    Row(
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .horizontalScroll(rememberScrollState()),
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        staffTabs.forEachIndexed { idx, (title, _) ->
+                                            FilterChip(
+                                                selected = tabIndex == idx,
+                                                onClick = { tabIndex = idx },
+                                                label = { Text(title, fontWeight = FontWeight.SemiBold, maxLines = 1) },
+                                                modifier = Modifier
+                                                    .minimumInteractiveComponentSize()
+                                                    .testTag("campus_tab_${title.lowercase().replace(" ", "_")}")
+                                            )
+                                        }
+                                    }
+                                }
+                                when (tabIndex) {
+                                    0 -> CampusOverviewTab(
+                                        inst = inst,
+                                        uiState = uiState,
+                                        isAdmin = uiState.role == CampusRole.INSTITUTION_ADMIN,
+                                        onSetExamLock = onSetExamLock,
+                                        onSyncStaffAccess = onSyncStaffAccess,
+                                        onUpdatePolicy = onUpdatePolicy
+                                    )
+                                    1 -> CampusClassesTab(
+                                        classes = uiState.classes,
+                                        onCreateClass = onCreateClass,
+                                        onToggleClassExamLock = onToggleClassExamLock,
+                                        onDeleteClass = onDeleteClass
+                                    )
+                                    2 -> CampusStudentsTab(
+                                        students = uiState.students,
+                                        exceptions = uiState.exceptions,
+                                        onTogglePause = onToggleStudentPause,
+                                        onRemoveStudent = onRemoveStudent,
+                                        onReviewException = onReviewException
+                                    )
+                                    3 -> CampusAllFeaturesPanel(
+                                        inst = inst,
+                                        isAdmin = uiState.role == CampusRole.INSTITUTION_ADMIN,
+                                        isWideScreen = isWideScreen,
+                                        localExtendedPolicies = settings.parsedCampusExtendedPolicies(),
+                                        onUpdatePolicy = onUpdatePolicy,
+                                        onOpenRoute = onOpenRoute
+                                    )
+                                    4 -> CampusPolicyAndNoticesTab(
+                                        inst = inst,
+                                        notices = uiState.notices,
+                                        isAdmin = uiState.role == CampusRole.INSTITUTION_ADMIN,
+                                        onUpdatePolicy = onUpdatePolicy,
+                                        onBroadcastNotice = onBroadcastNotice,
+                                        onDeleteNotice = onDeleteNotice
                                     )
                                 }
                             }
-                            when (tabIndex) {
-                                0 -> CampusOverviewTab(
-                                    inst = inst,
-                                    uiState = uiState,
-                                    isAdmin = uiState.role == CampusRole.INSTITUTION_ADMIN,
-                                    onSetExamLock = onSetExamLock,
-                                    onSyncStaffAccess = onSyncStaffAccess,
-                                    onUpdatePolicy = onUpdatePolicy
-                                )
-                                1 -> CampusClassesTab(
-                                    classes = uiState.classes,
-                                    onCreateClass = onCreateClass,
-                                    onToggleClassExamLock = onToggleClassExamLock,
-                                    onDeleteClass = onDeleteClass
-                                )
-                                2 -> CampusStudentsTab(
-                                    students = uiState.students,
-                                    exceptions = uiState.exceptions,
-                                    onTogglePause = onToggleStudentPause,
-                                    onRemoveStudent = onRemoveStudent,
-                                    onReviewException = onReviewException
-                                )
-                                3 -> CampusPolicyAndNoticesTab(
-                                    inst = inst,
-                                    notices = uiState.notices,
-                                    isAdmin = uiState.role == CampusRole.INSTITUTION_ADMIN,
-                                    onUpdatePolicy = onUpdatePolicy,
-                                    onBroadcastNotice = onBroadcastNotice,
-                                    onDeleteNotice = onDeleteNotice
-                                )
-                            }
+                        }
+                        CampusRole.STUDENT -> {
+                            CampusStudentView(
+                                settings = settings,
+                                notices = uiState.notices,
+                                onSyncTelemetry = onSyncTelemetry,
+                                onSubmitException = onSubmitException,
+                                onLeaveCampusMode = onLeaveCampusMode
+                            )
+                            Spacer(Modifier.height(6.dp))
+                            CampusAllFeaturesPanel(
+                                inst = uiState.institution,
+                                isAdmin = false,
+                                isWideScreen = isWideScreen,
+                                localExtendedPolicies = settings.parsedCampusExtendedPolicies(),
+                                onUpdatePolicy = onUpdatePolicy,
+                                onOpenRoute = onOpenRoute
+                            )
                         }
                     }
-                    CampusRole.STUDENT -> CampusStudentView(
-                        settings = settings,
-                        notices = uiState.notices,
-                        onSyncTelemetry = onSyncTelemetry,
-                        onSubmitException = onSubmitException,
-                        onLeaveCampusMode = onLeaveCampusMode
-                    )
-                }
 
-                Spacer(Modifier.height(24.dp))
+                    Spacer(Modifier.height(24.dp))
+                }
             }
         }
     }

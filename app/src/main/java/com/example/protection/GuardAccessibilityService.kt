@@ -318,7 +318,7 @@ class GuardAccessibilityService : AccessibilityService() {
             repo.settingsFlow.collectLatest { settings ->
                 cachedSettings = settings
                 MindfulLoopRuntime.syncPersistedCooldown(settings.mindfulLoopCooldownUntilMillis)
-                if (settings.isSoldierAllowedForUser && settings.soldierEnabled) {
+                if (settings.isSoldierAllowedForUser && settings.isEffectiveSoldierEnabled()) {
                     val loaded = SoldierScheduleStore.load(this@GuardAccessibilityService)
                     val yearNow = PrayerTimeEngine.currentYear()
                     val selectedMadhab = PrayerMadhab.fromName(settings.soldierMadhab)
@@ -1130,29 +1130,7 @@ class GuardAccessibilityService : AccessibilityService() {
             return true
         }
 
-        // 3c. SOLDIER Custom Timer / Daily Schedule Lock (works offline for all users)
-        val customSoldierEval = evaluateCustomSoldierLockIfBlocking(pkg, settings, now)
-        if (customSoldierEval != null) {
-            val appName = UsageStatsHelper.resolveAppName(this@GuardAccessibilityService, pkg)
-            val ayah = repo.getAyahById(7)
-            val reasonText = if (customSoldierEval.source == "TIMER") {
-                "Active SOLDIER Mission: ${customSoldierEval.label}. Distracting apps remain locked until your timer ends."
-            } else {
-                "SOLDIER Scheduled Lock window is active. Only Communication, Photos & Camera remain open."
-            }
-            triggerShieldDisplay(
-                targetPkg = pkg,
-                mode = GuardLockActivity.MODE_SOLDIER_PRAYER,
-                appName = appName,
-                unlockAtMillis = customSoldierEval.unlockAtMillis,
-                ayah = ayah,
-                reason = reasonText,
-                pressBackFirst = false
-            )
-            return true
-        }
-
-        // 3d. SOLDIER Prayer Lock (Islam only: miss a prayer -> lock all except Communication, Photos, Camera)
+        // 3c. SOLDIER Prayer Lock (Islam only: miss a prayer -> lock all except Communication, Photos, Camera)
         val soldierEval = evaluateSoldierLockIfBlocking(pkg, settings, now)
         if (soldierEval != null) {
             val appName = UsageStatsHelper.resolveAppName(this@GuardAccessibilityService, pkg)
@@ -1950,42 +1928,13 @@ class GuardAccessibilityService : AccessibilityService() {
         return false
     }
 
-    private fun evaluateCustomSoldierLockIfBlocking(
-        pkg: String,
-        settings: GuardSettingsState,
-        nowMillis: Long
-    ): PrayerTimeEngine.CustomSoldierLockEval? {
-        val hasCustomActive = settings.soldierCustomTimerEndMillis > nowMillis || settings.soldierScheduleEnabled
-        if (!hasCustomActive) return null
-        if (isKeyboardOrSystemPackage(pkg) || pkg in wakeUpPermissionControllerPackages) return null
-        if (
-            AdultFilterEngine.isSoldierAllowedPackage(
-                packageName = pkg,
-                allowedCommPackages = settings.allowedCommPackages + coreCommunicationAlwaysOpen,
-                ownPackageName = packageName
-            )
-        ) {
-            return null
-        }
-        val eval = PrayerTimeEngine.evaluateCustomSoldierLock(
-            nowMillis = nowMillis,
-            timerEndMillis = settings.soldierCustomTimerEndMillis,
-            timerLabel = settings.soldierCustomTimerLabel,
-            scheduleEnabled = settings.soldierScheduleEnabled,
-            scheduleStartMinute = settings.soldierScheduleStartMinute,
-            scheduleEndMinute = settings.soldierScheduleEndMinute,
-            activeDays = settings.soldierScheduleActiveDays
-        )
-        return if (eval.isLocked) eval else null
-    }
-
     private fun evaluateSoldierLockIfBlocking(
         pkg: String,
         settings: GuardSettingsState,
         nowMillis: Long
     ): SoldierEvaluation? {
         if (!settings.isSoldierAllowedForUser) return null
-        if (!settings.soldierEnabled) return null
+        if (!settings.isEffectiveSoldierEnabled(nowMillis)) return null
         if (!settings.hasActivePro(nowMillis) && !cachedIsAdmin) return null
         if (isKeyboardOrSystemPackage(pkg) || pkg in wakeUpPermissionControllerPackages) return null
         if (

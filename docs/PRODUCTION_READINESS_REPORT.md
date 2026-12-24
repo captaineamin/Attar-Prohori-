@@ -1,6 +1,6 @@
 # Attar Prohori — Production Readiness Report
 
-> **Generated from actual pipeline outputs** on `2026-12-24T09:04:56Z`
+> **Generated from actual pipeline outputs** on `2026-12-24T14:29:49Z`
 > **Version**: `v4.0` (versionCode `21`)
 > **Release Readiness Verdict**: **`READY`**
 
@@ -16,7 +16,7 @@
 | Critical Security Vulnerabilities | 0 | `SecurityAuditEngine` |
 | Build Status | `PASS` | Gradle Compilation |
 | Regression Status | `PASS` | `RegressionTestEngine` |
-| JVM/Robolectric Unit Tests | 155/155 passed (21 suites, 0 failed) | JUnit XML |
+| JVM/Robolectric Unit Tests | 164/164 passed (23 suites, 0 failed) | JUnit XML |
 | Android Lint | `NOT TESTED` (run `./gradlew :app:lintDebug`) | Not yet executed |
 
 ## 3. Quality Gate Engines Breakdown
@@ -34,10 +34,10 @@
 
 | Benchmark | Scope | Avg (ms) | Budget (ms) | Status |
 | --- | --- | --- | --- | --- |
-| URL Allowlist Filter (1,000 checks) | `JVM` | 11.27 | 250.00 | `PASS` |
-| Reels Node Classifier (1,000 checks) | `JVM` | 3.03 | 200.00 | `PASS` |
-| Offline Prayer Calendar (365 days) | `JVM` | 19.12 | 1500.00 | `PASS` |
-| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 158.64 | 1500.00 | `PASS` |
+| URL Allowlist Filter (1,000 checks) | `JVM` | 5.08 | 250.00 | `PASS` |
+| Reels Node Classifier (1,000 checks) | `JVM` | 2.46 | 200.00 | `PASS` |
+| Offline Prayer Calendar (365 days) | `JVM` | 14.76 | 1500.00 | `PASS` |
+| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 139.84 | 1500.00 | `PASS` |
 | Cold App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | Warm App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | UI Rendering / Frame Jank (Perfetto) | `DEVICE` | — | — | `NOT_TESTED` |

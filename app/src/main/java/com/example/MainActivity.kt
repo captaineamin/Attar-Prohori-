@@ -1296,9 +1296,7 @@ fun HikmatixMainApp(
                                 onSyncFullYear = { viewModel.ensureSoldierAnnualSchedule(forceApiRefresh = true) },
                                 onPrayerQrScanned = viewModel::markSoldierPrayerScanned,
                                 onDismissSyncMessage = viewModel::clearSoldierSyncMessage,
-                                onStartCustomTimer = viewModel::startSoldierCustomTimer,
-                                onStopCustomTimer = viewModel::stopSoldierCustomTimer,
-                                onUpdateCustomSchedule = viewModel::updateSoldierCustomSchedule,
+                                onActivateStrictLock = viewModel::activateSoldierStrictLock,
                                 onBack = { navController.popBackStack() }
                             )
                         }
@@ -1363,6 +1361,10 @@ fun HikmatixMainApp(
                                 onSyncTelemetry = campusViewModel::publishOrSyncStudentTelemetry,
                                 onLeaveCampusMode = campusViewModel::leaveOrExitCampusRole,
                                 onClearMessages = campusViewModel::clearMessages,
+                                onOpenRoute = { target ->
+                                    val allowed = com.example.campus.CampusControlRegistry.ALL_MODULES.any { it.route == target }
+                                    if (allowed) navController.navigate(target)
+                                },
                                 onBack = { navController.popBackStack() }
                             )
                         }

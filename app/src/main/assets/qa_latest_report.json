@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "appVersionName": "4.0",
   "appVersionCode": 21,
-  "auditTimestampIso": "2026-12-24T09:04:56Z",
+  "auditTimestampIso": "2026-12-24T14:29:49Z",
   "buildStatus": "PASS",
   "regressionStatus": "PASS",
   "totalCases": 52,
@@ -191,7 +191,7 @@
           "category": "SECURITY",
           "status": "PASS",
           "severity": "CRITICAL",
-          "evidence": "Zero private keys or hardcoded cloud secrets detected across 148 Kotlin files.",
+          "evidence": "Zero private keys or hardcoded cloud secrets detected across 149 Kotlin files.",
           "requiredForRelease": true,
           "remediation": "Move all secrets to AI Studio Secrets / BuildConfig environment variables."
         },
@@ -282,7 +282,7 @@
           "category": "UI_UX",
           "status": "PASS",
           "severity": "LOW",
-          "evidence": "35 / 38 screen files declare testTag (92%).",
+          "evidence": "36 / 39 screen files declare testTag (92%).",
           "requiredForRelease": false,
           "remediation": "Add descriptive snake_case Modifier.testTag() identifiers to interactive controls."
         },
@@ -333,7 +333,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=11.27ms (budget=250.0ms, heapDelta=0KB)",
+          "evidence": "avg=5.08ms (budget=250.0ms, heapDelta=8192KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -343,7 +343,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=3.03ms (budget=200.0ms, heapDelta=2048KB)",
+          "evidence": "avg=2.46ms (budget=200.0ms, heapDelta=2048KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -353,7 +353,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=19.12ms (budget=1500.0ms, heapDelta=8192KB)",
+          "evidence": "avg=14.76ms (budget=1500.0ms, heapDelta=0KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -363,7 +363,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=158.64ms (budget=1500.0ms, heapDelta=0KB)",
+          "evidence": "avg=139.84ms (budget=1500.0ms, heapDelta=28672KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -607,9 +607,9 @@
       "id": "bench_url_filter_1000",
       "name": "URL Allowlist Filter (1,000 checks)",
       "scope": "JVM",
-      "valueMs": 11.27,
+      "valueMs": 5.08,
       "budgetMs": 250.0,
-      "memoryDeltaKb": 0,
+      "memoryDeltaKb": 8192,
       "status": "PASS",
       "notes": "Measured locally on JVM (avg of 5 runs after 2 warmups)."
     },
@@ -617,7 +617,7 @@
       "id": "bench_reels_eval_1000",
       "name": "Reels Node Classifier (1,000 checks)",
       "scope": "JVM",
-      "valueMs": 3.03,
+      "valueMs": 2.46,
       "budgetMs": 200.0,
       "memoryDeltaKb": 2048,
       "status": "PASS",
@@ -627,9 +627,9 @@
       "id": "bench_prayer_annual_365",
       "name": "Offline Prayer Calendar (365 days)",
       "scope": "JVM",
-      "valueMs": 19.12,
+      "valueMs": 14.76,
       "budgetMs": 1500.0,
-      "memoryDeltaKb": 8192,
+      "memoryDeltaKb": 0,
       "status": "PASS",
       "notes": "Astronomical offline calculation for Dhaka (avg of 3 runs)."
     },
@@ -637,9 +637,9 @@
       "id": "bench_parental_pbkdf2",
       "name": "Parental PIN PBKDF2-SHA256 (100k iter)",
       "scope": "JVM",
-      "valueMs": 158.64,
+      "valueMs": 139.84,
       "budgetMs": 1500.0,
-      "memoryDeltaKb": 0,
+      "memoryDeltaKb": 28672,
       "status": "PASS",
       "notes": "Intentionally slow KDF budget balances brute-force resistance with UX latency."
     },
@@ -735,9 +735,9 @@
     }
   ],
   "junitTotals": {
-    "suites": 21,
-    "tests": 155,
-    "passed": 155,
+    "suites": 23,
+    "tests": 164,
+    "passed": 164,
     "failures": 0,
     "skipped": 0
   },
@@ -747,6 +747,30 @@
     "warnings": -1
   },
   "history": [
+    {
+      "auditTimestampIso": "2026-12-24T14:29:49Z",
+      "appVersionName": "4.0",
+      "appVersionCode": 21,
+      "releaseReadiness": "READY",
+      "passedCases": 42,
+      "failedCases": 0,
+      "notTestedCases": 10,
+      "criticalSecurityVulns": 0,
+      "junitPassed": 164,
+      "junitTotal": 164
+    },
+    {
+      "auditTimestampIso": "2026-12-24T13:04:15Z",
+      "appVersionName": "4.0",
+      "appVersionCode": 21,
+      "releaseReadiness": "READY",
+      "passedCases": 31,
+      "failedCases": 0,
+      "notTestedCases": 21,
+      "criticalSecurityVulns": 0,
+      "junitPassed": 159,
+      "junitTotal": 159
+    },
     {
       "auditTimestampIso": "2026-12-24T09:04:56Z",
       "appVersionName": "4.0",

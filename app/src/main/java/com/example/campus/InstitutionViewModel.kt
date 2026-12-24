@@ -205,7 +205,8 @@ class InstitutionViewModel(application: Application) : AndroidViewModel(applicat
             individualPaused = effective.individualPaused,
             approvedExceptionUntilMillis = effective.approvedExceptionUntilMillis,
             lastNoticeTitle = effective.noticeTitle,
-            lastNoticeMessage = effective.noticeMessage
+            lastNoticeMessage = effective.noticeMessage,
+            extendedPolicies = effective.extendedPolicies
         )
     }
 
