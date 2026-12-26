@@ -51,16 +51,15 @@ jobs:
       - name: Verify release build configuration (unsigned check)
         run: ./gradlew :app:assembleRelease -x signReleaseBundle --no-configuration-cache || ./gradlew :app:compileReleaseKotlin --no-configuration-cache
 
-      - name: Package standalone Attar-Prohori-KMP-Latest.apk
+      - name: Package standalone Attar Prohori.apk
         run: |
-          mkdir -p DOWNLOAD_APK
-          cp app/build/outputs/apk/debug/app-debug.apk DOWNLOAD_APK/Attar-Prohori-KMP-Latest.apk
+          cp app/build/outputs/apk/debug/app-debug.apk "Attar Prohori.apk"
 
-      - name: Upload Attar-Prohori-KMP-Latest.apk artifact
+      - name: Upload Attar Prohori.apk artifact
         uses: actions/upload-artifact@v4
         with:
-          name: Attar-Prohori-KMP-Latest
-          path: DOWNLOAD_APK/Attar-Prohori-KMP-Latest.apk
+          name: Attar-Prohori-APK
+          path: "Attar Prohori.apk"
           retention-days: 30
 
       - name: Upload QA & Test Reports
