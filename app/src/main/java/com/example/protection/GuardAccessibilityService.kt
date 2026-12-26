@@ -275,7 +275,7 @@ class GuardAccessibilityService : AccessibilityService() {
     override fun onServiceConnected() {
         super.onServiceConnected()
         overlayManager = GuardOverlayManager(this)
-        val currentUser = Firebase.auth.currentUser
+        val currentUser = runCatching { Firebase.auth.currentUser }.getOrNull()
         cachedIsAdmin = AdminConfig.isAdminUser(currentUser?.email, currentUser?.isEmailVerified == true)
         try {
             Firebase.auth.addAuthStateListener(authStateListener)

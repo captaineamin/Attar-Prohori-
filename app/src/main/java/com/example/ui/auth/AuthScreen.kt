@@ -94,7 +94,9 @@ fun AuthScreen(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
 
     var isCheckingAuto by remember { mutableStateOf(true) }
     var isSigningIn by remember { mutableStateOf(false) }
@@ -113,6 +115,9 @@ fun AuthScreen(
                 isCheckingAuto = false
             }
         )
+        // Safety timeout so older, offline, or non-GMS devices never stay stuck on a loading gate.
+        delay(2_500L)
+        isCheckingAuto = false
     }
 
     if (isCheckingAuto || isSigningIn) {
@@ -120,8 +125,25 @@ fun AuthScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .background(Color(0xFF05080E))
-                .testTag("seamless_auth_gate")
-        )
+                .testTag("seamless_auth_gate"),
+            contentAlignment = Alignment.Center
+        ) {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    color = GoldCrest,
+                    strokeWidth = 3.dp,
+                    modifier = Modifier.size(32.dp)
+                )
+                Text(
+                    text = if (isSigningIn) "Signing in..." else "Preparing Attar Prohori...",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = Color.White.copy(alpha = 0.8f)
+                )
+            }
+        }
         return
     }
 

@@ -1,6 +1,6 @@
 # Attar Prohori — Production Readiness Report
 
-> **Generated from actual pipeline outputs** on `2026-12-26T12:56:08Z`
+> **Generated from actual pipeline outputs** on `2026-12-26T16:24:07Z`
 > **Version**: `v4.0` (versionCode `21`)
 > **Release Readiness Verdict**: **`READY`**
 
@@ -34,10 +34,10 @@
 
 | Benchmark | Scope | Avg (ms) | Budget (ms) | Status |
 | --- | --- | --- | --- | --- |
-| URL Allowlist Filter (1,000 checks) | `JVM` | 5.67 | 250.00 | `PASS` |
-| Reels Node Classifier (1,000 checks) | `JVM` | 2.00 | 200.00 | `PASS` |
-| Offline Prayer Calendar (365 days) | `JVM` | 4.63 | 1500.00 | `PASS` |
-| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 146.69 | 1500.00 | `PASS` |
+| URL Allowlist Filter (1,000 checks) | `JVM` | 5.20 | 250.00 | `PASS` |
+| Reels Node Classifier (1,000 checks) | `JVM` | 2.40 | 200.00 | `PASS` |
+| Offline Prayer Calendar (365 days) | `JVM` | 6.96 | 1500.00 | `PASS` |
+| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 130.82 | 1500.00 | `PASS` |
 | Cold App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | Warm App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | UI Rendering / Frame Jank (Perfetto) | `DEVICE` | — | — | `NOT_TESTED` |

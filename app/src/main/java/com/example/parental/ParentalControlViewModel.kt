@@ -55,8 +55,8 @@ class ParentalControlViewModel(application: Application) : AndroidViewModel(appl
     }
 
     init {
-        Firebase.auth.addAuthStateListener(authListener)
-        val user = Firebase.auth.currentUser
+        runCatching { Firebase.auth.addAuthStateListener(authListener) }
+        val user = runCatching { Firebase.auth.currentUser }.getOrNull()
         _uiState.value = _uiState.value.copy(
             signedInUid = user?.uid.orEmpty(),
             signedInName = user?.displayName?.takeIf { it.isNotBlank() }

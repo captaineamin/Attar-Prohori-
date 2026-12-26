@@ -160,13 +160,17 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase operations
-        com.example.security.configureAppCheck(this, intent)
-        com.example.engine.LiteRtVisionRuntime.getInstance(this).onlineProvider =
-            com.example.engine.FirebaseAiOnlineVisionProvider
-        val initialMode = HikmatixThemePreferences.init(this)
+        runCatching { com.example.security.configureAppCheck(this, intent) }
+        runCatching {
+            com.example.engine.LiteRtVisionRuntime.getInstance(this).onlineProvider =
+                com.example.engine.FirebaseAiOnlineVisionProvider
+        }
+        runCatching { (application as? HikmatixApp)?.ensureUnlockedStorageInitialized() }
+        val initialMode = runCatching { HikmatixThemePreferences.init(this) }
+            .getOrDefault(HikmatixThemeMode.SYSTEM)
         pendingSubRouteState = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
         val darkBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
-        enableEdgeToEdge(statusBarStyle = darkBarStyle, navigationBarStyle = darkBarStyle)
+        runCatching { enableEdgeToEdge(statusBarStyle = darkBarStyle, navigationBarStyle = darkBarStyle) }
 
         setContent {
             val themeMode by HikmatixThemePreferences.modeFlow.collectAsStateWithLifecycle(initialValue = initialMode)
@@ -264,17 +268,38 @@ fun HikmatixAuthRoot(
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    val credentialManager = remember(context) { CredentialManager.create(context) }
+    val credentialManager = remember(context) {
+        runCatching { CredentialManager.create(context) }.getOrNull()
+    }
+    val firebaseAuth = remember(context) {
+        runCatching {
+            if (com.google.firebase.FirebaseApp.getApps(context.applicationContext).isEmpty()) {
+                com.google.firebase.FirebaseApp.initializeApp(context.applicationContext)
+            }
+            if (com.google.firebase.FirebaseApp.getApps(context.applicationContext).isEmpty()) {
+                null
+            } else {
+                Firebase.auth
+            }
+        }.getOrNull()
+    }
 
-    var currentUser by remember { mutableStateOf<FirebaseUser?>(Firebase.auth.currentUser) }
+    var currentUser by remember(firebaseAuth) {
+        mutableStateOf<FirebaseUser?>(runCatching { firebaseAuth?.currentUser }.getOrNull())
+    }
     var isSigningOut by remember { mutableStateOf(false) }
 
-    DisposableEffect(Unit) {
-        val listener = FirebaseAuth.AuthStateListener { auth ->
-            currentUser = auth.currentUser
+    DisposableEffect(firebaseAuth) {
+        val auth = firebaseAuth
+        if (auth == null) {
+            onDispose { }
+        } else {
+            val listener = FirebaseAuth.AuthStateListener { nextAuth ->
+                currentUser = runCatching { nextAuth.currentUser }.getOrNull()
+            }
+            runCatching { auth.addAuthStateListener(listener) }
+            onDispose { runCatching { auth.removeAuthStateListener(listener) } }
         }
-        Firebase.auth.addAuthStateListener(listener)
-        onDispose { Firebase.auth.removeAuthStateListener(listener) }
     }
 
     var localIntroDone by rememberSaveable { mutableStateOf(!initialSubRoute.isNullOrBlank()) }
@@ -285,12 +310,13 @@ fun HikmatixAuthRoot(
             .fillMaxSize()
             .background(androidx.compose.ui.graphics.Color(0xFF05080E))
     ) {
+        val storageReady = (context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false
         val activeUser = if (isSigningOut) null else currentUser
-        if (activeUser == null) {
+        if (activeUser == null || !storageReady) {
             AuthScreen(
                 onAuthSuccess = {
                     isSigningOut = false
-                    currentUser = Firebase.auth.currentUser
+                    currentUser = runCatching { firebaseAuth?.currentUser }.getOrNull()
                 }
             )
         } else {

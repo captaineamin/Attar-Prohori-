@@ -154,5 +154,17 @@
     "criticalSecurityVulns": 0,
     "junitPassed": 193,
     "junitTotal": 193
+  },
+  {
+    "auditTimestampIso": "2026-12-26T16:24:07Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 31,
+    "failedCases": 0,
+    "notTestedCases": 21,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 193,
+    "junitTotal": 193
   }
 ]
