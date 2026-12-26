@@ -138,6 +138,9 @@ fun FocusSanctuaryScreen(
     onSaveCustomAudio: (uri: String, displayName: String) -> Unit,
     onSaveCustomNote: (String) -> Unit,
     onToggleFocusLock: (Boolean) -> Unit,
+    onSavePomodoroConfig: (Boolean, Int) -> Unit = { _, _ -> },
+    onDismissAntiCheatWarning: () -> Unit = {},
+    onEnsureMaskedCodename: (String) -> Unit = {},
     onBack: () -> Unit
 ) {
     val context = LocalContext.current
@@ -176,6 +179,45 @@ fun FocusSanctuaryScreen(
                 break
             }
         }
+    }
+
+    LaunchedEffect(settings.focusMaskedCodename, settings.campusInstId) {
+        if (settings.focusMaskedCodename.isBlank()) {
+            val seed = "${context.packageName}_${settings.dailyChallengeDateKey}_${settings.campusInstId}"
+            onEnsureMaskedCodename(seed)
+        }
+    }
+
+    val effectiveCodename = remember(settings.focusMaskedCodename) {
+        settings.focusMaskedCodename.ifBlank {
+            com.example.engine.FocusLeaderboardEngine.generateMaskedCodename("${context.packageName}_attar")
+        }
+    }
+    val leaderboardSnapshot = remember(
+        nowMillis / 60_000L,
+        settings.focusDailyMinutes,
+        settings.focusDailyTargetHours,
+        settings.focusLeaderboardDifficulty,
+        settings.focusChallengeTitle,
+        settings.focusLeaderboardCustomNames,
+        settings.campusInstId,
+        effectiveCodename
+    ) {
+        val cal = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }
+        val minOfDay = cal.get(java.util.Calendar.HOUR_OF_DAY) * 60 + cal.get(java.util.Calendar.MINUTE)
+        val useCampusPrivate = settings.campusInstId.isNotBlank() &&
+            settings.parsedCampusExtendedPolicies().privateLeaderboardEnabled
+        com.example.engine.FocusLeaderboardEngine.computeDailyLeaderboard(
+            dayKey = com.example.engine.FocusLeaderboardEngine.currentDayKey(nowMillis),
+            minuteOfDay = minOfDay,
+            userMinutes = settings.focusDailyMinutes,
+            userCodename = effectiveCodename,
+            dailyTargetHours = settings.focusDailyTargetHours,
+            difficulty = com.example.engine.LeaderboardDifficulty.fromCode(settings.focusLeaderboardDifficulty),
+            challengeTitle = settings.focusChallengeTitle,
+            customNamesCsv = settings.focusLeaderboardCustomNames,
+            campusBatchId = if (useCampusPrivate) "${settings.campusInstId}_${settings.campusClassId}" else ""
+        )
     }
 
     // Screen-awake + safe back-button lockdown while a locked focus session is running.
@@ -613,7 +655,53 @@ fun FocusSanctuaryScreen(
                 }
             }
 
-            Spacer(modifier = Modifier.height(if (isCompactHeight) 12.dp else 32.dp))
+            Spacer(modifier = Modifier.height(if (isCompactHeight) 10.dp else 18.dp))
+
+            if (settings.focusAntiCheatWarning.isNotBlank()) {
+                FocusAntiCheatBanner(
+                    warning = settings.focusAntiCheatWarning,
+                    onDismiss = onDismissAntiCheatWarning,
+                    modifier = Modifier.padding(bottom = 12.dp)
+                )
+            }
+
+            if (!settings.focusModeEnabled && !isSessionActive) {
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = FocusGlassSurface,
+                    border = BorderStroke(1.dp, FocusGlassBorder),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .widthIn(max = 520.dp)
+                        .padding(bottom = 12.dp)
+                ) {
+                    Text(
+                        text = "Focus Mode is temporarily paused by Admin remote configuration.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = FocusWarmGold,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.padding(14.dp)
+                    )
+                }
+            }
+
+            if (settings.focusLeaderboardEnabled) {
+                Surface(
+                    shape = RoundedCornerShape(999.dp),
+                    color = Color(0x66070C14),
+                    border = BorderStroke(1.dp, FocusGlassBorder),
+                    modifier = Modifier
+                        .padding(bottom = 12.dp)
+                        .testTag("focus_rank_summary_pill")
+                ) {
+                    Text(
+                        text = "Rank #${leaderboardSnapshot.userRank} • ${leaderboardSnapshot.userCodename} • Today ${com.example.engine.FocusLeaderboardEngine.formatMinutesCompact(settings.focusDailyMinutes)}",
+                        style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                        color = FocusWarmGold,
+                        modifier = Modifier.padding(horizontal = 14.dp, vertical = 7.dp)
+                    )
+                }
+            }
 
             // 5. Optional mini audio player drawer when user selects phone music.
             AnimatedVisibility(
@@ -909,11 +997,83 @@ fun FocusSanctuaryScreen(
                                 modifier = Modifier.testTag("focus_lock_switch")
                             )
                         }
+
+                        // Pomodoro Cycle Toggle & Break Selection
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 6.dp, vertical = 2.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(modifier = Modifier.weight(1f)) {
+                                Text(
+                                    text = "Pomodoro Cycle (${selectedMinutes}m / ${settings.focusPomodoroBreakMinutes}m)",
+                                    style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
+                                    color = FocusTextPrimary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = "Quick presets: 25/5 • 50/10",
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = FocusTextMuted
+                                )
+                            }
+                            Switch(
+                                checked = settings.focusPomodoroEnabled,
+                                onCheckedChange = { enabled ->
+                                    onSavePomodoroConfig(enabled, settings.focusPomodoroBreakMinutes)
+                                    if (enabled && selectedMinutes !in listOf(25, 50)) {
+                                        selectedMinutes = 25
+                                    }
+                                },
+                                colors = SwitchDefaults.colors(
+                                    checkedThumbColor = FocusNightObsidian,
+                                    checkedTrackColor = FocusAmberGlow,
+                                    uncheckedThumbColor = FocusTextMuted,
+                                    uncheckedTrackColor = Color(0x33FFFFFF)
+                                ),
+                                modifier = Modifier.testTag("focus_pomodoro_switch")
+                            )
+                        }
+                        if (settings.focusPomodoroEnabled) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                listOf(25 to 5, 50 to 10, 45 to 10).forEach { (focusMin, breakMin) ->
+                                    val chosen = selectedMinutes == focusMin && settings.focusPomodoroBreakMinutes == breakMin
+                                    Surface(
+                                        onClick = {
+                                            selectedMinutes = focusMin
+                                            onSavePomodoroConfig(true, breakMin)
+                                        },
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = if (chosen) FocusAmberGlow else Color(0x22FFFFFF),
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .minimumInteractiveComponentSize()
+                                            .height(48.dp)
+                                            .testTag("focus_pomo_${focusMin}_${breakMin}")
+                                    ) {
+                                        Box(contentAlignment = Alignment.Center) {
+                                            Text(
+                                                text = "$focusMin / $breakMin",
+                                                style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                                color = if (chosen) FocusNightObsidian else FocusTextPrimary
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
                     }
 
                     // Primary Start / End / Hold-3s Emergency Unlock Action
                     if (!isSessionActive) {
                         Button(
+                            enabled = settings.focusModeEnabled,
                             onClick = {
                                 val label = settings.focusCustomNote.trim().take(36).ifBlank { "Deep Focus" }
                                 onStartFocusSession(selectedMinutes, label, emptyList(), lockInApp)
@@ -1024,6 +1184,16 @@ fun FocusSanctuaryScreen(
                     }
                 }
             }
+
+            if (settings.focusLeaderboardEnabled) {
+                Spacer(modifier = Modifier.height(14.dp))
+                FocusLeaderboardPanel(
+                    snapshot = leaderboardSnapshot,
+                    totalSessions = settings.focusTotalSessions
+                )
+            }
+
+            Spacer(modifier = Modifier.height(18.dp))
         }
     }
 

@@ -1,6 +1,6 @@
 # Attar Prohori — Production Readiness Report
 
-> **Generated from actual pipeline outputs** on `2026-12-24T14:29:49Z`
+> **Generated from actual pipeline outputs** on `2026-12-26T08:08:33Z`
 > **Version**: `v4.0` (versionCode `21`)
 > **Release Readiness Verdict**: **`READY`**
 
@@ -9,14 +9,14 @@
 | Metric | Value | Source |
 | --- | --- | --- |
 | Total Quality Gate Checks | 52 | 7 QA Engines |
-| Passed Checks | 42 | Executed |
+| Passed Checks | 31 | Executed |
 | Failed Checks | 0 | Executed |
 | Blocked Checks | 0 | Release Gate |
-| Not Tested Checks | 10 | Device / CI Matrix Pending |
+| Not Tested Checks | 21 | Device / CI Matrix Pending |
 | Critical Security Vulnerabilities | 0 | `SecurityAuditEngine` |
 | Build Status | `PASS` | Gradle Compilation |
-| Regression Status | `PASS` | `RegressionTestEngine` |
-| JVM/Robolectric Unit Tests | 164/164 passed (23 suites, 0 failed) | JUnit XML |
+| Regression Status | `NOT_TESTED` | `RegressionTestEngine` |
+| JVM/Robolectric Unit Tests | 188/188 passed (27 suites, 0 failed) | JUnit XML |
 | Android Lint | `NOT TESTED` (run `./gradlew :app:lintDebug`) | Not yet executed |
 
 ## 3. Quality Gate Engines Breakdown
@@ -27,17 +27,17 @@
 | `SecurityAuditEngine` | `PASS` | 8 | 0 | 0 | 3 |
 | `UIUXVerificationEngine` | `PASS` | 5 | 0 | 0 | 0 |
 | `PerformanceTestEngine` | `PASS` | 4 | 0 | 0 | 6 |
-| `RegressionTestEngine` | `PASS` | 11 | 0 | 0 | 0 |
+| `RegressionTestEngine` | `NOT_TESTED` | 0 | 0 | 0 | 11 |
 | `DeviceCompatibilityEngine` | `PASS` | 3 | 0 | 0 | 1 |
 
 ## 4. Benchmarks
 
 | Benchmark | Scope | Avg (ms) | Budget (ms) | Status |
 | --- | --- | --- | --- | --- |
-| URL Allowlist Filter (1,000 checks) | `JVM` | 5.08 | 250.00 | `PASS` |
-| Reels Node Classifier (1,000 checks) | `JVM` | 2.46 | 200.00 | `PASS` |
-| Offline Prayer Calendar (365 days) | `JVM` | 14.76 | 1500.00 | `PASS` |
-| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 139.84 | 1500.00 | `PASS` |
+| URL Allowlist Filter (1,000 checks) | `JVM` | 8.15 | 250.00 | `PASS` |
+| Reels Node Classifier (1,000 checks) | `JVM` | 2.55 | 200.00 | `PASS` |
+| Offline Prayer Calendar (365 days) | `JVM` | 14.46 | 1500.00 | `PASS` |
+| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 131.55 | 1500.00 | `PASS` |
 | Cold App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | Warm App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | UI Rendering / Frame Jank (Perfetto) | `DEVICE` | — | — | `NOT_TESTED` |

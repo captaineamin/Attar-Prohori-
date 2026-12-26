@@ -191,6 +191,7 @@ fun HomeScreen(
     onOpenMindfulLoop: () -> Unit = {},
     onOpenApicDashboard: () -> Unit = {},
     onOpenApHifHub: () -> Unit = {},
+    onOpenVisualShield: () -> Unit = {},
     onClearBatchedNotifications: () -> Unit = {},
     onDismissFocusDigest: () -> Unit = {},
     onOpenUsageReport: () -> Unit = {},
@@ -475,6 +476,7 @@ fun HomeScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BorderLight)
                     DrawerSectionLabel("PROTECTION & DISCIPLINE")
                     DrawerItem("Protection Hub & Reels", Icons.Rounded.Shield, "drawer_protection") { closeAndNavigate(onOpenProtection) }
+                    DrawerItem("AI Visual Shield & Kids Safety", Icons.Rounded.VerifiedUser, "drawer_visual_shield") { closeAndNavigate(onOpenVisualShield) }
                     DrawerItem("Parent & Kids Control", Icons.Rounded.Person, "drawer_parental_control") { closeAndNavigate(onOpenParentalControl) }
                     DrawerItem("Campus Control (School/College)", Icons.Rounded.School, "drawer_campus_control") { closeAndNavigate(onOpenCampusControl) }
                     DrawerItem("App Block", Icons.Rounded.Lock, "drawer_app_block") { closeAndNavigate(onOpenAppBlock) }
@@ -1300,6 +1302,29 @@ fun HomeScreen(
                             onClick = onOpenProtection,
                             testTag = "module_card_protection",
                             modifier = Modifier.weight(1f)
+                        )
+                    }
+
+                    // Universal AI Visual Shield & Kids Safety Guard
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ModuleBentoCard(
+                            title = "AI Visual Shield",
+                            subtitle = "Kids Safety, Modesty blur & Safe Browser",
+                            icon = Icons.Rounded.VerifiedUser,
+                            bgStart = ProtectionCardBg,
+                            bgEnd = SurfaceWhite,
+                            borderColor = GuardGreen.copy(alpha = 0.4f),
+                            accentColor = GuardGreen,
+                            badgeText = if (settings.visualShieldConfig.enabled) {
+                                if (settings.visualShieldConfig.mode == com.example.engine.VisualShieldMode.KIDS_SAFETY) "Kids ON" else "Guard ON"
+                            } else "Setup",
+                            badgeColor = if (settings.visualShieldConfig.enabled) GuardGreenSoft else DeepEmerald,
+                            onClick = onOpenVisualShield,
+                            testTag = "module_card_visual_shield",
+                            modifier = Modifier.fillMaxWidth()
                         )
                     }
 

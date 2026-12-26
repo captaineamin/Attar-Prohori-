@@ -161,7 +161,11 @@ fun ScheduleScreen(
     installedApps: List<InstalledAppInfo>,
     blockedRules: List<BlockedAppEntity>,
     onSaveSchedule: (packageName: String, appName: String, dailyLimitMinutes: Int, startMillis: Long, endMillis: Long) -> Unit,
-    onDeleteSchedule: (packageName: String) -> Unit
+    onDeleteSchedule: (packageName: String) -> Unit,
+    recurringSchedules: List<com.attarprohori.shared.RecurringBlockSchedule> = emptyList(),
+    onSaveRecurringSchedule: (com.attarprohori.shared.RecurringBlockSchedule) -> Unit = {},
+    onToggleRecurringSchedule: (String, Boolean) -> Unit = { _, _ -> },
+    onDeleteRecurringSchedule: (String) -> Unit = {}
 ) {
     val scheduledRules = remember(blockedRules) {
         blockedRules.filter { it.dailyLimitMinutes > 0 }
@@ -215,6 +219,15 @@ fun ScheduleScreen(
                     contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = 92.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
+                    item(key = "recurring_schedules_section") {
+                        RecurringSchedulesSection(
+                            schedules = recurringSchedules,
+                            onSaveSchedule = onSaveRecurringSchedule,
+                            onToggleSchedule = onToggleRecurringSchedule,
+                            onDeleteSchedule = onDeleteRecurringSchedule
+                        )
+                    }
+
                     if (scheduledRules.isEmpty()) {
                         item {
                             Surface(

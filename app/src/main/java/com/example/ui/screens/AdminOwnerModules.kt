@@ -617,6 +617,12 @@ internal fun AdminRemoteSystemControlSection(
     var dnsPreset by remember(config.dnsProviderPreset) { mutableStateOf(config.dnsProviderPreset.ifBlank { "ADGUARD_FAMILY" }) }
     var privacyUrl by remember(config.privacyPolicyUrl) { mutableStateOf(config.privacyPolicyUrl) }
     var termsUrl by remember(config.termsUrl) { mutableStateOf(config.termsUrl) }
+    var focusModeEnabled by remember(config.focusModeEnabled) { mutableStateOf(config.focusModeEnabled) }
+    var focusLeaderboardEnabled by remember(config.focusLeaderboardEnabled) { mutableStateOf(config.focusLeaderboardEnabled) }
+    var focusDifficulty by remember(config.focusLeaderboardDifficulty) { mutableStateOf(config.focusLeaderboardDifficulty.ifBlank { "BALANCED" }) }
+    var focusTargetHours by remember(config.focusDailyTargetHours) { mutableIntStateOf(config.focusDailyTargetHours.coerceIn(1, 12)) }
+    var focusChallengeTitle by remember(config.focusChallengeTitle) { mutableStateOf(config.focusChallengeTitle.ifBlank { "Daily Deep Study Sprint" }) }
+    var focusCustomNames by remember(config.focusLeaderboardCustomNames) { mutableStateOf(config.focusLeaderboardCustomNames) }
     var confirmShutdownDialog by remember { mutableStateOf(false) }
 
     val privacyValid = privacyUrl.isBlank() || SafeUrlValidator.isSafeHttpsUrl(privacyUrl.trim())
@@ -637,7 +643,13 @@ internal fun AdminRemoteSystemControlSection(
                 autoDownloadDefault = autoDownloadDefault,
                 dnsProviderPreset = dnsPreset,
                 privacyPolicyUrl = privacyUrl.trim(),
-                termsUrl = termsUrl.trim()
+                termsUrl = termsUrl.trim(),
+                focusModeEnabled = focusModeEnabled,
+                focusLeaderboardEnabled = focusLeaderboardEnabled,
+                focusLeaderboardDifficulty = focusDifficulty,
+                focusDailyTargetHours = focusTargetHours.coerceIn(1, 12),
+                focusChallengeTitle = focusChallengeTitle.trim().take(60).ifBlank { "Daily Deep Study Sprint" },
+                focusLeaderboardCustomNames = focusCustomNames.trim().take(300)
             )
         )
     }
@@ -707,6 +719,61 @@ internal fun AdminRemoteSystemControlSection(
                             Text("Hope CMS", maxLines = 1)
                         }
                     }
+                }
+            }
+        }
+
+        // Focus Mode & Zero-Cost Leaderboard Remote Config
+        item {
+            Surface(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .testTag("admin_focus_leaderboard_card"),
+                shape = RoundedCornerShape(18.dp),
+                color = cs.surface,
+                border = BorderStroke(1.dp, GuardGreen.copy(alpha = 0.45f))
+            ) {
+                Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        "Focus Mode & Zero-Cost Leaderboard",
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface
+                    )
+                    AdminM3SwitchRow("Focus Mode Feature Flag", "Remotely enable/disable Focus Sanctuary globally", focusModeEnabled) { focusModeEnabled = it }
+                    AdminM3SwitchRow("Zero-Cost Leaderboard", "Show seeded privacy-masked Top-10 ranking", focusLeaderboardEnabled) { focusLeaderboardEnabled = it }
+                    Text("Leaderboard Difficulty", style = MaterialTheme.typography.labelMedium, color = cs.primary)
+                    Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf("EASY" to "Easy", "BALANCED" to "Balanced", "COMPETITIVE" to "Competitive", "ELITE" to "Elite").forEach { (code, label) ->
+                            FilterChip(
+                                selected = focusDifficulty == code,
+                                onClick = { focusDifficulty = code },
+                                label = { Text(label) },
+                                modifier = Modifier.height(48.dp)
+                            )
+                        }
+                    }
+                    Text("Daily Target: ${focusTargetHours}h", style = MaterialTheme.typography.labelMedium, color = cs.onSurface)
+                    Slider(
+                        value = focusTargetHours.toFloat(),
+                        onValueChange = { focusTargetHours = it.toInt().coerceIn(1, 12) },
+                        valueRange = 1f..12f,
+                        steps = 10
+                    )
+                    OutlinedTextField(
+                        value = focusChallengeTitle,
+                        onValueChange = { if (it.length <= 60) focusChallengeTitle = it },
+                        label = { Text("Active Challenge Title") },
+                        singleLine = true,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                    OutlinedTextField(
+                        value = focusCustomNames,
+                        onValueChange = { if (it.length <= 300) focusCustomNames = it },
+                        label = { Text("Custom Top-10 Codenames (comma-separated)") },
+                        placeholder = { Text("Student_409, Seeker_BD, Scholar_118...") },
+                        minLines = 2,
+                        modifier = Modifier.fillMaxWidth()
+                    )
                 }
             }
         }

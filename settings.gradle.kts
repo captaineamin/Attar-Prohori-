@@ -24,4 +24,5 @@ dependencyResolutionManagement {
 
 rootProject.name = "Attar Prohori"
 
+include(":shared")
 include(":app")

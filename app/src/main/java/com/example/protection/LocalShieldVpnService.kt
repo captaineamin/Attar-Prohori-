@@ -166,7 +166,9 @@ class LocalShieldVpnService : VpnService() {
                 if (parsed == null) continue
 
                 val settings = cachedSettings
-                val allCustomDomains = cachedCustomDomains + settings.globalBlockedDomains +
+                val allCustomDomains = cachedCustomDomains +
+                    settings.globalBlockedDomains +
+                    settings.expandedBlockedCategoryDomains +
                     if (settings.isChildModeActive) settings.childBlockedDomains else emptySet()
                 val blocked = LocalDnsPacketParser.shouldBlockDomain(
                     domain = parsed.queryDomain,

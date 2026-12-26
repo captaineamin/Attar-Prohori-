@@ -88,6 +88,12 @@ service cloud.firestore {
              (!('dnsProviderPreset' in data) || data.dnsProviderPreset in ['ADGUARD_FAMILY', 'CLOUDFLARE_FAMILY', 'OPENDNS_FAMILY', 'CLEANBROWSING_FAMILY']) &&
              (!('privacyPolicyUrl' in data) || (data.privacyPolicyUrl is string && data.privacyPolicyUrl.size() <= 500 && (data.privacyPolicyUrl == '' || data.privacyPolicyUrl.matches('^https://.*')))) &&
              (!('termsUrl' in data) || (data.termsUrl is string && data.termsUrl.size() <= 500 && (data.termsUrl == '' || data.termsUrl.matches('^https://.*')))) &&
+             (!('focusModeEnabled' in data) || data.focusModeEnabled is bool) &&
+             (!('focusLeaderboardEnabled' in data) || data.focusLeaderboardEnabled is bool) &&
+             (!('focusLeaderboardDifficulty' in data) || data.focusLeaderboardDifficulty in ['EASY', 'BALANCED', 'COMPETITIVE', 'ELITE']) &&
+             (!('focusDailyTargetHours' in data) || (data.focusDailyTargetHours is int && data.focusDailyTargetHours >= 1 && data.focusDailyTargetHours <= 12)) &&
+             (!('focusChallengeTitle' in data) || (data.focusChallengeTitle is string && data.focusChallengeTitle.size() <= 60)) &&
+             (!('focusLeaderboardCustomNames' in data) || (data.focusLeaderboardCustomNames is string && data.focusLeaderboardCustomNames.size() <= 300)) &&
              data.updatedByUid is string && data.updatedByUid.size() >= 1 && data.updatedByUid.size() <= 128 &&
              data.updatedAt is timestamp && data.updatedAt <= request.time;
     }
@@ -577,6 +583,9 @@ service cloud.firestore {
                                  'apicEnabled', 'sicEnabled', 'hopeCenterEnabled',
                                  'globalCheckInEnabled', 'autoDownloadDefault',
                                  'dnsProviderPreset', 'privacyPolicyUrl', 'termsUrl',
+                                 'focusModeEnabled', 'focusLeaderboardEnabled',
+                                 'focusLeaderboardDifficulty', 'focusDailyTargetHours',
+                                 'focusChallengeTitle', 'focusLeaderboardCustomNames',
                                  'updatedByUid', 'updatedAt'
                                ]) &&
                                isValidGlobalAppConfig(incoming());

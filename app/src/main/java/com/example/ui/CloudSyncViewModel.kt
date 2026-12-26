@@ -194,7 +194,13 @@ class CloudSyncViewModel(
                         lifetimePriceBdt = cfg.lifetimePriceBdt,
                         bkashNumber = cfg.bkashNumber,
                         nagadNumber = cfg.nagadNumber,
-                        supportContact = cfg.supportContact
+                        supportContact = cfg.supportContact,
+                        focusModeEnabled = cfg.focusModeEnabled,
+                        focusLeaderboardEnabled = cfg.focusLeaderboardEnabled,
+                        focusLeaderboardDifficulty = cfg.focusLeaderboardDifficulty,
+                        focusDailyTargetHours = cfg.focusDailyTargetHours,
+                        focusChallengeTitle = cfg.focusChallengeTitle,
+                        focusLeaderboardCustomNames = cfg.focusLeaderboardCustomNames
                     )
                 }
             }

@@ -46,5 +46,89 @@
     "criticalSecurityVulns": 0,
     "junitPassed": 164,
     "junitTotal": 164
+  },
+  {
+    "auditTimestampIso": "2026-12-25T07:55:07Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 170,
+    "junitTotal": 170
+  },
+  {
+    "auditTimestampIso": "2026-12-25T09:03:41Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 177,
+    "junitTotal": 177
+  },
+  {
+    "auditTimestampIso": "2026-12-25T15:38:12Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 31,
+    "failedCases": 0,
+    "notTestedCases": 21,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 183,
+    "junitTotal": 183
+  },
+  {
+    "auditTimestampIso": "2026-12-25T15:53:23Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 184,
+    "junitTotal": 184
+  },
+  {
+    "auditTimestampIso": "2026-12-25T16:09:56Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 184,
+    "junitTotal": 184
+  },
+  {
+    "auditTimestampIso": "2026-12-25T19:15:31Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 31,
+    "failedCases": 0,
+    "notTestedCases": 21,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 184,
+    "junitTotal": 184
+  },
+  {
+    "auditTimestampIso": "2026-12-26T08:08:33Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 31,
+    "failedCases": 0,
+    "notTestedCases": 21,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 188,
+    "junitTotal": 188
   }
 ]

@@ -1110,6 +1110,33 @@ class GuardAccessibilityService : AccessibilityService() {
             return true
         }
 
+        // 3a. Named Recurring Block Schedules (e.g. Deep Sleep 10:00 PM -> 6:00 AM, Sun..Sat)
+        val recurringSchedules = settings.parsedRecurringSchedules()
+        if (recurringSchedules.isNotEmpty() && pkg !in coreCommunicationAlwaysOpen && pkg !in settings.allowedCommPackages) {
+            val cal = Calendar.getInstance().apply { timeInMillis = now }
+            val dayZeroSun = (cal.get(Calendar.DAY_OF_WEEK) - Calendar.SUNDAY).coerceIn(0, 6)
+            val minuteOfDay = cal.get(Calendar.HOUR_OF_DAY) * 60 + cal.get(Calendar.MINUTE)
+            val hitSchedule = recurringSchedules.firstOrNull { sched ->
+                sched.isActiveAt(dayZeroSun, minuteOfDay) && sched.blocksPackage(pkg)
+            }
+            if (hitSchedule != null) {
+                val appName = UsageStatsHelper.resolveAppName(this@GuardAccessibilityService, pkg)
+                val fromStr = com.attarprohori.shared.RecurringBlockSchedule.formatTime12h(hitSchedule.startMinuteOfDay)
+                val toStr = com.attarprohori.shared.RecurringBlockSchedule.formatTime12h(hitSchedule.endMinuteOfDay)
+                val ayah = repo.getAyahById(7)
+                triggerShieldDisplay(
+                    targetPkg = pkg,
+                    mode = GuardLockActivity.MODE_APP_BLOCK,
+                    appName = appName,
+                    unlockAtMillis = 0L,
+                    ayah = ayah,
+                    reason = "${hitSchedule.name} schedule is active ($fromStr – $toStr · ${hitSchedule.daysSummary}). $appName is paused.",
+                    pressBackFirst = false
+                )
+                return true
+            }
+        }
+
         // 3b. Smart Study Lock (Blocks Social Media & non-communication apps until daily study goal is completed)
         if (isStudyLockBlocking(pkg, settings, now)) {
             val appName = UsageStatsHelper.resolveAppName(this@GuardAccessibilityService, pkg)
@@ -2012,7 +2039,21 @@ class GuardAccessibilityService : AccessibilityService() {
                                     buffer.close()
                                 }
                                 val bitmap = wrappedBitmap ?: return@launch
-                                val result = VisualContentDetector.analyzeBitmap(bitmap)
+                                val vsConfig = settings.visualShieldConfig
+                                val result = if (vsConfig.enabled && vsConfig.importedModelPath.isNotBlank()) {
+                                    val scan = com.example.engine.LiteRtVisionRuntime
+                                        .getInstance(this@GuardAccessibilityService)
+                                        .analyzeBitmap(bitmap, vsConfig)
+                                    VisualContentDetector.VisualAnalysisResult(
+                                        isSuspicious = scan.flagged,
+                                        isHighConfidence = scan.highConfidence,
+                                        skinRatio = scan.confidence,
+                                        centralSkinRatio = scan.confidence,
+                                        maxClusterRatio = if (scan.flagged) scan.confidence else 0f
+                                    )
+                                } else {
+                                    VisualContentDetector.analyzeBitmap(bitmap)
+                                }
                                 if (result.isSuspicious) {
                                     val streak = (visualHitStreakByPkg[pkg] ?: 0) + 1
                                     visualHitStreakByPkg[pkg] = streak
@@ -2067,6 +2108,7 @@ class GuardAccessibilityService : AccessibilityService() {
                 matchedTerm = "Visual Blur Shield (${pct}%)",
                 ayahRef = ayah.surahRefEnglish
             )
+            repo.incrementVisualShieldCounter(visualsBlurredDelta = 1)
             if (cachedSettings.effectiveAdultBlurEnabled) {
                 triggerShieldDisplay(
                     targetPkg = pkg,

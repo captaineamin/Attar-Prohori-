@@ -157,7 +157,13 @@ fun ParentalControlScreen(
     onExitChildModeWithPin: (String) -> Unit,
     onSyncChildTelemetryNow: () -> Unit,
     onClearMessages: () -> Unit,
-    onBack: () -> Unit
+    onBack: () -> Unit,
+    blockedApps: List<com.example.data.local.BlockedAppEntity> = emptyList(),
+    onToggleReelsPlatform: (String, Boolean) -> Unit = { _, _ -> },
+    onToggleAppAlwaysBlock: (String, String, Boolean) -> Unit = { _, _, _ -> },
+    onToggleWebCategory: (String, Boolean) -> Unit = { _, _ -> },
+    onGenerateEmergencyCodes: (Int, (List<com.example.engine.GeneratedEmergencyCode>) -> Unit) -> Unit = { _, _ -> },
+    onRedeemEmergencyCode: (String, (Boolean) -> Unit) -> Unit = { _, _ -> }
 ) {
     val activeRole = ParentalRole.fromCode(settings.parentalRole)
 
@@ -243,22 +249,35 @@ fun ParentalControlScreen(
                     )
 
                     ParentalRole.PARENT -> ParentControllerContent(
+                        settings = settings,
                         uiState = uiState,
+                        blockedApps = blockedApps,
                         onPairChildByCode = onPairChildByCode,
                         onSelectChild = onSelectChild,
                         onPushParentPolicy = onPushParentPolicy,
                         onUnlinkChild = onUnlinkChild,
-                        onSwitchBackFromParent = onSwitchBackFromParent
+                        onSwitchBackFromParent = onSwitchBackFromParent,
+                        onToggleReelsPlatform = onToggleReelsPlatform,
+                        onToggleAppAlwaysBlock = onToggleAppAlwaysBlock,
+                        onToggleWebCategory = onToggleWebCategory,
+                        onGenerateEmergencyCodes = onGenerateEmergencyCodes,
+                        onRedeemEmergencyCode = onRedeemEmergencyCode
                     )
 
                     ParentalRole.CHILD -> ChildProtectedContent(
                         settings = settings,
                         uiState = uiState,
+                        blockedApps = blockedApps,
                         onVerifyChildPin = onVerifyChildPin,
                         onLockChildSession = onLockChildSession,
                         onRegeneratePairingCode = onRegeneratePairingCode,
                         onUpdateLocalChildPolicy = onUpdateLocalChildPolicy,
-                        onExitChildModeWithPin = onExitChildModeWithPin
+                        onExitChildModeWithPin = onExitChildModeWithPin,
+                        onToggleReelsPlatform = onToggleReelsPlatform,
+                        onToggleAppAlwaysBlock = onToggleAppAlwaysBlock,
+                        onToggleWebCategory = onToggleWebCategory,
+                        onGenerateEmergencyCodes = onGenerateEmergencyCodes,
+                        onRedeemEmergencyCode = onRedeemEmergencyCode
                     )
                 }
             }
@@ -622,7 +641,9 @@ private fun RoleSelectorContent(
 
 @Composable
 private fun ParentControllerContent(
+    settings: GuardSettingsState,
     uiState: ParentalControlUiState,
+    blockedApps: List<com.example.data.local.BlockedAppEntity>,
     onPairChildByCode: (String) -> Unit,
     onSelectChild: (String) -> Unit,
     onPushParentPolicy: (
@@ -639,7 +660,12 @@ private fun ParentControllerContent(
         blockedDomains: List<String>
     ) -> Unit,
     onUnlinkChild: (String) -> Unit,
-    onSwitchBackFromParent: () -> Unit
+    onSwitchBackFromParent: () -> Unit,
+    onToggleReelsPlatform: (String, Boolean) -> Unit,
+    onToggleAppAlwaysBlock: (String, String, Boolean) -> Unit,
+    onToggleWebCategory: (String, Boolean) -> Unit,
+    onGenerateEmergencyCodes: (Int, (List<com.example.engine.GeneratedEmergencyCode>) -> Unit) -> Unit,
+    onRedeemEmergencyCode: (String, (Boolean) -> Unit) -> Unit
 ) {
     var pairingInput by remember { mutableStateOf("") }
     val selectedChild: ParentalLinkDoc? = remember(uiState.linkedChildren, uiState.selectedChildUid) {
@@ -792,6 +818,19 @@ private fun ParentControllerContent(
             }
 
             if (selectedChild != null) {
+                item {
+                    ChildDeviceControlPanel(
+                        settings = settings,
+                        blockedApps = blockedApps,
+                        controlsEnabled = true,
+                        onToggleReelsPlatform = onToggleReelsPlatform,
+                        onToggleAppAlwaysBlock = onToggleAppAlwaysBlock,
+                        onToggleWebCategory = onToggleWebCategory,
+                        onGenerateEmergencyCodes = onGenerateEmergencyCodes,
+                        onRedeemEmergencyCode = onRedeemEmergencyCode
+                    )
+                }
+
                 // Live Telemetry Card
                 item {
                     Surface(
@@ -1125,6 +1164,7 @@ private fun ParentControllerContent(
 private fun ChildProtectedContent(
     settings: GuardSettingsState,
     uiState: ParentalControlUiState,
+    blockedApps: List<com.example.data.local.BlockedAppEntity>,
     onVerifyChildPin: (String) -> Boolean,
     onLockChildSession: () -> Unit,
     onRegeneratePairingCode: () -> Unit,
@@ -1139,7 +1179,12 @@ private fun ChildProtectedContent(
         bedtimeEndMinute: Int,
         blockedDomains: Set<String>
     ) -> Unit,
-    onExitChildModeWithPin: (String) -> Unit
+    onExitChildModeWithPin: (String) -> Unit,
+    onToggleReelsPlatform: (String, Boolean) -> Unit,
+    onToggleAppAlwaysBlock: (String, String, Boolean) -> Unit,
+    onToggleWebCategory: (String, Boolean) -> Unit,
+    onGenerateEmergencyCodes: (Int, (List<com.example.engine.GeneratedEmergencyCode>) -> Unit) -> Unit,
+    onRedeemEmergencyCode: (String, (Boolean) -> Unit) -> Unit
 ) {
     val clipboard = LocalClipboardManager.current
     var copied by remember { mutableStateOf(false) }
@@ -1244,6 +1289,19 @@ private fun ChildProtectedContent(
                     }
                 }
             }
+        }
+
+        item {
+            ChildDeviceControlPanel(
+                settings = settings,
+                blockedApps = blockedApps,
+                controlsEnabled = canEditLocally,
+                onToggleReelsPlatform = onToggleReelsPlatform,
+                onToggleAppAlwaysBlock = onToggleAppAlwaysBlock,
+                onToggleWebCategory = onToggleWebCategory,
+                onGenerateEmergencyCodes = onGenerateEmergencyCodes,
+                onRedeemEmergencyCode = onRedeemEmergencyCode
+            )
         }
 
         // Child Pairing Code Card

@@ -375,6 +375,12 @@ class AdminRepository(
                 "dnsProviderPreset" to safeDns,
                 "privacyPolicyUrl" to safePrivacy,
                 "termsUrl" to safeTerms,
+                "focusModeEnabled" to current.focusModeEnabled,
+                "focusLeaderboardEnabled" to current.focusLeaderboardEnabled,
+                "focusLeaderboardDifficulty" to com.example.engine.LeaderboardDifficulty.fromCode(current.focusLeaderboardDifficulty).code,
+                "focusDailyTargetHours" to current.focusDailyTargetHours.coerceIn(1, 12),
+                "focusChallengeTitle" to current.focusChallengeTitle.trim().take(60).ifBlank { "Daily Deep Study Sprint" },
+                "focusLeaderboardCustomNames" to current.focusLeaderboardCustomNames.trim().take(300),
                 "updatedByUid" to adminUid,
                 "updatedAt" to FieldValue.serverTimestamp()
             )

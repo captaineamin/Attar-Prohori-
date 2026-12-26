@@ -243,6 +243,7 @@ data class CampusExtendedPolicies(
     val readingRoomEnabled: Boolean = true,
     val hopeCenterEnabled: Boolean = true,
     val apicInsightsEnabled: Boolean = true,
+    val privateLeaderboardEnabled: Boolean = true,
     // Phone-only hardware/mobile features
     val smartAlarmForced: Boolean = false,
     val soldierPrayerForced: Boolean = false
@@ -261,6 +262,7 @@ data class CampusExtendedPolicies(
         "readingRoomEnabled" to readingRoomEnabled,
         "hopeCenterEnabled" to hopeCenterEnabled,
         "apicInsightsEnabled" to apicInsightsEnabled,
+        "privateLeaderboardEnabled" to privateLeaderboardEnabled,
         "smartAlarmForced" to smartAlarmForced,
         "soldierPrayerForced" to soldierPrayerForced
     )
@@ -280,6 +282,7 @@ data class CampusExtendedPolicies(
             put("readingRoomEnabled", readingRoomEnabled)
             put("hopeCenterEnabled", hopeCenterEnabled)
             put("apicInsightsEnabled", apicInsightsEnabled)
+            put("privateLeaderboardEnabled", privateLeaderboardEnabled)
             put("smartAlarmForced", smartAlarmForced)
             put("soldierPrayerForced", soldierPrayerForced)
         }.toString()
@@ -314,6 +317,7 @@ data class CampusExtendedPolicies(
                 readingRoomEnabled = b("readingRoomEnabled", true),
                 hopeCenterEnabled = b("hopeCenterEnabled", true),
                 apicInsightsEnabled = b("apicInsightsEnabled", true),
+                privateLeaderboardEnabled = b("privateLeaderboardEnabled", true),
                 smartAlarmForced = b("smartAlarmForced", false),
                 soldierPrayerForced = b("soldierPrayerForced", false)
             )
@@ -347,40 +351,23 @@ data class CampusModuleEntry(
 )
 
 object CampusControlRegistry {
-    val ALL_MODULES: List<CampusModuleEntry> = listOf(
-        // Protection & Web
-        CampusModuleEntry("protection", "Protection & DNS Guard", "Adult filter, Safe Web & Reels guard", "Protection"),
-        CampusModuleEntry("app_block", "App Block", "Block distracting & gaming apps", "Protection"),
-        CampusModuleEntry("offline_shield", "Offline Shield Suite", "Local VPN DNS, Detox Veil & Posture", "Protection"),
-        CampusModuleEntry("activation_guide", "7-Step Activation", "Accessibility, DNS & setup checks", "Protection"),
-        // Focus & Study
-        CampusModuleEntry("focus_mode", "Focus Sanctuary", "Deep focus sessions & soundscapes", "Study & Focus"),
-        CampusModuleEntry("study_lock", "Study Lock", "Daily target, exam countdown & plan", "Study & Focus"),
-        CampusModuleEntry("youtube_study", "YouTube Study Mode", "Academic channels & Shorts blocker", "Study & Focus"),
-        CampusModuleEntry("night_curfew", "Night Curfew Lock", "Communication-only bedtime curfew", "Study & Focus"),
-        CampusModuleEntry("mindful_loop", "Impulse Control (SIC)", "Stop mindless pickups & loops", "Study & Focus"),
-        // Intelligence & Community
-        CampusModuleEntry("apic_dashboard", "APIC Intelligence", "Focus & distraction analytics", "Insights & Care"),
-        CampusModuleEntry("ap_hif_hub", "AP-HIF Lab", "Adaptive habit friction engine", "Insights & Care"),
-        CampusModuleEntry("hope_center", "Hope & Motivation", "Daily reminders & reflection feed", "Insights & Care"),
-        CampusModuleEntry("usage_report", "Usage Report", "Daily screen time & block metrics", "Insights & Care"),
-        CampusModuleEntry("weekly_report", "Weekly Report", "Trend summary & progress", "Insights & Care"),
-        CampusModuleEntry("schedule", "App Schedule", "Timed daily app rules", "Insights & Care"),
-        CampusModuleEntry("parental_control", "Parent & Kids Control", "Family safety pairing & PIN", "Insights & Care"),
-        CampusModuleEntry("sacred_tools", "Sacred Tools", "Tasbih, Khatam & quiet hours", "Insights & Care"),
-        CampusModuleEntry("settings", "Settings & Sync", "Theme, backup & cloud account", "Insights & Care"),
-        // Phone-Only Mobile Modules (hidden on wide desktop/tablet layouts)
-        CampusModuleEntry("alarm", "Smart Math / QR Alarm", "Morning wake-up challenge", "Phone Only", isPhoneOnly = true),
-        CampusModuleEntry("soldier", "SOLDIER Prayer Guard", "1–365 day strict prayer lock", "Phone Only", isPhoneOnly = true),
-        CampusModuleEntry("prayer_silence", "Prayer Silence (DND)", "Auto-silent during waqt", "Phone Only", isPhoneOnly = true)
-    )
+    val ALL_MODULES: List<CampusModuleEntry> =
+        com.attarprohori.shared.AttarProhoriPlatformCatalog.ALL_CAMPUS_MODULES.map { spec ->
+            CampusModuleEntry(
+                route = spec.route,
+                title = spec.title,
+                subtitle = spec.subtitle,
+                category = spec.category,
+                isPhoneOnly = spec.isPhoneOnly
+            )
+        }
 
     fun modulesForFormFactor(isWideDesktopOrTablet: Boolean): List<CampusModuleEntry> {
-        return if (isWideDesktopOrTablet) {
-            ALL_MODULES.filterNot { it.isPhoneOnly }
-        } else {
-            ALL_MODULES
-        }
+        val allowedRoutes = com.attarprohori.shared.AttarProhoriPlatformCatalog
+            .modulesForFormFactor(isWideDesktopOrTablet)
+            .map { it.route }
+            .toSet()
+        return ALL_MODULES.filter { it.route in allowedRoutes }
     }
 }
 

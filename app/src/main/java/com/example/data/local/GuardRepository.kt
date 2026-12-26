@@ -207,6 +207,7 @@ class GuardRepository(
         lockInApp: Boolean = false
     ) {
         val now = System.currentTimeMillis()
+        val elapsedNow = android.os.SystemClock.elapsedRealtime()
         val endMillis = now + durationMinutes.coerceAtLeast(1) * 60_000L
         blockedAppDao.clearAllFocusBlocks()
         selectedPackages.forEach { (pkg, name) ->
@@ -217,7 +218,14 @@ class GuardRepository(
         }
         blockedAppDao.pruneEmptyRules(now)
         preferences.setFocusDigestPending(false)
-        preferences.startFocusSession(endMillis, label, lockInApp, durationMinutes)
+        preferences.startFocusSession(
+            endMillis = endMillis,
+            label = label,
+            lockInApp = lockInApp,
+            durationMinutes = durationMinutes,
+            startWallMillis = now,
+            startElapsedMillis = elapsedNow
+        )
     }
 
     suspend fun setFocusCustomImagePath(path: String) = preferences.setFocusCustomImagePath(path)
@@ -225,12 +233,53 @@ class GuardRepository(
     suspend fun setFocusCustomNote(note: String) = preferences.setFocusCustomNote(note)
     suspend fun setFocusLockEnabled(enabled: Boolean) = preferences.setFocusLockEnabled(enabled)
     suspend fun setFocusDefaultDurationMinutes(minutes: Int) = preferences.setFocusDefaultDurationMinutes(minutes)
+    suspend fun setFocusPomodoroConfig(enabled: Boolean, breakMinutes: Int) =
+        preferences.setFocusPomodoroConfig(enabled, breakMinutes)
+    suspend fun clearFocusAntiCheatWarning() = preferences.clearFocusAntiCheatWarning()
+    suspend fun ensureFocusMaskedCodename(codename: String) = preferences.ensureFocusMaskedCodename(codename)
+    suspend fun saveVisualShieldConfig(config: com.example.engine.VisualShieldConfig) =
+        preferences.saveVisualShieldConfig(config)
+    suspend fun incrementVisualShieldCounter(
+        visualsBlurredDelta: Int = 0,
+        sitesBlockedDelta: Int = 0,
+        toxicSearchesDelta: Int = 0,
+        shortsHiddenDelta: Int = 0
+    ) = preferences.incrementVisualShieldCounter(
+        visualsBlurredDelta = visualsBlurredDelta,
+        sitesBlockedDelta = sitesBlockedDelta,
+        toxicSearchesDelta = toxicSearchesDelta,
+        shortsHiddenDelta = shortsHiddenDelta
+    )
+    suspend fun setBlockedWebCategory(categoryId: String, blocked: Boolean) =
+        preferences.setBlockedWebCategory(categoryId, blocked)
+    suspend fun saveRecurringSchedules(schedules: List<com.attarprohori.shared.RecurringBlockSchedule>) =
+        preferences.saveRecurringSchedules(schedules)
+    suspend fun saveEmergencyCodes(records: List<com.example.engine.EmergencyCodeRecord>) =
+        preferences.saveEmergencyCodes(records)
+    suspend fun redeemEmergencyCode(enteredCode: String): Boolean =
+        preferences.redeemEmergencyCode(enteredCode)
     suspend fun setLaunchIntroEnabled(enabled: Boolean) = preferences.setLaunchIntroEnabled(enabled)
 
     suspend fun stopFocusSession() {
-        preferences.stopFocusSession()
+        val snapshot = getSettingsSnapshot()
+        val nowWall = System.currentTimeMillis()
+        val nowElapsed = android.os.SystemClock.elapsedRealtime()
+        val check = com.example.engine.FocusLeaderboardEngine.validateMonotonicFocusElapsed(
+            startWallMillis = snapshot.focusSessionStartWallMillis,
+            startElapsedMillis = snapshot.focusSessionStartElapsedMillis,
+            endWallMillis = nowWall,
+            endElapsedMillis = nowElapsed,
+            plannedDurationMinutes = snapshot.focusSessionDurationMinutes
+        )
+        val dayKey = com.example.engine.FocusLeaderboardEngine.currentDayKey(nowWall)
+        val warning = if (check.cheatedDetected) check.reason else ""
+        preferences.stopFocusSession(
+            verifiedMinutesEarned = check.acceptedMinutes,
+            dayKey = dayKey,
+            antiCheatWarning = warning
+        )
         blockedAppDao.clearAllFocusBlocks()
-        blockedAppDao.pruneEmptyRules(System.currentTimeMillis())
+        blockedAppDao.pruneEmptyRules(nowWall)
         if (batchedNotificationDao.countBatched() > 0) {
             preferences.setFocusDigestPending(true)
         }
@@ -478,7 +527,13 @@ class GuardRepository(
         lifetimePriceBdt: Int = 1999,
         bkashNumber: String = "",
         nagadNumber: String = "",
-        supportContact: String = "mstrotnakhatun24ph@gmail.com"
+        supportContact: String = "mstrotnakhatun24ph@gmail.com",
+        focusModeEnabled: Boolean = true,
+        focusLeaderboardEnabled: Boolean = true,
+        focusLeaderboardDifficulty: String = "BALANCED",
+        focusDailyTargetHours: Int = 4,
+        focusChallengeTitle: String = "Daily Deep Study Sprint",
+        focusLeaderboardCustomNames: String = ""
     ) = preferences.applyGlobalAppConfig(
         noticeTitle = noticeTitle,
         noticeMessage = noticeMessage,
@@ -490,7 +545,13 @@ class GuardRepository(
         lifetimePriceBdt = lifetimePriceBdt,
         bkashNumber = bkashNumber,
         nagadNumber = nagadNumber,
-        supportContact = supportContact
+        supportContact = supportContact,
+        focusModeEnabled = focusModeEnabled,
+        focusLeaderboardEnabled = focusLeaderboardEnabled,
+        focusLeaderboardDifficulty = focusLeaderboardDifficulty,
+        focusDailyTargetHours = focusDailyTargetHours,
+        focusChallengeTitle = focusChallengeTitle,
+        focusLeaderboardCustomNames = focusLeaderboardCustomNames
     )
 
     suspend fun dismissGlobalNotice(signature: String) = preferences.dismissGlobalNotice(signature)

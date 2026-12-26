@@ -27,6 +27,38 @@ object LocalDnsPacketParser {
         "mcwcasino.com", "babu88.com", "nagad88.com", "mega-casino.com"
     )
 
+    val builtInTrackerAdDomains: Set<String> = setOf(
+        "doubleclick.net", "popads.net", "popcash.net", "propellerads.com",
+        "exoclick.com", "juicyads.com", "trafficjunky.com", "adsterra.com"
+    )
+
+    /** Strict SafeSearch / Restricted Mode VIP targets for network-level enforcement. */
+    val safeSearchVipMap: Map<String, String> = mapOf(
+        "google.com" to "216.239.38.120",
+        "www.google.com" to "216.239.38.120",
+        "bing.com" to "204.79.197.220",
+        "www.bing.com" to "204.79.197.220",
+        "youtube.com" to "216.239.38.120",
+        "www.youtube.com" to "216.239.38.120",
+        "m.youtube.com" to "216.239.38.120"
+    )
+
+    fun recommendedSafeSearchVip(domain: String): String? {
+        val host = AdultFilterEngine.normalizeDomainInput(domain)
+        return safeSearchVipMap[host]
+    }
+
+    fun isTrackerOrPredatoryAd(domain: String): Boolean {
+        var probe = AdultFilterEngine.normalizeDomainInput(domain)
+        while (probe.contains('.')) {
+            if (probe in builtInTrackerAdDomains) return true
+            val dot = probe.indexOf('.')
+            if (dot < 0) break
+            probe = probe.substring(dot + 1)
+        }
+        return false
+    }
+
     fun parseIpv4UdpDnsQuery(packet: ByteArray, length: Int = packet.size): ParsedDnsPacket? {
         if (length < 28) return null
         val version = (packet[0].toInt() ushr 4) and 0x0F

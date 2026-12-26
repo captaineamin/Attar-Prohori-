@@ -149,6 +149,13 @@ data class GlobalAppConfigDoc(
     val dnsProviderPreset: String = "ADGUARD_FAMILY",
     val privacyPolicyUrl: String = "",
     val termsUrl: String = "",
+    // Focus Mode & Zero-Cost Leaderboard Remote Config
+    val focusModeEnabled: Boolean = true,
+    val focusLeaderboardEnabled: Boolean = true,
+    val focusLeaderboardDifficulty: String = "BALANCED",
+    val focusDailyTargetHours: Int = 4,
+    val focusChallengeTitle: String = "Daily Deep Study Sprint",
+    val focusLeaderboardCustomNames: String = "",
     val updatedByUid: String = "",
     @ServerTimestamp val updatedAt: Timestamp? = null
 )

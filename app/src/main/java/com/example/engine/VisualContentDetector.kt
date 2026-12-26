@@ -21,8 +21,98 @@ object VisualContentDetector {
         val maxClusterRatio: Float
     )
 
+    data class ExtendedVisualResult(
+        val explicitResult: VisualAnalysisResult,
+        val crimsonViolenceRatio: Float,
+        val isViolenceGoreFlagged: Boolean,
+        val recommendedBlurPx: Int
+    ) {
+        val shouldBlur: Boolean
+            get() = explicitResult.isSuspicious || isViolenceGoreFlagged
+    }
+
     private const val TARGET_WIDTH = 72
     private const val TARGET_HEIGHT = 108
+
+    /**
+     * Extended zero-server on-device frame scan adding dense crimson/blood-red clustering
+     * for violence/gore thumbnail & video frame protection alongside explicit skin analysis.
+     */
+    fun analyzeExtendedPixels(
+        argbPixels: IntArray,
+        width: Int,
+        height: Int
+    ): ExtendedVisualResult {
+        val explicit = analyzeSampledPixels(argbPixels, width, height)
+        if (width < 12 || height < 12 || argbPixels.size < width * height) {
+            return ExtendedVisualResult(explicit, 0f, false, 0)
+        }
+        val yStart = (height * 0.10f).toInt()
+        val yEnd = (height * 0.92f).toInt().coerceAtLeast(yStart + 1)
+        var total = 0
+        var crimson = 0
+        for (y in yStart until yEnd) {
+            val rowOff = y * width
+            for (x in 0 until width) {
+                val p = argbPixels[rowOff + x]
+                val r = (p ushr 16) and 0xFF
+                val g = (p ushr 8) and 0xFF
+                val b = p and 0xFF
+                total++
+                if (r in 120..240 && g < 48 && b < 48 && (r - g) >= 85 && (r - b) >= 85) {
+                    crimson++
+                }
+            }
+        }
+        val ratio = if (total > 0) crimson.toFloat() / total.toFloat() else 0f
+        val violenceFlagged = ratio >= 0.24f
+        val blurPx = when {
+            explicit.isHighConfidence || ratio >= 0.36f -> 24
+            explicit.isSuspicious || violenceFlagged -> 18
+            else -> 0
+        }
+        return ExtendedVisualResult(
+            explicitResult = explicit,
+            crimsonViolenceRatio = ratio,
+            isViolenceGoreFlagged = violenceFlagged,
+            recommendedBlurPx = blurPx
+        )
+    }
+
+    fun analyzeExtendedPixelsFromBitmap(sourceBitmap: Bitmap): ExtendedVisualResult {
+        var swBitmap: Bitmap? = null
+        var scaledBitmap: Bitmap? = null
+        return try {
+            swBitmap = if (sourceBitmap.config == Bitmap.Config.ARGB_8888) {
+                sourceBitmap
+            } else {
+                sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
+            } ?: return ExtendedVisualResult(
+                VisualAnalysisResult(false, false, 0f, 0f, 0f), 0f, false, 0
+            )
+            scaledBitmap = if (swBitmap.width == TARGET_WIDTH && swBitmap.height == TARGET_HEIGHT) {
+                swBitmap
+            } else {
+                swBitmap.scale(TARGET_WIDTH, TARGET_HEIGHT, false)
+            }
+            val w = scaledBitmap.width
+            val h = scaledBitmap.height
+            val pixels = IntArray(w * h)
+            scaledBitmap.getPixels(pixels, 0, w, 0, 0, w, h)
+            analyzeExtendedPixels(pixels, w, h)
+        } catch (_: Exception) {
+            ExtendedVisualResult(
+                VisualAnalysisResult(false, false, 0f, 0f, 0f), 0f, false, 0
+            )
+        } finally {
+            if (scaledBitmap != null && scaledBitmap !== swBitmap && scaledBitmap !== sourceBitmap) {
+                scaledBitmap.recycle()
+            }
+            if (swBitmap != null && swBitmap !== sourceBitmap) {
+                swBitmap.recycle()
+            }
+        }
+    }
 
     fun isVisualScanTargetApp(packageName: String): Boolean {
         if (AdultFilterEngine.isKeyboardPackage(packageName)) return false

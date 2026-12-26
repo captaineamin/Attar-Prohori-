@@ -159,6 +159,10 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase operations
+        com.example.security.configureAppCheck(this, intent)
+        com.example.engine.LiteRtVisionRuntime.getInstance(this).onlineProvider =
+            com.example.engine.FirebaseAiOnlineVisionProvider
         val initialMode = HikmatixThemePreferences.init(this)
         pendingSubRouteState = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
         val darkBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
@@ -751,6 +755,7 @@ fun HikmatixMainApp(
                             onOpenMindfulLoop = { navController.navigate(Routes.MINDFUL_LOOP) },
                             onOpenApicDashboard = { navController.navigate(Routes.APIC_DASHBOARD) },
                             onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
+                            onOpenVisualShield = { navController.navigate(Routes.VISUAL_SHIELD) },
                             onClearBatchedNotifications = viewModel::clearBatchedNotifications,
                             onDismissFocusDigest = viewModel::dismissFocusDigest,
                             onOpenUsageReport = {
@@ -853,7 +858,11 @@ fun HikmatixMainApp(
                                 installedApps = installedApps,
                                 blockedRules = blockedApps,
                                 onSaveSchedule = viewModel::setScheduleRule,
-                                onDeleteSchedule = viewModel::removeScheduleRule
+                                onDeleteSchedule = viewModel::removeScheduleRule,
+                                recurringSchedules = settings.parsedRecurringSchedules(),
+                                onSaveRecurringSchedule = viewModel::saveRecurringSchedule,
+                                onToggleRecurringSchedule = viewModel::toggleRecurringSchedule,
+                                onDeleteRecurringSchedule = viewModel::deleteRecurringSchedule
                             )
                         }
                     }
@@ -1019,6 +1028,7 @@ fun HikmatixMainApp(
                                 onLockFeatureDuration = viewModel::lockFeatureForDuration,
                                 onSetWebsiteFilterMode = viewModel::setWebsiteFilterMode,
                                 onSetAllowedWebsite = viewModel::setAllowedWebsite,
+                                onToggleWebCategory = viewModel::setBlockedWebCategory,
                                 onAddCustomFilterRule = viewModel::addCustomFilterRule,
                                 onToggleCustomFilterRule = viewModel::toggleCustomFilterRule,
                                 onDeleteCustomFilterRule = viewModel::deleteCustomFilterRule,
@@ -1136,6 +1146,7 @@ fun HikmatixMainApp(
                                 onLockFeatureDuration = viewModel::lockFeatureForDuration,
                                 onSetWebsiteFilterMode = viewModel::setWebsiteFilterMode,
                                 onSetAllowedWebsite = viewModel::setAllowedWebsite,
+                                onToggleWebCategory = viewModel::setBlockedWebCategory,
                                 onAddCustomFilterRule = viewModel::addCustomFilterRule,
                                 onToggleCustomFilterRule = viewModel::toggleCustomFilterRule,
                                 onDeleteCustomFilterRule = viewModel::deleteCustomFilterRule,
@@ -1177,6 +1188,9 @@ fun HikmatixMainApp(
                                 onSaveCustomAudio = viewModel::setFocusCustomAudio,
                                 onSaveCustomNote = viewModel::setFocusCustomNote,
                                 onToggleFocusLock = viewModel::setFocusLockEnabled,
+                                onSavePomodoroConfig = viewModel::setFocusPomodoroConfig,
+                                onDismissAntiCheatWarning = viewModel::clearFocusAntiCheatWarning,
+                                onEnsureMaskedCodename = viewModel::ensureFocusMaskedCodename,
                                 onBack = { navController.popBackStack() }
                             )
                         }
@@ -1326,7 +1340,13 @@ fun HikmatixMainApp(
                                 onExitChildModeWithPin = parentalViewModel::exitChildModeWithPinVerification,
                                 onSyncChildTelemetryNow = parentalViewModel::publishOrSyncChildTelemetry,
                                 onClearMessages = parentalViewModel::clearMessages,
-                                onBack = { navController.popBackStack() }
+                                onBack = { navController.popBackStack() },
+                                blockedApps = blockedApps,
+                                onToggleReelsPlatform = viewModel::setReelsPlatformEnabled,
+                                onToggleAppAlwaysBlock = viewModel::toggleAlwaysBlock,
+                                onToggleWebCategory = viewModel::setBlockedWebCategory,
+                                onGenerateEmergencyCodes = viewModel::generateEmergencyCodes,
+                                onRedeemEmergencyCode = viewModel::redeemEmergencyCode
                             )
                         }
                     }
@@ -1560,6 +1580,33 @@ fun HikmatixMainApp(
                                 navController.navigate(Routes.FOCUS_MODE) {
                                     launchSingleTop = true
                                 }
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.VISUAL_SHIELD) {
+                        com.example.ui.screens.VisualShieldScreen(
+                            config = settings.visualShieldConfig,
+                            permissions = permissions,
+                            onSaveConfig = viewModel::saveVisualShieldConfig,
+                            onOpenSafeBrowser = { navController.navigate(Routes.SAFE_BROWSER) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.SAFE_BROWSER) {
+                        com.example.ui.screens.SafeBrowserScreen(
+                            config = settings.visualShieldConfig,
+                            customBlockedDomains = settings.globalBlockedDomains + settings.expandedBlockedCategoryDomains,
+                            onSiteBlocked = {
+                                viewModel.recordVisualShieldCounter(sitesBlockedDelta = 1)
+                            },
+                            onToxicSearchBlocked = {
+                                viewModel.recordVisualShieldCounter(toxicSearchesDelta = 1)
+                            },
+                            onVisualBlurApplied = {
+                                viewModel.recordVisualShieldCounter(visualsBlurredDelta = 1)
                             },
                             onBack = { navController.popBackStack() }
                         )

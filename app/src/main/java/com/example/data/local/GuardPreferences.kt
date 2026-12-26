@@ -180,6 +180,22 @@ data class GuardSettingsState(
     val focusCustomNote: String = "",
     val focusLockEnabled: Boolean = true,
     val focusSessionDurationMinutes: Int = 25,
+    val focusSessionStartWallMillis: Long = 0L,
+    val focusSessionStartElapsedMillis: Long = 0L,
+    val focusPomodoroEnabled: Boolean = false,
+    val focusPomodoroBreakMinutes: Int = 5,
+    val focusDailyDateKey: String = "",
+    val focusDailyMinutes: Int = 0,
+    val focusTotalSessions: Int = 0,
+    val focusAntiCheatWarning: String = "",
+    val focusMaskedCodename: String = "",
+    val focusModeEnabled: Boolean = true,
+    val focusLeaderboardEnabled: Boolean = true,
+    val focusLeaderboardDifficulty: String = "BALANCED",
+    val focusDailyTargetHours: Int = 4,
+    val focusChallengeTitle: String = "Daily Deep Study Sprint",
+    val focusLeaderboardCustomNames: String = "",
+    val visualShieldConfig: com.example.engine.VisualShieldConfig = com.example.engine.VisualShieldConfig(),
     val launchIntroEnabled: Boolean = true,
     // v4.0 Standalone Auto-Silent Prayer Times (DND Scheduler)
     val prayerSilenceEnabled: Boolean = false,
@@ -250,10 +266,24 @@ data class GuardSettingsState(
     val campusApprovedExceptionUntilMillis: Long = 0L,
     val campusLastNoticeTitle: String = "",
     val campusLastNoticeMessage: String = "",
-    val campusExtendedPoliciesJson: String = ""
+    val campusExtendedPoliciesJson: String = "",
+    // v5.5 Competitor-Parity Suite (Website Categories, Recurring Block Schedules, Emergency Codes)
+    val blockedWebCategories: Set<String> = emptySet(),
+    val recurringSchedulesJson: String = "",
+    val emergencyCodesJson: String = ""
 ) {
     fun parsedCampusExtendedPolicies(): com.example.campus.CampusExtendedPolicies =
         com.example.campus.CampusExtendedPolicies.fromJsonString(campusExtendedPoliciesJson)
+
+    fun parsedRecurringSchedules(): List<com.attarprohori.shared.RecurringBlockSchedule> =
+        RecurringScheduleCodec.decode(recurringSchedulesJson)
+
+    fun parsedEmergencyCodes(): List<com.example.engine.EmergencyCodeRecord> =
+        EmergencyCodeCodec.decode(emergencyCodesJson)
+
+    val expandedBlockedCategoryDomains: Set<String>
+        get() = com.attarprohori.shared.WebsiteCategoryCatalog.expandDomainsForCategories(blockedWebCategories)
+
     val resolvedReligion: AppReligion
         get() = AppReligion.fromCode(religion)
 
@@ -546,6 +576,22 @@ class GuardPreferences(private val context: Context) {
         val FOCUS_CUSTOM_NOTE = stringPreferencesKey("v42_focus_custom_note")
         val FOCUS_LOCK_ENABLED = booleanPreferencesKey("v42_focus_lock_enabled")
         val FOCUS_SESSION_DURATION_MIN = intPreferencesKey("v42_focus_session_duration_min")
+        val FOCUS_START_WALL_MS = longPreferencesKey("v53_focus_start_wall_ms")
+        val FOCUS_START_ELAPSED_MS = longPreferencesKey("v53_focus_start_elapsed_ms")
+        val FOCUS_POMODORO_ENABLED = booleanPreferencesKey("v53_focus_pomodoro_enabled")
+        val FOCUS_POMODORO_BREAK_MIN = intPreferencesKey("v53_focus_pomodoro_break_min")
+        val FOCUS_DAILY_DATE_KEY = stringPreferencesKey("v53_focus_daily_date_key")
+        val FOCUS_DAILY_MINUTES = intPreferencesKey("v53_focus_daily_minutes")
+        val FOCUS_TOTAL_SESSIONS = intPreferencesKey("v53_focus_total_sessions")
+        val FOCUS_ANTI_CHEAT_WARNING = stringPreferencesKey("v53_focus_anti_cheat_warning")
+        val FOCUS_MASKED_CODENAME = stringPreferencesKey("v53_focus_masked_codename")
+        val FOCUS_REMOTE_ENABLED = booleanPreferencesKey("v53_focus_remote_enabled")
+        val FOCUS_LEADERBOARD_ENABLED = booleanPreferencesKey("v53_focus_lb_enabled")
+        val FOCUS_LEADERBOARD_DIFFICULTY = stringPreferencesKey("v53_focus_lb_difficulty")
+        val FOCUS_DAILY_TARGET_HOURS = intPreferencesKey("v53_focus_daily_target_hours")
+        val FOCUS_CHALLENGE_TITLE = stringPreferencesKey("v53_focus_challenge_title")
+        val FOCUS_LEADERBOARD_CUSTOM_NAMES = stringPreferencesKey("v53_focus_lb_custom_names")
+        val VISUAL_SHIELD_CONFIG_JSON = stringPreferencesKey("v54_visual_shield_config_json")
         val LAUNCH_INTRO_ENABLED = booleanPreferencesKey("v42_launch_intro_enabled")
         val PRAYER_SILENCE_ENABLED = booleanPreferencesKey("v40_prayer_silence_enabled")
         val PRAYER_SILENCE_WAQTS = stringSetPreferencesKey("v40_prayer_silence_waqts")
@@ -618,6 +664,10 @@ class GuardPreferences(private val context: Context) {
         val CAMPUS_LAST_NOTICE_TITLE = stringPreferencesKey("v50_campus_last_notice_title")
         val CAMPUS_LAST_NOTICE_MSG = stringPreferencesKey("v50_campus_last_notice_msg")
         val CAMPUS_EXTENDED_POLICIES_JSON = stringPreferencesKey("v52_campus_extended_policies_json")
+        // v5.5 Competitor-Parity Suite keys
+        val BLOCKED_WEB_CATEGORIES = stringSetPreferencesKey("v55_blocked_web_categories")
+        val RECURRING_SCHEDULES_JSON = stringPreferencesKey("v55_recurring_schedules_json")
+        val EMERGENCY_CODES_JSON = stringPreferencesKey("v55_emergency_codes_json")
         // v5.1 Soldier Custom Timer / Schedule & Admin Motivation Dismiss tracking
         val SOLDIER_CUSTOM_LOCK_MODE = stringPreferencesKey("v51_soldier_custom_lock_mode")
         val SOLDIER_CUSTOM_TIMER_END = longPreferencesKey("v51_soldier_custom_timer_end")
@@ -837,6 +887,27 @@ class GuardPreferences(private val context: Context) {
             focusCustomNote = prefs[Keys.FOCUS_CUSTOM_NOTE] ?: "",
             focusLockEnabled = prefs[Keys.FOCUS_LOCK_ENABLED] ?: true,
             focusSessionDurationMinutes = (prefs[Keys.FOCUS_SESSION_DURATION_MIN] ?: 25).coerceIn(1, 480),
+            focusSessionStartWallMillis = prefs[Keys.FOCUS_START_WALL_MS] ?: 0L,
+            focusSessionStartElapsedMillis = prefs[Keys.FOCUS_START_ELAPSED_MS] ?: 0L,
+            focusPomodoroEnabled = prefs[Keys.FOCUS_POMODORO_ENABLED] ?: false,
+            focusPomodoroBreakMinutes = (prefs[Keys.FOCUS_POMODORO_BREAK_MIN] ?: 5).coerceIn(1, 60),
+            focusDailyDateKey = prefs[Keys.FOCUS_DAILY_DATE_KEY] ?: "",
+            focusDailyMinutes = if (prefs[Keys.FOCUS_DAILY_DATE_KEY] == todayKey) {
+                (prefs[Keys.FOCUS_DAILY_MINUTES] ?: 0).coerceIn(0, 1440)
+            } else {
+                0
+            },
+            focusTotalSessions = (prefs[Keys.FOCUS_TOTAL_SESSIONS] ?: 0).coerceAtLeast(0),
+            focusAntiCheatWarning = prefs[Keys.FOCUS_ANTI_CHEAT_WARNING] ?: "",
+            focusMaskedCodename = prefs[Keys.FOCUS_MASKED_CODENAME] ?: "",
+            focusModeEnabled = prefs[Keys.FOCUS_REMOTE_ENABLED] ?: true,
+            focusLeaderboardEnabled = prefs[Keys.FOCUS_LEADERBOARD_ENABLED] ?: true,
+            focusLeaderboardDifficulty = prefs[Keys.FOCUS_LEADERBOARD_DIFFICULTY] ?: "BALANCED",
+            focusDailyTargetHours = (prefs[Keys.FOCUS_DAILY_TARGET_HOURS] ?: 4).coerceIn(1, 12),
+            focusChallengeTitle = (prefs[Keys.FOCUS_CHALLENGE_TITLE] ?: "Daily Deep Study Sprint")
+                .ifBlank { "Daily Deep Study Sprint" },
+            focusLeaderboardCustomNames = prefs[Keys.FOCUS_LEADERBOARD_CUSTOM_NAMES] ?: "",
+            visualShieldConfig = parseVisualShieldConfig(prefs[Keys.VISUAL_SHIELD_CONFIG_JSON], todayKey),
             launchIntroEnabled = prefs[Keys.LAUNCH_INTRO_ENABLED] ?: true,
             prayerSilenceEnabled = prefs[Keys.PRAYER_SILENCE_ENABLED] ?: false,
             prayerSilenceWaqts = if (prefs[Keys.HAS_CUSTOM_PRAYER_SILENCE_WAQTS] == true) {
@@ -921,7 +992,10 @@ class GuardPreferences(private val context: Context) {
             campusApprovedExceptionUntilMillis = prefs[Keys.CAMPUS_EXCEPTION_UNTIL] ?: 0L,
             campusLastNoticeTitle = prefs[Keys.CAMPUS_LAST_NOTICE_TITLE] ?: "",
             campusLastNoticeMessage = prefs[Keys.CAMPUS_LAST_NOTICE_MSG] ?: "",
-            campusExtendedPoliciesJson = prefs[Keys.CAMPUS_EXTENDED_POLICIES_JSON] ?: ""
+            campusExtendedPoliciesJson = prefs[Keys.CAMPUS_EXTENDED_POLICIES_JSON] ?: "",
+            blockedWebCategories = prefs[Keys.BLOCKED_WEB_CATEGORIES] ?: emptySet(),
+            recurringSchedulesJson = prefs[Keys.RECURRING_SCHEDULES_JSON] ?: "",
+            emergencyCodesJson = prefs[Keys.EMERGENCY_CODES_JSON] ?: ""
         )
     }
 
@@ -1181,19 +1255,68 @@ class GuardPreferences(private val context: Context) {
         }
     }
 
-    suspend fun startFocusSession(endMillis: Long, label: String, lockInApp: Boolean = false, durationMinutes: Int = 25) {
+    suspend fun startFocusSession(
+        endMillis: Long,
+        label: String,
+        lockInApp: Boolean = false,
+        durationMinutes: Int = 25,
+        startWallMillis: Long = 0L,
+        startElapsedMillis: Long = 0L
+    ) {
         context.guardDataStore.edit { prefs ->
             prefs[Keys.FOCUS_SESSION_END_MILLIS] = endMillis
             prefs[Keys.FOCUS_SESSION_LABEL] = label
             prefs[Keys.FOCUS_LOCK_ENABLED] = lockInApp
             prefs[Keys.FOCUS_SESSION_DURATION_MIN] = durationMinutes.coerceIn(1, 480)
+            prefs[Keys.FOCUS_START_WALL_MS] = startWallMillis.coerceAtLeast(0L)
+            prefs[Keys.FOCUS_START_ELAPSED_MS] = startElapsedMillis.coerceAtLeast(0L)
+            prefs[Keys.FOCUS_ANTI_CHEAT_WARNING] = ""
         }
     }
 
-    suspend fun stopFocusSession() {
+    suspend fun stopFocusSession(
+        verifiedMinutesEarned: Int = 0,
+        dayKey: String = "",
+        antiCheatWarning: String = ""
+    ) {
         context.guardDataStore.edit { prefs ->
             prefs[Keys.FOCUS_SESSION_END_MILLIS] = 0L
             prefs[Keys.FOCUS_SESSION_LABEL] = ""
+            prefs[Keys.FOCUS_START_WALL_MS] = 0L
+            prefs[Keys.FOCUS_START_ELAPSED_MS] = 0L
+            if (antiCheatWarning.isNotBlank()) {
+                prefs[Keys.FOCUS_ANTI_CHEAT_WARNING] = antiCheatWarning.take(220)
+            }
+            if (verifiedMinutesEarned > 0 && dayKey.isNotBlank()) {
+                val prevKey = prefs[Keys.FOCUS_DAILY_DATE_KEY] ?: ""
+                val prevMins = if (prevKey == dayKey) (prefs[Keys.FOCUS_DAILY_MINUTES] ?: 0) else 0
+                prefs[Keys.FOCUS_DAILY_DATE_KEY] = dayKey
+                prefs[Keys.FOCUS_DAILY_MINUTES] = (prevMins + verifiedMinutesEarned).coerceIn(0, 1440)
+                prefs[Keys.FOCUS_TOTAL_SESSIONS] = (prefs[Keys.FOCUS_TOTAL_SESSIONS] ?: 0) + 1
+            }
+        }
+    }
+
+    suspend fun setFocusPomodoroConfig(enabled: Boolean, breakMinutes: Int) {
+        context.guardDataStore.edit { prefs ->
+            prefs[Keys.FOCUS_POMODORO_ENABLED] = enabled
+            prefs[Keys.FOCUS_POMODORO_BREAK_MIN] = breakMinutes.coerceIn(1, 60)
+        }
+    }
+
+    suspend fun clearFocusAntiCheatWarning() {
+        context.guardDataStore.edit { prefs ->
+            prefs[Keys.FOCUS_ANTI_CHEAT_WARNING] = ""
+        }
+    }
+
+    suspend fun ensureFocusMaskedCodename(codename: String) {
+        val clean = codename.trim().take(24)
+        if (clean.isBlank()) return
+        context.guardDataStore.edit { prefs ->
+            if ((prefs[Keys.FOCUS_MASKED_CODENAME] ?: "").isBlank()) {
+                prefs[Keys.FOCUS_MASKED_CODENAME] = clean
+            }
         }
     }
 
@@ -1389,7 +1512,13 @@ class GuardPreferences(private val context: Context) {
         lifetimePriceBdt: Int = 1999,
         bkashNumber: String = "",
         nagadNumber: String = "",
-        supportContact: String = "mstrotnakhatun24ph@gmail.com"
+        supportContact: String = "mstrotnakhatun24ph@gmail.com",
+        focusModeEnabled: Boolean = true,
+        focusLeaderboardEnabled: Boolean = true,
+        focusLeaderboardDifficulty: String = "BALANCED",
+        focusDailyTargetHours: Int = 4,
+        focusChallengeTitle: String = "Daily Deep Study Sprint",
+        focusLeaderboardCustomNames: String = ""
     ) {
         context.guardDataStore.edit { prefs ->
             prefs[Keys.GLOBAL_NOTICE_TITLE] = noticeTitle.take(100)
@@ -1413,6 +1542,12 @@ class GuardPreferences(private val context: Context) {
             prefs[Keys.BKASH_NUMBER] = bkashNumber.trim().take(30)
             prefs[Keys.NAGAD_NUMBER] = nagadNumber.trim().take(30)
             prefs[Keys.SUPPORT_CONTACT] = supportContact.trim().ifEmpty { "mstrotnakhatun24ph@gmail.com" }.take(120)
+            prefs[Keys.FOCUS_REMOTE_ENABLED] = focusModeEnabled
+            prefs[Keys.FOCUS_LEADERBOARD_ENABLED] = focusLeaderboardEnabled
+            prefs[Keys.FOCUS_LEADERBOARD_DIFFICULTY] = focusLeaderboardDifficulty.trim().uppercase().ifBlank { "BALANCED" }
+            prefs[Keys.FOCUS_DAILY_TARGET_HOURS] = focusDailyTargetHours.coerceIn(1, 12)
+            prefs[Keys.FOCUS_CHALLENGE_TITLE] = focusChallengeTitle.trim().take(60).ifBlank { "Daily Deep Study Sprint" }
+            prefs[Keys.FOCUS_LEADERBOARD_CUSTOM_NAMES] = focusLeaderboardCustomNames.trim().take(300)
         }
     }
 
@@ -2240,4 +2375,246 @@ class GuardPreferences(private val context: Context) {
             prefs[Keys.DISMISSED_MOTIVATION_IDS] = next
         }
     }
+
+    suspend fun saveVisualShieldConfig(config: com.example.engine.VisualShieldConfig) {
+        context.guardDataStore.edit { prefs ->
+            prefs[Keys.VISUAL_SHIELD_CONFIG_JSON] = serializeVisualShieldConfig(config)
+            if (config.enabled && config.mode == com.example.engine.VisualShieldMode.KIDS_SAFETY) {
+                prefs[Keys.PROTECTION_ENABLED] = true
+                prefs[Keys.ADULT_BLUR_ENABLED] = true
+                prefs[Keys.VISUAL_DETECTION_ENABLED] = true
+                prefs[Keys.REELS_BLOCK_ENABLED] = true
+                prefs[Keys.BLOCK_ALL_ADULT_WEBSITES] = true
+                prefs[Keys.LOCAL_VPN_BLOCK_GAMBLING] = true
+            }
+        }
+    }
+
+    suspend fun incrementVisualShieldCounter(
+        visualsBlurredDelta: Int = 0,
+        sitesBlockedDelta: Int = 0,
+        toxicSearchesDelta: Int = 0,
+        shortsHiddenDelta: Int = 0
+    ) {
+        val today = todayDateKeyNow()
+        context.guardDataStore.edit { prefs ->
+            val current = parseVisualShieldConfig(prefs[Keys.VISUAL_SHIELD_CONFIG_JSON], today)
+            val updated = current.copy(
+                countersDateKey = today,
+                visualsBlurredToday = (current.visualsBlurredToday + visualsBlurredDelta).coerceAtLeast(0),
+                sitesBlockedToday = (current.sitesBlockedToday + sitesBlockedDelta).coerceAtLeast(0),
+                toxicSearchesBlockedToday = (current.toxicSearchesBlockedToday + toxicSearchesDelta).coerceAtLeast(0),
+                shortsHiddenToday = (current.shortsHiddenToday + shortsHiddenDelta).coerceAtLeast(0)
+            )
+            prefs[Keys.VISUAL_SHIELD_CONFIG_JSON] = serializeVisualShieldConfig(updated)
+        }
+    }
+
+    private fun serializeVisualShieldConfig(cfg: com.example.engine.VisualShieldConfig): String {
+        return org.json.JSONObject().apply {
+            put("enabled", cfg.enabled)
+            put("mode", cfg.mode.code)
+            put("explicitBlur", cfg.explicitBlurEnabled)
+            put("violenceGuard", cfg.violenceGoreGuardEnabled)
+            put("femaleBlur", cfg.femaleImageryBlurEnabled)
+            put("maleBlur", cfg.maleImageryBlurEnabled)
+            put("gamblingDns", cfg.gamblingAdDnsEnabled)
+            put("toxicFilter", cfg.toxicTextFilterEnabled)
+            put("hideShorts", cfg.shortVideoHidingEnabled)
+            put("blurPx", cfg.blurIntensityPx.coerceIn(6, 32))
+            put("safeSearch", cfg.safeSearchForced)
+            put("pinSalt", cfg.parentPinSalt)
+            put("pinHash", cfg.parentPinHash)
+            put("dateKey", cfg.countersDateKey)
+            put("visualsBlurred", cfg.visualsBlurredToday.coerceAtLeast(0))
+            put("sitesBlocked", cfg.sitesBlockedToday.coerceAtLeast(0))
+            put("toxicBlocked", cfg.toxicSearchesBlockedToday.coerceAtLeast(0))
+            put("shortsHidden", cfg.shortsHiddenToday.coerceAtLeast(0))
+            put("engineMode", cfg.visionEngineMode.code)
+            put("modelProfile", cfg.modelProfile.code)
+            put("modelPath", cfg.importedModelPath)
+            put("modelName", cfg.importedModelName)
+            put("modelSha256", cfg.importedModelSha256)
+            put("modelConfidence", cfg.modelConfidenceThreshold.coerceIn(0.20f, 0.95f).toDouble())
+            put("onlineConsent", cfg.onlineCloudConsentGranted)
+            put("mosaicPixelate", cfg.mosaicPixelateEnabled)
+        }.toString()
+    }
+
+    private fun parseVisualShieldConfig(raw: String?, todayKey: String): com.example.engine.VisualShieldConfig {
+        if (raw.isNullOrBlank()) return com.example.engine.VisualShieldConfig(countersDateKey = todayKey)
+        return try {
+            val obj = org.json.JSONObject(raw)
+            val savedDate = obj.optString("dateKey", "")
+            val sameDay = savedDate == todayKey
+            com.example.engine.VisualShieldConfig(
+                enabled = obj.optBoolean("enabled", false),
+                mode = com.example.engine.VisualShieldMode.fromCode(obj.optString("mode", "MODESTY_GAZE")),
+                explicitBlurEnabled = obj.optBoolean("explicitBlur", true),
+                violenceGoreGuardEnabled = obj.optBoolean("violenceGuard", true),
+                femaleImageryBlurEnabled = obj.optBoolean("femaleBlur", false),
+                maleImageryBlurEnabled = obj.optBoolean("maleBlur", false),
+                gamblingAdDnsEnabled = obj.optBoolean("gamblingDns", true),
+                toxicTextFilterEnabled = obj.optBoolean("toxicFilter", true),
+                shortVideoHidingEnabled = obj.optBoolean("hideShorts", true),
+                blurIntensityPx = obj.optInt("blurPx", 18).coerceIn(6, 32),
+                safeSearchForced = obj.optBoolean("safeSearch", true),
+                parentPinSalt = obj.optString("pinSalt", ""),
+                parentPinHash = obj.optString("pinHash", ""),
+                countersDateKey = todayKey,
+                visualsBlurredToday = if (sameDay) obj.optInt("visualsBlurred", 0).coerceAtLeast(0) else 0,
+                sitesBlockedToday = if (sameDay) obj.optInt("sitesBlocked", 0).coerceAtLeast(0) else 0,
+                toxicSearchesBlockedToday = if (sameDay) obj.optInt("toxicBlocked", 0).coerceAtLeast(0) else 0,
+                shortsHiddenToday = if (sameDay) obj.optInt("shortsHidden", 0).coerceAtLeast(0) else 0,
+                visionEngineMode = com.example.engine.VisionEngineMode.fromCode(obj.optString("engineMode", "HYBRID")),
+                modelProfile = com.example.engine.LiteRtModelProfile.fromCode(obj.optString("modelProfile", "YOLOV8_DETECTOR")),
+                importedModelPath = obj.optString("modelPath", ""),
+                importedModelName = obj.optString("modelName", ""),
+                importedModelSha256 = obj.optString("modelSha256", ""),
+                modelConfidenceThreshold = obj.optDouble("modelConfidence", 0.50).toFloat().coerceIn(0.20f, 0.95f),
+                onlineCloudConsentGranted = obj.optBoolean("onlineConsent", false),
+                mosaicPixelateEnabled = obj.optBoolean("mosaicPixelate", false)
+            )
+        } catch (_: Throwable) {
+            com.example.engine.VisualShieldConfig(countersDateKey = todayKey)
+        }
+    }
+
+    suspend fun setBlockedWebCategory(categoryId: String, blocked: Boolean) {
+        val clean = categoryId.trim().lowercase()
+        if (clean.isEmpty()) return
+        context.guardDataStore.edit { prefs ->
+            val current = prefs[Keys.BLOCKED_WEB_CATEGORIES] ?: emptySet()
+            prefs[Keys.BLOCKED_WEB_CATEGORIES] = if (blocked) current + clean else current - clean
+        }
+    }
+
+    suspend fun saveRecurringSchedules(schedules: List<com.attarprohori.shared.RecurringBlockSchedule>) {
+        context.guardDataStore.edit { prefs ->
+            prefs[Keys.RECURRING_SCHEDULES_JSON] = RecurringScheduleCodec.encode(schedules)
+        }
+    }
+
+    suspend fun saveEmergencyCodes(records: List<com.example.engine.EmergencyCodeRecord>) {
+        context.guardDataStore.edit { prefs ->
+            prefs[Keys.EMERGENCY_CODES_JSON] = EmergencyCodeCodec.encode(records)
+        }
+    }
+
+    suspend fun redeemEmergencyCode(enteredCode: String): Boolean {
+        var matched = false
+        context.guardDataStore.edit { prefs ->
+            val current = EmergencyCodeCodec.decode(prefs[Keys.EMERGENCY_CODES_JSON])
+            val hitId = com.example.engine.EmergencyCodeEngine.findMatchingUnusedCodeId(enteredCode, current)
+            if (hitId != null) {
+                val updated = com.example.engine.EmergencyCodeEngine.markUsed(current, hitId)
+                prefs[Keys.EMERGENCY_CODES_JSON] = EmergencyCodeCodec.encode(updated)
+                matched = true
+            }
+        }
+        return matched
+    }
 }
+
+object RecurringScheduleCodec {
+    fun encode(schedules: List<com.attarprohori.shared.RecurringBlockSchedule>): String {
+        val arr = org.json.JSONArray()
+        schedules.forEach { s ->
+            val obj = org.json.JSONObject().apply {
+                put("id", s.id)
+                put("name", s.name.trim().ifBlank { "Focus Block" })
+                put("start", s.startMinuteOfDay.coerceIn(0, 1439))
+                put("end", s.endMinuteOfDay.coerceIn(0, 1439))
+                put("days", org.json.JSONArray(s.daysOfWeek.sorted()))
+                put("group", s.appGroup.code)
+                put("enabled", s.enabled)
+            }
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    fun decode(raw: String?): List<com.attarprohori.shared.RecurringBlockSchedule> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val daysArr = obj.optJSONArray("days")
+                    val days = if (daysArr != null) {
+                        buildSet {
+                            for (j in 0 until daysArr.length()) {
+                                val d = daysArr.optInt(j, -1)
+                                if (d in 0..6) add(d)
+                            }
+                        }
+                    } else {
+                        setOf(0, 1, 2, 3, 4, 5, 6)
+                    }
+                    add(
+                        com.attarprohori.shared.RecurringBlockSchedule(
+                            id = obj.optString("id", "sched_$i"),
+                            name = obj.optString("name", "Deep Sleep"),
+                            startMinuteOfDay = obj.optInt("start", 22 * 60).coerceIn(0, 1439),
+                            endMinuteOfDay = obj.optInt("end", 6 * 60).coerceIn(0, 1439),
+                            daysOfWeek = days,
+                            appGroup = com.attarprohori.shared.ScheduleAppGroup.fromCode(obj.optString("group")),
+                            enabled = obj.optBoolean("enabled", true)
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+}
+
+object EmergencyCodeCodec {
+    fun encode(records: List<com.example.engine.EmergencyCodeRecord>): String {
+        val arr = org.json.JSONArray()
+        records.forEach { r ->
+            val obj = org.json.JSONObject().apply {
+                put("id", r.id)
+                put("label", r.label)
+                put("salt", r.salt)
+                put("hash", r.codeHash)
+                put("createdAt", r.createdAtMillis)
+                put("used", r.used)
+                put("usedAt", r.usedAtMillis)
+            }
+            arr.put(obj)
+        }
+        return arr.toString()
+    }
+
+    fun decode(raw: String?): List<com.example.engine.EmergencyCodeRecord> {
+        if (raw.isNullOrBlank()) return emptyList()
+        return try {
+            val arr = org.json.JSONArray(raw)
+            buildList {
+                for (i in 0 until arr.length()) {
+                    val obj = arr.optJSONObject(i) ?: continue
+                    val salt = obj.optString("salt", "")
+                    val hash = obj.optString("hash", "")
+                    if (salt.isBlank() || hash.isBlank()) continue
+                    add(
+                        com.example.engine.EmergencyCodeRecord(
+                            id = obj.optString("id", "em_$i"),
+                            label = obj.optString("label", "Code #${i + 1}"),
+                            salt = salt,
+                            codeHash = hash,
+                            createdAtMillis = obj.optLong("createdAt", 0L),
+                            used = obj.optBoolean("used", false),
+                            usedAtMillis = obj.optLong("usedAt", 0L)
+                        )
+                    )
+                }
+            }
+        } catch (_: Throwable) {
+            emptyList()
+        }
+    }
+}
+

@@ -539,6 +539,101 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    fun setFocusPomodoroConfig(enabled: Boolean, breakMinutes: Int) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.setFocusPomodoroConfig(enabled, breakMinutes)
+        }
+    }
+
+    fun clearFocusAntiCheatWarning() {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.clearFocusAntiCheatWarning()
+        }
+    }
+
+    fun ensureFocusMaskedCodename(seed: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val generated = com.example.engine.FocusLeaderboardEngine.generateMaskedCodename(seed)
+            repo.ensureFocusMaskedCodename(generated)
+        }
+    }
+
+    fun saveVisualShieldConfig(config: com.example.engine.VisualShieldConfig) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.saveVisualShieldConfig(config)
+        }
+    }
+
+    fun recordVisualShieldCounter(
+        visualsBlurredDelta: Int = 0,
+        sitesBlockedDelta: Int = 0,
+        toxicSearchesDelta: Int = 0,
+        shortsHiddenDelta: Int = 0
+    ) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.incrementVisualShieldCounter(
+                visualsBlurredDelta = visualsBlurredDelta,
+                sitesBlockedDelta = sitesBlockedDelta,
+                toxicSearchesDelta = toxicSearchesDelta,
+                shortsHiddenDelta = shortsHiddenDelta
+            )
+        }
+    }
+
+    fun setBlockedWebCategory(categoryId: String, blocked: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            repo.setBlockedWebCategory(categoryId, blocked)
+        }
+    }
+
+    fun saveRecurringSchedule(schedule: com.attarprohori.shared.RecurringBlockSchedule) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val current = repo.getSettingsSnapshot().parsedRecurringSchedules().toMutableList()
+            val idx = current.indexOfFirst { it.id == schedule.id }
+            if (idx >= 0) {
+                current[idx] = schedule
+            } else {
+                current.add(schedule)
+            }
+            repo.saveRecurringSchedules(current)
+        }
+    }
+
+    fun toggleRecurringSchedule(scheduleId: String, enabled: Boolean) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val updated = repo.getSettingsSnapshot().parsedRecurringSchedules().map { s ->
+                if (s.id == scheduleId) s.copy(enabled = enabled) else s
+            }
+            repo.saveRecurringSchedules(updated)
+        }
+    }
+
+    fun deleteRecurringSchedule(scheduleId: String) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val updated = repo.getSettingsSnapshot().parsedRecurringSchedules().filterNot { it.id == scheduleId }
+            repo.saveRecurringSchedules(updated)
+        }
+    }
+
+    fun generateEmergencyCodes(count: Int = 3, onGenerated: (List<com.example.engine.GeneratedEmergencyCode>) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val batch = com.example.engine.EmergencyCodeEngine.generateBatch(count = count)
+            repo.saveEmergencyCodes(batch.map { it.record })
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onGenerated(batch)
+            }
+        }
+    }
+
+    fun redeemEmergencyCode(enteredCode: String, onResult: (Boolean) -> Unit) {
+        viewModelScope.launch(Dispatchers.IO) {
+            val ok = repo.redeemEmergencyCode(enteredCode)
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onResult(ok)
+            }
+        }
+    }
+
     fun setFocusLockEnabled(enabled: Boolean) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.setFocusLockEnabled(enabled)

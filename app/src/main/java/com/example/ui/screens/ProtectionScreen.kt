@@ -200,6 +200,7 @@ fun ProtectionScreen(
     onLockFeatureDuration: (String, Int) -> Unit = { _, _ -> },
     onSetWebsiteFilterMode: (AdultFilterEngine.WebsiteFilterMode) -> Unit = {},
     onSetAllowedWebsite: (String, Boolean) -> Unit = { _, _ -> },
+    onToggleWebCategory: (String, Boolean) -> Unit = { _, _ -> },
     onAddCustomFilterRule: (String, FilterRuleType) -> Unit,
     onToggleCustomFilterRule: (Int, Boolean) -> Unit,
     onDeleteCustomFilterRule: (Int) -> Unit,
@@ -901,6 +902,14 @@ fun ProtectionScreen(
                                         }
                                     }
                                 }
+                            }
+
+                            item {
+                                WebsiteCategoriesCard(
+                                    blockedCategories = settings.blockedWebCategories,
+                                    enabled = !customFiltersLocked,
+                                    onToggleCategory = onToggleWebCategory
+                                )
                             }
 
                             item {

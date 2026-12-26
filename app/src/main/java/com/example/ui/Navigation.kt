@@ -36,4 +36,8 @@ object Routes {
     const val MINDFUL_LOOP = "mindful_loop"
     const val APIC_DASHBOARD = "apic_dashboard"
     const val AP_HIF_HUB = "ap_hif_hub"
+
+    // Universal AI Visual Shield & Safe Browser
+    const val VISUAL_SHIELD = "visual_shield"
+    const val SAFE_BROWSER = "safe_browser"
 }

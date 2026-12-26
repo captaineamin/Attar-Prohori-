@@ -251,6 +251,9 @@ internal fun CampusAllFeaturesPanel(
                     ExtendedSwitchRow("Enable APIC Analytics Insights", ext.apicInsightsEnabled, isAdmin, "campus_pol_apic") {
                         updateExt("APIC Insights") { p -> p.copy(apicInsightsEnabled = it) }
                     }
+                    ExtendedSwitchRow("Private Campus Focus Leaderboard", ext.privateLeaderboardEnabled, isAdmin, "campus_pol_private_lb") {
+                        updateExt("Private Leaderboard") { p -> p.copy(privateLeaderboardEnabled = it) }
+                    }
 
                     // Phone-Only Hardware Modules (omitted on wide desktop/tablet screens)
                     if (!isWideScreen) {
