@@ -28,7 +28,7 @@ class BootReceiver : BroadcastReceiver() {
         val pendingResult = goAsync()
         val app = context.applicationContext as? HikmatixApp
         if (app == null || !app.ensureUnlockedStorageInitialized()) {
-            pendingResult.finish()
+            pendingResult?.finish()
             return
         }
 
@@ -69,8 +69,12 @@ class BootReceiver : BroadcastReceiver() {
                         ContextCompat.startForegroundService(context, resumeServiceIntent)
                     }
                 }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Throwable) {
+                android.util.Log.w("BootReceiver", "Boot reschedule skipped due to ${e.javaClass.simpleName}")
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }

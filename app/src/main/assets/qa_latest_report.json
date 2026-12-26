@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "appVersionName": "4.0",
   "appVersionCode": 21,
-  "auditTimestampIso": "2026-12-26T08:08:33Z",
+  "auditTimestampIso": "2026-12-26T12:56:08Z",
   "buildStatus": "PASS",
   "regressionStatus": "NOT_TESTED",
   "totalCases": 52,
@@ -333,7 +333,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=8.15ms (budget=250.0ms, heapDelta=7680KB)",
+          "evidence": "avg=5.67ms (budget=250.0ms, heapDelta=8192KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -343,7 +343,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=2.55ms (budget=200.0ms, heapDelta=2048KB)",
+          "evidence": "avg=2.0ms (budget=200.0ms, heapDelta=2048KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -353,7 +353,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=14.46ms (budget=1500.0ms, heapDelta=512KB)",
+          "evidence": "avg=4.63ms (budget=1500.0ms, heapDelta=8192KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -363,7 +363,7 @@
           "category": "PERFORMANCE",
           "status": "PASS",
           "severity": "MEDIUM",
-          "evidence": "avg=131.55ms (budget=1500.0ms, heapDelta=28160KB)",
+          "evidence": "avg=146.69ms (budget=1500.0ms, heapDelta=28160KB)",
           "requiredForRelease": false,
           "remediation": ""
         },
@@ -607,9 +607,9 @@
       "id": "bench_url_filter_1000",
       "name": "URL Allowlist Filter (1,000 checks)",
       "scope": "JVM",
-      "valueMs": 8.15,
+      "valueMs": 5.67,
       "budgetMs": 250.0,
-      "memoryDeltaKb": 7680,
+      "memoryDeltaKb": 8192,
       "status": "PASS",
       "notes": "Measured locally on JVM (avg of 5 runs after 2 warmups)."
     },
@@ -617,7 +617,7 @@
       "id": "bench_reels_eval_1000",
       "name": "Reels Node Classifier (1,000 checks)",
       "scope": "JVM",
-      "valueMs": 2.55,
+      "valueMs": 2.0,
       "budgetMs": 200.0,
       "memoryDeltaKb": 2048,
       "status": "PASS",
@@ -627,9 +627,9 @@
       "id": "bench_prayer_annual_365",
       "name": "Offline Prayer Calendar (365 days)",
       "scope": "JVM",
-      "valueMs": 14.46,
+      "valueMs": 4.63,
       "budgetMs": 1500.0,
-      "memoryDeltaKb": 512,
+      "memoryDeltaKb": 8192,
       "status": "PASS",
       "notes": "Astronomical offline calculation for Dhaka (avg of 3 runs)."
     },
@@ -637,7 +637,7 @@
       "id": "bench_parental_pbkdf2",
       "name": "Parental PIN PBKDF2-SHA256 (100k iter)",
       "scope": "JVM",
-      "valueMs": 131.55,
+      "valueMs": 146.69,
       "budgetMs": 1500.0,
       "memoryDeltaKb": 28160,
       "status": "PASS",
@@ -735,9 +735,9 @@
     }
   ],
   "junitTotals": {
-    "suites": 27,
-    "tests": 188,
-    "passed": 188,
+    "suites": 28,
+    "tests": 193,
+    "passed": 193,
     "failures": 0,
     "skipped": 0
   },
@@ -747,6 +747,30 @@
     "warnings": -1
   },
   "history": [
+    {
+      "auditTimestampIso": "2026-12-26T12:56:08Z",
+      "appVersionName": "4.0",
+      "appVersionCode": 21,
+      "releaseReadiness": "READY",
+      "passedCases": 31,
+      "failedCases": 0,
+      "notTestedCases": 21,
+      "criticalSecurityVulns": 0,
+      "junitPassed": 193,
+      "junitTotal": 193
+    },
+    {
+      "auditTimestampIso": "2026-12-26T12:54:53Z",
+      "appVersionName": "4.0",
+      "appVersionCode": 21,
+      "releaseReadiness": "READY",
+      "passedCases": 42,
+      "failedCases": 0,
+      "notTestedCases": 10,
+      "criticalSecurityVulns": 0,
+      "junitPassed": 3,
+      "junitTotal": 3
+    },
     {
       "auditTimestampIso": "2026-12-26T08:08:33Z",
       "appVersionName": "4.0",

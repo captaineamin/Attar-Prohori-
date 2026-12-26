@@ -130,5 +130,29 @@
     "criticalSecurityVulns": 0,
     "junitPassed": 188,
     "junitTotal": 188
+  },
+  {
+    "auditTimestampIso": "2026-12-26T12:54:53Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 42,
+    "failedCases": 0,
+    "notTestedCases": 10,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 3,
+    "junitTotal": 3
+  },
+  {
+    "auditTimestampIso": "2026-12-26T12:56:08Z",
+    "appVersionName": "4.0",
+    "appVersionCode": 21,
+    "releaseReadiness": "READY",
+    "passedCases": 31,
+    "failedCases": 0,
+    "notTestedCases": 21,
+    "criticalSecurityVulns": 0,
+    "junitPassed": 193,
+    "junitTotal": 193
   }
 ]

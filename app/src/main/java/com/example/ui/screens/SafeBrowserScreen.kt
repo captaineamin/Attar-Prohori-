@@ -127,9 +127,23 @@ fun SafeBrowserScreen(
             return
         }
 
+        val parsedTarget = runCatching { android.net.Uri.parse(targetUrl) }.getOrNull()
+        val targetScheme = parsedTarget?.scheme?.lowercase().orEmpty()
+        val normalizedTarget = if (targetScheme == "http" && parsedTarget != null) {
+            parsedTarget.buildUpon().scheme("https").build().toString()
+        } else {
+            targetUrl
+        }
+        val normalizedScheme = runCatching { android.net.Uri.parse(normalizedTarget).scheme?.lowercase() }.getOrNull()
+        if (normalizedScheme != "https") {
+            blockedReason = "Only secure HTTPS pages are allowed in Safe Browser."
+            onSiteBlocked()
+            return
+        }
+
         blockedReason = null
-        addressText = targetUrl
-        webViewRef?.loadUrl(targetUrl)
+        addressText = normalizedTarget
+        webViewRef?.loadUrl(normalizedTarget)
     }
 
     BackHandler {
@@ -247,12 +261,29 @@ fun SafeBrowserScreen(
                             settings.domStorageEnabled = true
                             settings.allowFileAccess = false
                             settings.allowContentAccess = false
+                            settings.mixedContentMode = android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW
+                            if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
+                                settings.safeBrowsingEnabled = true
+                            }
                             webViewClient = object : WebViewClient() {
                                 override fun shouldOverrideUrlLoading(
                                     view: WebView?,
                                     request: WebResourceRequest?
                                 ): Boolean {
                                     val url = request?.url?.toString().orEmpty()
+                                    val scheme = request?.url?.scheme?.lowercase().orEmpty()
+                                    if (scheme == "http") {
+                                        val upgraded = request?.url?.buildUpon()?.scheme("https")?.build()?.toString()
+                                        if (!upgraded.isNullOrBlank()) {
+                                            view?.loadUrl(upgraded)
+                                        }
+                                        return true
+                                    }
+                                    if (scheme != "https") {
+                                        blockedReason = "Blocked unsupported or unsafe link scheme ($scheme)."
+                                        onSiteBlocked()
+                                        return true
+                                    }
                                     val host = VisualShieldEngine.extractHost(url)
                                     val blocked = LocalDnsPacketParser.shouldBlockDomain(
                                         domain = host,
@@ -275,7 +306,7 @@ fun SafeBrowserScreen(
                                 }
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
-                                    if (!url.isNullOrBlank()) addressText = url
+                                    if (!url.isNullOrBlank() && url != "about:blank") addressText = url
                                     view?.evaluateJavascript(blurScript, null)
                                     if (config.shouldBlurAllBrowserImages) {
                                         onVisualBlurApplied()

@@ -33,7 +33,7 @@ class AttarFocusWidgetProvider : AppWidgetProvider() {
                     appWidgetManager.updateAppWidget(id, buildRemoteViews(context, settings))
                 }
             } finally {
-                pendingResult.finish()
+                pendingResult?.finish()
             }
         }
     }
@@ -41,6 +41,7 @@ class AttarFocusWidgetProvider : AppWidgetProvider() {
     override fun onReceive(context: Context, intent: Intent) {
         super.onReceive(context, intent)
         if (intent.action == ACTION_QUICK_FOCUS_LOCK) {
+            if (intent.`package` != context.packageName) return
             val pendingResult = goAsync()
             CoroutineScope(Dispatchers.IO).launch {
                 try {
@@ -62,7 +63,7 @@ class AttarFocusWidgetProvider : AppWidgetProvider() {
                         pushUpdateToAll(context, updated)
                     }
                 } finally {
-                    pendingResult.finish()
+                    pendingResult?.finish()
                 }
             }
         }

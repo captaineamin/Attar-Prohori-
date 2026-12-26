@@ -68,6 +68,20 @@ jobs:
           fi
           keytool -list -keystore debug.keystore -storepass android | head -n 5
 
+      - name: Restore google-services.json (optional secret)
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \t\r\n' | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from repository secret."
+          elif [ -f app/google-services.json ]; then
+            echo "Using checked-in app/google-services.json."
+          else
+            echo "app/google-services.json not present; building in safe fallback mode (Google Sign-In disabled until configured)."
+          fi
+
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
@@ -166,6 +180,20 @@ jobs:
             keytool -genkeypair -noprompt -keystore debug.keystore -storepass android \
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
               -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+
+      - name: Restore google-services.json (optional secret)
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \t\r\n' | base64 -d > app/google-services.json
+            echo "Restored app/google-services.json from repository secret."
+          elif [ -f app/google-services.json ]; then
+            echo "Using checked-in app/google-services.json."
+          else
+            echo "app/google-services.json not present; running tests in safe fallback mode."
           fi
 
       - name: Make Gradle wrapper executable
