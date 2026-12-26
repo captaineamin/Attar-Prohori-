@@ -30,40 +30,76 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Configure Android SDK (use runner SDK + install API 36.1)
+      - name: Configure Android SDK & Licenses (API 36.1)
         shell: bash
         run: |
+          set +e
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_DIR/licenses"
+          printf "\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$SDK_DIR/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
           SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
           if [ -n "$SDKMANAGER" ]; then
             echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || \
-              "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" || true
+            yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || true
           fi
-          echo "Using SDK at: $SDK_DIR"
-          ls -la "$SDK_DIR/platforms" || true
+          echo "=== SDK Diagnostics ==="
+          echo "SDK_DIR=$SDK_DIR"
+          ls -la "$SDK_DIR/platforms" 2>&1 || true
+          ls -la "$SDK_DIR/build-tools" 2>&1 || true
+          exit 0
 
-      - name: Restore debug.keystore from debug.keystore.base64
+      - name: Restore & verify debug.keystore
         shell: bash
         run: |
+          set -e
           if [ -f debug.keystore.base64 ]; then
             tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
             test -s debug.keystore
             echo "Restored debug.keystore ($(wc -c < debug.keystore) bytes)"
           else
+            echo "debug.keystore.base64 not found, generating CI keystore"
             keytool -genkeypair -noprompt -keystore debug.keystore -storepass android \
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
               -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
           fi
+          keytool -list -keystore debug.keystore -storepass android | head -n 5
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
       - name: Compile Attar Prohori.apk (debug)
-        run: ./gradlew :app:assembleDebug --no-configuration-cache --stacktrace
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :app:assembleDebug \
+            --no-configuration-cache \
+            --no-daemon \
+            -Pandroid.builder.sdkDownload=true \
+            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
+            --stacktrace 2>&1 | tee build-apk.log
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" -ne 0 ]; then
+            {
+              echo "### ❌ Build Attar Prohori.apk Failed (exit $RC)"
+              echo '```text'
+              grep -nE "FAILURE:|What went wrong:|^\* |> |^e: |Caused by:|Execution failed" build-apk.log | tail -n 60 || tail -n 60 build-apk.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$RC"
+          fi
+
+      - name: Upload build-apk.log on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: build-apk-failure-log
+          path: build-apk.log
+          if-no-files-found: ignore
+          retention-days: 7
 
       - name: Package & verify Attar Prohori.apk
         shell: bash
@@ -75,7 +111,9 @@ jobs:
           with zipfile.ZipFile("Attar Prohori.apk", "r") as z:
               bad = z.testzip()
               assert bad is None, f"CRC error in {bad}"
-          print("APK CRC OK")
+          with open("Attar Prohori.apk", "rb") as f:
+              assert b"APK Sig Block 42" in f.read(), "Missing v2/v3 APK signature"
+          print("APK CRC & v2/v3 signature OK")
           '
 
       - name: Upload Attar Prohori.apk artifact
@@ -100,23 +138,28 @@ jobs:
           java-version: "21"
           cache: gradle
 
-      - name: Configure Android SDK (use runner SDK + install API 36.1)
+      - name: Configure Android SDK & Licenses (API 36.1)
         shell: bash
         run: |
+          set +e
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
+          mkdir -p "$SDK_DIR/licenses"
+          printf "\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$SDK_DIR/licenses/android-sdk-license"
+          printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
           SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
           if [ -n "$SDKMANAGER" ]; then
             echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
-            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || \
-              "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" || true
+            yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || true
           fi
+          exit 0
 
       - name: Restore debug.keystore
         shell: bash
         run: |
+          set -e
           if [ -f debug.keystore.base64 ]; then
             tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
           else
@@ -129,11 +172,29 @@ jobs:
         run: chmod +x ./gradlew
 
       - name: Run KMP & Android Unit/Robolectric Tests
-        run: ./gradlew :shared:jvmTest :app:testDebugUnitTest --no-configuration-cache
+        shell: bash
+        run: |
+          set -o pipefail
+          ./gradlew :shared:jvmTest :app:testDebugUnitTest \
+            --no-configuration-cache \
+            --no-daemon \
+            -Pandroid.builder.sdkDownload=true \
+            -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
+            --stacktrace 2>&1 | tee quality-checks.log
+          RC=${PIPESTATUS[0]}
+          if [ "$RC" -ne 0 ]; then
+            {
+              echo "### ❌ Unit / KMP Tests Failed (exit $RC)"
+              echo '```text'
+              grep -nE "FAILURE:|What went wrong:|^\* |> |^e: |Caused by:|Execution failed|FAILED" quality-checks.log | tail -n 60 || tail -n 60 quality-checks.log
+              echo '```'
+            } >> "$GITHUB_STEP_SUMMARY"
+            exit "$RC"
+          fi
 
       - name: Run Android Lint (non-blocking)
         continue-on-error: true
-        run: ./gradlew :app:lintDebug --no-configuration-cache
+        run: ./gradlew :app:lintDebug --no-configuration-cache --no-daemon
 
       - name: Re-run Quality Gate report consolidation
         continue-on-error: true
@@ -145,6 +206,7 @@ jobs:
         with:
           name: quality-gate-reports
           path: |
+            quality-checks.log
             app/build/reports/qa/
             app/build/test-results/testDebugUnitTest/
             app/build/reports/lint-results-debug.html

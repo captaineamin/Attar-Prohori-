@@ -1,0 +1,63 @@
+workflows:
+  attar-prohori-android-apk:
+    name: Attar Prohori Android APK
+    instance_type: linux_x2
+    max_build_duration: 60
+    environment:
+      java: 21
+    cache:
+      cache_paths:
+        - ~/.gradle/caches
+        - ~/.gradle/wrapper
+    triggering:
+      events:
+        - push
+      branch_patterns:
+        - pattern: main
+          include: true
+          source: true
+    scripts:
+      - name: Configure Android SDK (API 36.1)
+        script: |
+          SDK_DIR="${ANDROID_SDK_ROOT:-${ANDROID_HOME:-/usr/local/share/android-sdk}}"
+          export ANDROID_HOME="$SDK_DIR"
+          export ANDROID_SDK_ROOT="$SDK_DIR"
+          echo "ANDROID_HOME=$SDK_DIR" >> "$CM_ENV"
+          echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$CM_ENV"
+          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          if [ -n "$SDKMANAGER" ]; then
+            yes | "$SDKMANAGER" --licenses >/dev/null 2>&1 || true
+            "$SDKMANAGER" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || \
+              "$SDKMANAGER" --install "platforms;android-36" "build-tools;36.0.0" "platform-tools" || true
+          fi
+          echo "Using Android SDK: $SDK_DIR"
+      - name: Restore debug.keystore from debug.keystore.base64
+        script: |
+          if [ -f debug.keystore.base64 ]; then
+            tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+            test -s debug.keystore
+            echo "Restored debug.keystore ($(wc -c < debug.keystore) bytes)"
+          else
+            keytool -genkeypair -noprompt -keystore debug.keystore -storepass android \
+              -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
+              -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+          fi
+      - name: Make Gradle wrapper executable
+        script: chmod +x ./gradlew
+      - name: Run KMP tests & build Attar Prohori.apk
+        script: |
+          ./gradlew :shared:jvmTest :app:assembleDebug --no-configuration-cache --stacktrace
+      - name: Package & verify Attar Prohori.apk
+        script: |
+          cp app/build/outputs/apk/debug/app-debug.apk "Attar Prohori.apk"
+          ls -lh "Attar Prohori.apk"
+          python3 -c '
+          import zipfile
+          with zipfile.ZipFile("Attar Prohori.apk", "r") as z:
+              bad = z.testzip()
+              assert bad is None, f"CRC error in {bad}"
+          print("APK CRC OK")
+          '
+    artifacts:
+      - "Attar Prohori.apk"
+      - app/build/outputs/apk/debug/app-debug.apk
