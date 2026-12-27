@@ -17,3 +17,8 @@ local.properties
 .env
 debug.keystore
 *-debug.log
+dist/
+.build-outputs/
+*.jks
+build-apk.log
+quality-checks.log

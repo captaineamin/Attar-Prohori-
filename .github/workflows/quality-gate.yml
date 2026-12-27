@@ -1,140 +1,303 @@
-name: SOLDIER Quality Gate
+name: SOLDIER Android CI/CD & APK Build
 
 on:
-  pull_request:
-    branches: [main, master, develop]
   push:
     branches: [main, master, develop]
+  pull_request:
+    branches: [main, master, develop]
   workflow_dispatch:
+    inputs:
+      build_mode:
+        description: "Build variant (auto uses release if keystore secrets exist, else debug)"
+        required: false
+        default: "auto"
+        type: choice
+        options:
+          - auto
+          - release
+          - debug
 
 permissions:
   contents: read
 
 concurrency:
-  group: qa-gate-${{ github.ref }}
-  cancel-in-progress: true
+  group: soldier-ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   build_apk:
-    name: Build SOLDIER.apk
+    name: Clean Build & Verify SOLDIER APK
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 30
     steps:
-      - name: Checkout repository
+      - name: Checkout exact latest commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          fetch-depth: 0
+          clean: true
 
-      - name: Set up JDK 21
+      - name: Compute build metadata & unique version
+        id: meta
+        shell: bash
+        run: |
+          set -euo pipefail
+          FULL_SHA="$(git rev-parse HEAD)"
+          SHORT_SHA="$(git rev-parse --short=7 HEAD)"
+          BRANCH_NAME="${GITHUB_REF_NAME:-unknown}"
+          RUN_NUM="${GITHUB_RUN_NUMBER:-1}"
+          VERSION_CODE=$((22 + RUN_NUM))
+          VERSION_NAME="4.1.${RUN_NUM}-${SHORT_SHA}"
+          COMMIT_MSG="$(git log -1 --pretty=%s | tr -d '\r\n')"
+          BUILD_TIME="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+
+          echo "full_sha=$FULL_SHA" >> "$GITHUB_OUTPUT"
+          echo "short_sha=$SHORT_SHA" >> "$GITHUB_OUTPUT"
+          echo "branch=$BRANCH_NAME" >> "$GITHUB_OUTPUT"
+          echo "run_num=$RUN_NUM" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "version_name=$VERSION_NAME" >> "$GITHUB_OUTPUT"
+          echo "commit_msg=$COMMIT_MSG" >> "$GITHUB_OUTPUT"
+          echo "build_time=$BUILD_TIME" >> "$GITHUB_OUTPUT"
+
+          echo "=== Build Metadata ==="
+          echo "Commit : $FULL_SHA ($COMMIT_MSG)"
+          echo "Branch : $BRANCH_NAME"
+          echo "Run #  : $RUN_NUM"
+          echo "Version: $VERSION_NAME (versionCode=$VERSION_CODE)"
+
+      - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
 
-      - name: Configure Android SDK & Licenses (API 36.1)
+      - name: Configure Android SDK (API 36.1)
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           mkdir -p "$SDK_DIR/licenses"
           printf "\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$SDK_DIR/licenses/android-sdk-license"
           printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
-          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
           if [ -n "$SDKMANAGER" ]; then
             echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
             yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || true
+            "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
           fi
-          echo "=== SDK Diagnostics ==="
-          echo "SDK_DIR=$SDK_DIR"
-          ls -la "$SDK_DIR/platforms" 2>&1 || true
-          ls -la "$SDK_DIR/build-tools" 2>&1 || true
-          exit 0
+          BUILD_TOOLS_DIR="$(ls -d "$SDK_DIR/build-tools/"* | sort -V | tail -n 1)"
+          echo "BUILD_TOOLS_DIR=$BUILD_TOOLS_DIR" >> "$GITHUB_ENV"
+          echo "Using build-tools: $BUILD_TOOLS_DIR"
 
-      - name: Restore & verify debug.keystore
+      - name: Determine build variant & restore signing keystores
+        id: variant
         shell: bash
+        env:
+          REQUESTED_MODE: ${{ github.event.inputs.build_mode || 'auto' }}
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set -e
+          set -euo pipefail
+          # Restore debug keystore for debug builds & compatibility
           if [ -f debug.keystore.base64 ]; then
             tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
             test -s debug.keystore
-            echo "Restored debug.keystore ($(wc -c < debug.keystore) bytes)"
+            echo "Restored debug.keystore"
           else
-            echo "debug.keystore.base64 not found, generating CI keystore"
             keytool -genkeypair -noprompt -keystore debug.keystore -storepass android \
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
               -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
+            echo "Generated ephemeral CI debug.keystore"
           fi
-          keytool -list -keystore debug.keystore -storepass android | head -n 5
+
+          HAS_RELEASE_SECRETS="false"
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            HAS_RELEASE_SECRETS="true"
+          fi
+
+          if [ "$REQUESTED_MODE" = "release" ] && [ "$HAS_RELEASE_SECRETS" = "false" ]; then
+            echo "::error::Release build requested, but RELEASE_KEYSTORE_BASE64 / STORE_PASSWORD / KEY_PASSWORD secrets are missing."
+            exit 1
+          fi
+
+          if [ "$HAS_RELEASE_SECRETS" = "true" ] && [ "$REQUESTED_MODE" != "debug" ]; then
+            printf '%s' "$RELEASE_KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > "$RUNNER_TEMP/my-upload-key.jks"
+            test -s "$RUNNER_TEMP/my-upload-key.jks"
+            echo "KEYSTORE_PATH=$RUNNER_TEMP/my-upload-key.jks" >> "$GITHUB_ENV"
+            echo "build_type=release" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=:app:assembleRelease" >> "$GITHUB_OUTPUT"
+            echo "apk_source=app/build/outputs/apk/release/app-release.apk" >> "$GITHUB_OUTPUT"
+            echo "Selected variant: RELEASE (signed via repository secrets)"
+          else
+            echo "build_type=debug" >> "$GITHUB_OUTPUT"
+            echo "gradle_task=:app:assembleDebug" >> "$GITHUB_OUTPUT"
+            echo "apk_source=app/build/outputs/apk/debug/app-debug.apk" >> "$GITHUB_OUTPUT"
+            echo "::notice::Release keystore secrets not set; building clean signed DEBUG APK. Configure RELEASE_KEYSTORE_BASE64, STORE_PASSWORD, and KEY_PASSWORD for signed Release APKs."
+            echo "Selected variant: DEBUG"
+          fi
 
       - name: Restore google-services.json (optional secret)
         shell: bash
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
+          set -euo pipefail
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \t\r\n' | base64 -d > app/google-services.json
             echo "Restored app/google-services.json from repository secret."
           elif [ -f app/google-services.json ]; then
             echo "Using checked-in app/google-services.json."
           else
-            echo "app/google-services.json not present; building in safe fallback mode (Google Sign-In disabled until configured)."
+            echo "app/google-services.json not present; building in safe fallback mode."
           fi
+
+      - name: Remove any stale APK / dist outputs
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf dist/ app/build/outputs/apk/ shared/build/
+          rm -f "SOLDIER.apk" "Attar Prohori.apk"
+          mkdir -p dist
 
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Compile SOLDIER.apk (debug)
+      - name: Clean & assemble fresh KMP + Android APK
         shell: bash
+        env:
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
-          set -o pipefail
-          ./gradlew :app:assembleDebug \
+          set -euo pipefail
+          ./gradlew :shared:clean :app:clean \
+            "${{ steps.variant.outputs.gradle_task }}" \
+            -PciVersionCode="${{ steps.meta.outputs.version_code }}" \
+            -PciVersionName="${{ steps.meta.outputs.version_name }}" \
             --no-configuration-cache \
+            --no-build-cache \
             --no-daemon \
             -Pandroid.builder.sdkDownload=true \
             -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
             --stacktrace 2>&1 | tee build-apk.log
-          RC=${PIPESTATUS[0]}
-          if [ "$RC" -ne 0 ]; then
-            {
-              echo "### ❌ Build SOLDIER.apk Failed (exit $RC)"
-              echo '```text'
-              grep -nE "FAILURE:|What went wrong:|^\* |> |^e: |Caused by:|Execution failed" build-apk.log | tail -n 60 || tail -n 60 build-apk.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit "$RC"
-          fi
 
-      - name: Upload build-apk.log on failure
+      - name: Upload detailed error log on failure
+        if: failure()
+        shell: bash
+        run: |
+          {
+            echo "### ❌ SOLDIER APK Build Failed"
+            echo "- **Commit**: \`${{ steps.meta.outputs.short_sha }}\` (\`${{ steps.meta.outputs.branch }}\`)"
+            echo "- **Version**: \`${{ steps.meta.outputs.version_name }}\` (versionCode \`${{ steps.meta.outputs.version_code }}\`)"
+            echo "- **Variant**: \`${{ steps.variant.outputs.build_type }}\`"
+            if [ -f build-apk.log ]; then
+              echo '```text'
+              grep -nE "FAILURE:|What went wrong:|^\* |> |^e: |Caused by:|Execution failed|ERROR:" build-apk.log | tail -n 80 || tail -n 80 build-apk.log
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload failure log artifact
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: build-apk-failure-log
+          name: build-failure-log-run${{ steps.meta.outputs.run_num }}-${{ steps.meta.outputs.short_sha }}
           path: build-apk.log
           if-no-files-found: ignore
-          retention-days: 7
+          retention-days: 14
 
-      - name: Package & verify SOLDIER.apk
+      - name: Verify APK metadata, signature, alignment & create manifest
+        id: verify
         shell: bash
         run: |
-          cp app/build/outputs/apk/debug/app-debug.apk "SOLDIER.apk"
-          ls -lh "SOLDIER.apk"
+          set -euo pipefail
+          SRC_APK="${{ steps.variant.outputs.apk_source }}"
+          test -s "$SRC_APK" || { echo "::error::Expected APK not found at $SRC_APK"; exit 1; }
+
+          OUT_APK="dist/SOLDIER-${{ steps.variant.outputs.build_type }}-vc${{ steps.meta.outputs.version_code }}-${{ steps.meta.outputs.short_sha }}.apk"
+          cp -f "$SRC_APK" "$OUT_APK"
+
+          # 1. Verify ZIP integrity
           python3 -c '
-          import zipfile
-          with zipfile.ZipFile("SOLDIER.apk", "r") as z:
+          import sys, zipfile
+          p = sys.argv[1]
+          with zipfile.ZipFile(p, "r") as z:
               bad = z.testzip()
               assert bad is None, f"CRC error in {bad}"
-          with open("SOLDIER.apk", "rb") as f:
-              assert b"APK Sig Block 42" in f.read(), "Missing v2/v3 APK signature"
-          print("APK CRC & v2/v3 signature OK")
-          '
+          print("ZIP CRC OK:", p)
+          ' "$OUT_APK"
 
-      - name: Upload SOLDIER.apk artifact
+          # 2. Verify 16 KB page alignment
+          "$BUILD_TOOLS_DIR/zipalign" -c -P 16 4 "$OUT_APK"
+          echo "16 KB zipalign OK"
+
+          # 3. Verify APK signature
+          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$OUT_APK" | head -n 10
+
+          # 4. Verify package name, versionCode, versionName, and app label
+          BADGING="$("$BUILD_TOOLS_DIR/aapt2" dump badging "$OUT_APK")"
+          PKG_LINE="$(echo "$BADGING" | grep '^package:')"
+          LABEL_LINE="$(echo "$BADGING" | grep '^application-label:')"
+          echo "$PKG_LINE"
+          echo "$LABEL_LINE"
+
+          echo "$PKG_LINE" | grep -q "name='com.aistudio.hikmatixguard.hxqmpv'" || { echo "::error::Package ID mismatch!"; exit 1; }
+          echo "$PKG_LINE" | grep -q "versionCode='${{ steps.meta.outputs.version_code }}'" || { echo "::error::versionCode mismatch!"; exit 1; }
+          echo "$PKG_LINE" | grep -q "versionName='${{ steps.meta.outputs.version_name }}'" || { echo "::error::versionName mismatch!"; exit 1; }
+          echo "$LABEL_LINE" | grep -q "application-label:'SOLDIER'" || { echo "::error::App label mismatch!"; exit 1; }
+
+          APK_SHA256="$(sha256sum "$OUT_APK" | awk '{print $1}')"
+          APK_BYTES="$(wc -c < "$OUT_APK" | tr -d ' ')"
+          ARTIFACT_NAME="SOLDIER-${{ steps.variant.outputs.build_type }}-vc${{ steps.meta.outputs.version_code }}-run${{ steps.meta.outputs.run_num }}-${{ steps.meta.outputs.short_sha }}"
+
+          echo "out_apk=$OUT_APK" >> "$GITHUB_OUTPUT"
+          echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
+
+          cat > dist/BUILD_MANIFEST.json <<EOF
+          {
+            "appName": "SOLDIER",
+            "packageId": "com.aistudio.hikmatixguard.hxqmpv",
+            "buildType": "${{ steps.variant.outputs.build_type }}",
+            "versionCode": ${{ steps.meta.outputs.version_code }},
+            "versionName": "${{ steps.meta.outputs.version_name }}",
+            "runNumber": ${{ steps.meta.outputs.run_num }},
+            "commitSha": "${{ steps.meta.outputs.full_sha }}",
+            "shortSha": "${{ steps.meta.outputs.short_sha }}",
+            "branch": "${{ steps.meta.outputs.branch }}",
+            "commitMessage": "${{ steps.meta.outputs.commit_msg }}",
+            "buildTimeUtc": "${{ steps.meta.outputs.build_time }}",
+            "apkFile": "$OUT_APK",
+            "apkSizeBytes": $APK_BYTES,
+            "apkSha256": "$APK_SHA256"
+          }
+          EOF
+
+          {
+            echo "### ✅ SOLDIER APK Build Verified"
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Artifact | \`$ARTIFACT_NAME\` |"
+            echo "| APK File | \`$OUT_APK\` ($APK_BYTES bytes) |"
+            echo "| Package ID | \`com.aistudio.hikmatixguard.hxqmpv\` |"
+            echo "| Version | \`${{ steps.meta.outputs.version_name }}\` (versionCode \`${{ steps.meta.outputs.version_code }}\`) |"
+            echo "| Variant | \`${{ steps.variant.outputs.build_type }}\` |"
+            echo "| Commit | \`${{ steps.meta.outputs.short_sha }}\` on \`${{ steps.meta.outputs.branch }}\` |"
+            echo "| SHA-256 | \`$APK_SHA256\` |"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload unique verified APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: SOLDIER-APK
-          path: "SOLDIER.apk"
+          name: ${{ steps.verify.outputs.artifact_name }}
+          path: |
+            ${{ steps.verify.outputs.out_apk }}
+            dist/BUILD_MANIFEST.json
+          if-no-files-found: error
           retention-days: 30
 
   quality_checks:
@@ -142,38 +305,40 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 30
     steps:
-      - name: Checkout repository
+      - name: Checkout exact latest commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          clean: true
 
-      - name: Set up JDK 21
+      - name: Set up JDK 21 (Temurin)
         uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "21"
           cache: gradle
 
-      - name: Configure Android SDK & Licenses (API 36.1)
+      - name: Configure Android SDK (API 36.1)
         shell: bash
         run: |
-          set +e
+          set -euo pipefail
           SDK_DIR="${ANDROID_HOME:-${ANDROID_SDK_ROOT:-/usr/local/lib/android/sdk}}"
           echo "ANDROID_HOME=$SDK_DIR" >> "$GITHUB_ENV"
           echo "ANDROID_SDK_ROOT=$SDK_DIR" >> "$GITHUB_ENV"
           mkdir -p "$SDK_DIR/licenses"
           printf "\n8933bad161af4178b1185d1a37fbf41ea5269c55\nd56f5187479451eabf01fb78af6dfcb131a6481e\n24333f8a63b6825ea9c5514f83c2829b004d1fee\n" > "$SDK_DIR/licenses/android-sdk-license"
           printf "\n84831b9409646a918e30573bab4c9c91346d8abd\n" > "$SDK_DIR/licenses/android-sdk-preview-license"
-          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1)"
+          SDKMANAGER="$(find "$SDK_DIR/cmdline-tools" -name sdkmanager -type f 2>/dev/null | sort -V | tail -n 1 || true)"
           if [ -n "$SDKMANAGER" ]; then
             echo "$(dirname "$SDKMANAGER")" >> "$GITHUB_PATH"
             yes | "$SDKMANAGER" --sdk_root="$SDK_DIR" --licenses >/dev/null 2>&1 || true
-            "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools" || true
+            "$SDKMANAGER" --sdk_root="$SDK_DIR" --install "platforms;android-36.1" "build-tools;36.0.0" "platform-tools"
           fi
-          exit 0
 
       - name: Restore debug.keystore
         shell: bash
         run: |
-          set -e
+          set -euo pipefail
           if [ -f debug.keystore.base64 ]; then
             tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
           else
@@ -187,6 +352,7 @@ jobs:
         env:
           GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
         run: |
+          set -euo pipefail
           if [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
             printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \t\r\n' | base64 -d > app/google-services.json
             echo "Restored app/google-services.json from repository secret."
@@ -199,54 +365,43 @@ jobs:
       - name: Make Gradle wrapper executable
         run: chmod +x ./gradlew
 
-      - name: Run KMP & Android Unit/Robolectric Tests
+      - name: Run KMP & Android Unit Tests
         shell: bash
         run: |
-          set -o pipefail
+          set -euo pipefail
           ./gradlew :shared:jvmTest :app:testDebugUnitTest \
             --no-configuration-cache \
             --no-daemon \
             -Pandroid.builder.sdkDownload=true \
             -Dorg.gradle.jvmargs="-Xmx3g -Dfile.encoding=UTF-8" \
             --stacktrace 2>&1 | tee quality-checks.log
-          RC=${PIPESTATUS[0]}
-          if [ "$RC" -ne 0 ]; then
-            {
-              echo "### ❌ Unit / KMP Tests Failed (exit $RC)"
-              echo '```text'
-              grep -nE "FAILURE:|What went wrong:|^\* |> |^e: |Caused by:|Execution failed|FAILED" quality-checks.log | tail -n 60 || tail -n 60 quality-checks.log
-              echo '```'
-            } >> "$GITHUB_STEP_SUMMARY"
-            exit "$RC"
-          fi
 
       - name: Run Android Lint (non-blocking)
         continue-on-error: true
         run: ./gradlew :app:lintDebug --no-configuration-cache --no-daemon
 
-      - name: Re-run Quality Gate report consolidation
-        continue-on-error: true
-        run: python3 scripts/run_quality_gate.py --sync-assets
-
       - name: Upload QA & Test Reports
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: quality-gate-reports
+          name: quality-gate-reports-run${{ github.run_number }}
           path: |
             quality-checks.log
-            app/build/reports/qa/
             app/build/test-results/testDebugUnitTest/
+            shared/build/test-results/jvmTest/
             app/build/reports/lint-results-debug.html
-            docs/PRODUCTION_READINESS_REPORT.md
+          if-no-files-found: ignore
+          retention-days: 14
 
   firestore_rules_integration:
     name: Firestore Security Rules Integration Tests
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
-      - name: Checkout repository
+      - name: Checkout exact latest commit
         uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
 
       - name: Set up JDK 21 (for Firestore emulator)
         uses: actions/setup-java@v5

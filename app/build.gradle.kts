@@ -16,8 +16,10 @@ android {
     applicationId = "com.aistudio.hikmatixguard.hxqmpv"
     minSdk = 24
     targetSdk = 36
-    versionCode = 21
-    versionName = "4.0"
+    val ciVersionCode = (project.findProperty("ciVersionCode") as? String)?.toIntOrNull()
+    val ciVersionName = (project.findProperty("ciVersionName") as? String)?.takeIf { it.isNotBlank() }
+    versionCode = ciVersionCode?.takeIf { it >= 22 } ?: 22
+    versionName = ciVersionName ?: "4.1"
 
     testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
   }
