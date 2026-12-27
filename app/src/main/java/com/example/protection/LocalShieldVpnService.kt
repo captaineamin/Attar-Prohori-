@@ -16,6 +16,12 @@ import com.example.data.local.FilterRuleType
 import com.example.data.local.GuardSettingsState
 import com.example.engine.AdultFilterEngine
 import com.example.engine.LocalDnsPacketParser
+import com.example.xdr.OmniShieldAndroidBridge
+import com.example.xdr.OmniShieldDohClient
+import com.example.xdr.OmniShieldFeedSyncManager
+import com.omnishield.xdr.bridge.NetworkPacketInfo
+import com.omnishield.xdr.bridge.OmniShieldPolicyEngine
+import com.omnishield.xdr.bridge.PacketVerdict
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
@@ -64,6 +70,7 @@ class LocalShieldVpnService : VpnService() {
         _isRunningFlow.value = true
         val app = applicationContext as? HikmatixApp
         app?.ensureUnlockedStorageInitialized()
+        OmniShieldFeedSyncManager.ensureCacheLoaded(applicationContext)
         app?.repository?.let { repo ->
             scope.launch {
                 repo.settingsFlow.collectLatest { s ->
@@ -170,23 +177,65 @@ class LocalShieldVpnService : VpnService() {
                     settings.globalBlockedDomains +
                     settings.expandedBlockedCategoryDomains +
                     if (settings.isChildModeActive) settings.childBlockedDomains else emptySet()
-                val blocked = LocalDnsPacketParser.shouldBlockDomain(
-                    domain = parsed.queryDomain,
+
+                OmniShieldFeedSyncManager.recordDnsEvaluated()
+                val queryDomain = parsed.queryDomain
+                val xdrState = OmniShieldAndroidBridge(applicationContext).loadState()
+
+                val blockedByCoreFilter = LocalDnsPacketParser.shouldBlockDomain(
+                    domain = queryDomain,
                     blockAdult = settings.effectiveBlockAllAdultWebsites,
                     blockGambling = settings.localVpnBlockGambling,
                     customDomains = allCustomDomains,
                     allowlistMode = settings.resolvedWebsiteFilterMode == AdultFilterEngine.WebsiteFilterMode.ALLOWLIST,
                     allowedWebsites = settings.allowedWebsites
                 )
+                val blockedByFeed = !blockedByCoreFilter &&
+                    OmniShieldFeedSyncManager.isBlockedByThreatFeed(queryDomain)
+
+                val isControlPlaneDomain = queryDomain.endsWith("googleapis.com") ||
+                    queryDomain.endsWith("firebaseio.com") ||
+                    queryDomain.endsWith("google.com") ||
+                    queryDomain.endsWith("gstatic.com")
+                val blockedByKillSwitch = xdrState.networkKillSwitch && !isControlPlaneDomain
+
+                val xdrEval = if (!blockedByCoreFilter && !blockedByFeed && !blockedByKillSwitch) {
+                    OmniShieldPolicyEngine.evaluatePacket(
+                        packet = NetworkPacketInfo(
+                            sourceAppId = "android.dns.resolver",
+                            processId = 0,
+                            destinationIp = "10.8.8.2",
+                            destinationPort = 443,
+                            domain = queryDomain,
+                            protocol = "DNS/UDP",
+                            payloadSize = parsed.dnsPayload.size,
+                            timestampMs = System.currentTimeMillis()
+                        ),
+                        profile = xdrState.activeProfile,
+                        anomalyGuardEnabled = xdrState.anomalyGuardEnabled,
+                        customBlockedDomains = emptySet()
+                    )
+                } else {
+                    null
+                }
+                val blockedByXdr = xdrEval != null && xdrEval.verdict != PacketVerdict.ALLOW
+                val blocked = blockedByCoreFilter || blockedByFeed || blockedByKillSwitch || blockedByXdr
 
                 if (blocked) {
+                    val blockReason = when {
+                        blockedByKillSwitch -> "SOAR Kill-Switch"
+                        blockedByFeed -> "Threat Feed"
+                        blockedByCoreFilter -> "SOLDIER Shield"
+                        else -> xdrEval?.stage?.label ?: "OmniShield XDR"
+                    }
+                    OmniShieldFeedSyncManager.recordDnsBlocked(queryDomain, blockReason)
                     val nxResp = LocalDnsPacketParser.buildNxDomainResponsePacket(parsed)
                     synchronized(writeLock) {
                         runCatching { output.write(nxResp) }
                     }
                     val app = applicationContext as? HikmatixApp
                     scope.launch {
-                        app?.preferences?.recordLocalVpnBlocked(parsed.queryDomain)
+                        app?.preferences?.recordLocalVpnBlocked(queryDomain)
                     }
                 } else {
                     scope.launch(dnsForwardDispatcher) {
@@ -207,7 +256,12 @@ class LocalShieldVpnService : VpnService() {
     }
 
     private fun forwardDnsUpstream(dnsQueryPayload: ByteArray): ByteArray? {
-        val upstreams = listOf("94.140.14.15", "1.1.1.3") // Family-safe DNS upstreams
+        // Primary: Encrypted RFC 8484 DNS-over-HTTPS (Cloudflare Family & Quad9).
+        // App traffic bypasses the local TUN via addDisallowedApplication(packageName).
+        OmniShieldDohClient.resolveWireQuery(dnsQueryPayload)?.let { return it }
+
+        // Fallback: Family-safe UDP 53 only when HTTPS DoH is blocked on restrictive Wi-Fi.
+        val upstreams = listOf("94.140.14.15", "1.1.1.3")
         for (ip in upstreams) {
             var socket: DatagramSocket? = null
             try {

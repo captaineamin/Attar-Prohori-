@@ -40,4 +40,7 @@ object Routes {
     // Universal AI Visual Shield & Safe Browser
     const val VISUAL_SHIELD = "visual_shield"
     const val SAFE_BROWSER = "safe_browser"
+
+    // OmniShield XDR + Productivity OS Command Center
+    const val OMNISHIELD_XDR = "omnishield_xdr"
 }

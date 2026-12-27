@@ -1,0 +1,142 @@
+name: Build OmniShield SOLDIER Multi-Platform
+
+on:
+  push:
+    branches: [main, master, develop]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-android:
+    name: Build Android APK (DoH + SHA-256 + Canary)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout latest commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          clean: true
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Restore google-services.json if configured
+        shell: bash
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          GOOGLE_SERVICES_JSON_BASE64: ${{ secrets.GOOGLE_SERVICES_JSON_BASE64 }}
+        run: |
+          set -euo pipefail
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" > app/google-services.json
+          elif [ -n "$GOOGLE_SERVICES_JSON_BASE64" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON_BASE64" | tr -d ' \t\r\n' | base64 -d > app/google-services.json
+          fi
+
+      - name: Run KMP Core Tests & Build APK
+        shell: bash
+        env:
+          RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
+          STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
+          KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          if [ -f debug.keystore.base64 ]; then
+            tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
+          fi
+          ./gradlew :shared:jvmTest --no-daemon --no-configuration-cache
+          if [ -n "$RELEASE_KEYSTORE_BASE64" ] && [ -n "$STORE_PASSWORD" ] && [ -n "$KEY_PASSWORD" ]; then
+            ./gradlew :app:assembleRelease --no-daemon --no-configuration-cache
+            mkdir -p dist && cp app/build/outputs/apk/release/*.apk dist/
+          else
+            ./gradlew :app:assembleDebug --no-daemon --no-configuration-cache
+            mkdir -p dist && cp app/build/outputs/apk/debug/*.apk dist/
+          fi
+
+      - name: Upload Android APK artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: SOLDIER-Android-APK-run${{ github.run_number }}
+          path: dist/*.apk
+          if-no-files-found: error
+          retention-days: 14
+
+  build-desktop:
+    name: Build & Test Desktop Security Core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [windows-latest, ubuntu-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - name: Checkout latest commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          clean: true
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Test & Package Desktop JVM Security Core (POSIX)
+        if: runner.os != 'Windows'
+        run: |
+          chmod +x gradlew
+          ./gradlew :shared:jvmTest :shared:jvmJar --no-daemon --no-configuration-cache
+
+      - name: Test & Package Desktop JVM Security Core (Windows)
+        if: runner.os == 'Windows'
+        shell: pwsh
+        run: .\gradlew.bat :shared:jvmTest :shared:jvmJar --no-daemon --no-configuration-cache
+
+      - name: Upload Desktop Security JAR
+        uses: actions/upload-artifact@v4
+        with:
+          name: SOLDIER-Desktop-Core-${{ matrix.os }}-run${{ github.run_number }}
+          path: shared/build/libs/*.jar
+          if-no-files-found: error
+          retention-days: 14
+
+  build-ios-check:
+    name: Compile KMP iOS Framework (Arm64)
+    runs-on: macos-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout latest commit
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.sha }}
+          clean: true
+
+      - name: Set up JDK 21 (Temurin)
+        uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: "21"
+          cache: gradle
+
+      - name: Link release iOS Arm64 framework
+        run: |
+          chmod +x gradlew
+          ./gradlew :shared:linkReleaseFrameworkIosArm64 --no-daemon --no-configuration-cache
+
+      - name: Upload unsigned iOS Arm64 KMP framework
+        uses: actions/upload-artifact@v4
+        with:
+          name: AttarProhoriShared-iOS-Arm64-run${{ github.run_number }}
+          path: shared/build/bin/iosArm64/releaseFramework/AttarProhoriShared.framework
+          if-no-files-found: warn
+          retention-days: 14

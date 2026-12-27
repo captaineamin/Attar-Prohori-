@@ -561,6 +561,55 @@ service cloud.firestore {
         allow update: if false;
         allow delete: if isOwner(userId) && isValidId(eventId);
       }
+
+      match /xdr_devices/{deviceId} {
+        allow get: if isOwner(userId) && isValidId(deviceId);
+        allow list: if isOwner(userId);
+
+        allow create: if isOwner(userId) && isValidId(deviceId) &&
+                         incoming().keys().hasAll([
+                           'userId', 'deviceId', 'deviceName', 'platform',
+                           'activeProfile', 'networkKillSwitch', 'focusLockActive',
+                           'safetyScore', 'appVersion', 'lastSeenAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'deviceId', 'deviceName', 'platform',
+                           'activeProfile', 'networkKillSwitch', 'focusLockActive',
+                           'safetyScore', 'appVersion', 'lastSeenAtMillis', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().userId == userId &&
+                         incoming().deviceId == deviceId &&
+                         incoming().deviceName is string && incoming().deviceName.size() >= 1 && incoming().deviceName.size() <= 80 &&
+                         incoming().platform in ['ANDROID', 'IOS', 'WINDOWS', 'MACOS', 'LINUX'] &&
+                         incoming().activeProfile in ['autopilot', 'deep_work', 'study_campus', 'banking_lock'] &&
+                         incoming().networkKillSwitch is bool &&
+                         incoming().focusLockActive is bool &&
+                         incoming().safetyScore is int && incoming().safetyScore >= 0 && incoming().safetyScore <= 100 &&
+                         incoming().appVersion is string && incoming().appVersion.size() >= 1 && incoming().appVersion.size() <= 40 &&
+                         incoming().lastSeenAtMillis is int && incoming().lastSeenAtMillis >= 0 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow update: if isOwner(userId) && isValidId(deviceId) &&
+                         incoming().userId == existing().userId &&
+                         incoming().deviceId == existing().deviceId &&
+                         incoming().platform == existing().platform &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'deviceName', 'activeProfile', 'networkKillSwitch', 'focusLockActive',
+                           'safetyScore', 'appVersion', 'lastSeenAtMillis', 'updatedAt'
+                         ]) &&
+                         incoming().deviceName is string && incoming().deviceName.size() >= 1 && incoming().deviceName.size() <= 80 &&
+                         incoming().activeProfile in ['autopilot', 'deep_work', 'study_campus', 'banking_lock'] &&
+                         incoming().networkKillSwitch is bool &&
+                         incoming().focusLockActive is bool &&
+                         incoming().safetyScore is int && incoming().safetyScore >= 0 && incoming().safetyScore <= 100 &&
+                         incoming().appVersion is string && incoming().appVersion.size() >= 1 && incoming().appVersion.size() <= 40 &&
+                         incoming().lastSeenAtMillis is int && incoming().lastSeenAtMillis >= 0 &&
+                         incoming().updatedAt is timestamp && incoming().updatedAt <= request.time;
+
+        allow delete: if isOwner(userId) && isValidId(deviceId);
+      }
     }
 
     match /app_config/{configId} {

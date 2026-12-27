@@ -262,7 +262,8 @@ class MainActivity : ComponentActivity() {
             Routes.SACRED_TOOLS,
             Routes.MINDFUL_LOOP,
             Routes.APIC_DASHBOARD,
-            Routes.AP_HIF_HUB
+            Routes.AP_HIF_HUB,
+            Routes.OMNISHIELD_XDR
         )
 
         internal fun sanitizeStartRoute(rawRoute: String?): String? {
@@ -811,6 +812,7 @@ fun HikmatixMainApp(
                             onOpenApicDashboard = { navController.navigate(Routes.APIC_DASHBOARD) },
                             onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
                             onOpenVisualShield = { navController.navigate(Routes.VISUAL_SHIELD) },
+                            onOpenOmniShieldXdr = { navController.navigate(Routes.OMNISHIELD_XDR) },
                             onClearBatchedNotifications = viewModel::clearBatchedNotifications,
                             onDismissFocusDigest = viewModel::dismissFocusDigest,
                             onOpenUsageReport = {
@@ -1671,6 +1673,20 @@ fun HikmatixMainApp(
                             onVisualBlurApplied = {
                                 viewModel.recordVisualShieldCounter(visualsBlurredDelta = 1)
                             },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.OMNISHIELD_XDR) {
+                        val targetSec = (settings.studyDailyTargetMinutes.coerceAtLeast(1) * 60).toFloat()
+                        val focusProg = (settings.todayStudySeconds.toFloat() / targetSec).coerceIn(0f, 1f)
+                        com.example.ui.screens.OmniShieldXdrScreen(
+                            dailyFocusProgress = focusProg,
+                            customBlockedDomains = settings.globalBlockedDomains + settings.expandedBlockedCategoryDomains,
+                            onOpenFocusMode = { navController.navigate(Routes.FOCUS_MODE) },
+                            onOpenStudyLock = { navController.navigate(Routes.STUDY_LOCK) },
+                            onOpenProtection = { navController.navigate(Routes.PROTECTION) },
+                            onOpenAppBlock = { navController.navigate(Routes.APP_BLOCK) },
                             onBack = { navController.popBackStack() }
                         )
                     }

@@ -43,6 +43,7 @@ import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.School
+import androidx.compose.material.icons.rounded.Security
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.Timer
@@ -192,6 +193,7 @@ fun HomeScreen(
     onOpenApicDashboard: () -> Unit = {},
     onOpenApHifHub: () -> Unit = {},
     onOpenVisualShield: () -> Unit = {},
+    onOpenOmniShieldXdr: () -> Unit = {},
     onClearBatchedNotifications: () -> Unit = {},
     onDismissFocusDigest: () -> Unit = {},
     onOpenUsageReport: () -> Unit = {},
@@ -476,6 +478,7 @@ fun HomeScreen(
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BorderLight)
                     DrawerSectionLabel("PROTECTION & DISCIPLINE")
                     DrawerItem("Protection Hub & Reels", Icons.Rounded.Shield, "drawer_protection") { closeAndNavigate(onOpenProtection) }
+                    DrawerItem("OmniShield XDR & Command Center", Icons.Rounded.Security, "drawer_omnishield_xdr") { closeAndNavigate(onOpenOmniShieldXdr) }
                     DrawerItem("AI Visual Shield & Kids Safety", Icons.Rounded.VerifiedUser, "drawer_visual_shield") { closeAndNavigate(onOpenVisualShield) }
                     DrawerItem("Parent & Kids Control", Icons.Rounded.Person, "drawer_parental_control") { closeAndNavigate(onOpenParentalControl) }
                     DrawerItem("Campus Control (School/College)", Icons.Rounded.School, "drawer_campus_control") { closeAndNavigate(onOpenCampusControl) }
@@ -1324,6 +1327,26 @@ fun HomeScreen(
                             badgeColor = if (settings.visualShieldConfig.enabled) GuardGreenSoft else DeepEmerald,
                             onClick = onOpenVisualShield,
                             testTag = "module_card_visual_shield",
+                            modifier = Modifier.fillMaxWidth()
+                        )
+                    }
+
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
+                        ModuleBentoCard(
+                            title = "OmniShield XDR",
+                            subtitle = "Dual-ring Command Center, audit & ZTNA profiles",
+                            icon = Icons.Rounded.Security,
+                            bgStart = Color(0xFF0E1B2A),
+                            bgEnd = Color(0xFF0A0E17),
+                            borderColor = Color(0xFF10B981).copy(alpha = 0.55f),
+                            accentColor = Color(0xFF10B981),
+                            badgeText = "XDR OS",
+                            badgeColor = Color(0xFF6366F1),
+                            onClick = onOpenOmniShieldXdr,
+                            testTag = "module_card_omnishield_xdr",
                             modifier = Modifier.fillMaxWidth()
                         )
                     }
