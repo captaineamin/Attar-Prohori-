@@ -272,14 +272,17 @@ jobs:
           echo "$LABEL_LINE" | grep -q "application-label:'SOLDIER'" || { echo "::error::App label mismatch!"; exit 1; }
 
           # 5. Verify whether Firebase / Google Sign-In resources are baked into the actual APK binary
-          RES_DUMP="$("$BUILD_TOOLS_DIR/aapt2" dump resources "$OUT_APK")"
+          # Use a temp file instead of `echo "$RES_DUMP" | grep -q` to avoid SIGPIPE (141) under `set -o pipefail`.
+          RES_DUMP_FILE="$(mktemp)"
+          "$BUILD_TOOLS_DIR/aapt2" dump resources "$OUT_APK" > "$RES_DUMP_FILE"
           APK_HAS_FIREBASE="false"
-          if echo "$RES_DUMP" | grep -q "string/default_web_client_id" && echo "$RES_DUMP" | grep -q "string/google_app_id"; then
+          if grep -q "string/default_web_client_id" "$RES_DUMP_FILE" && grep -q "string/google_app_id" "$RES_DUMP_FILE"; then
             APK_HAS_FIREBASE="true"
             echo "Firebase resources VERIFIED inside APK (default_web_client_id & google_app_id present)."
           else
             echo "::warning::Firebase resources NOT found inside APK! Google Sign-In will show 'Cloud sign-in is not configured'."
           fi
+          rm -f "$RES_DUMP_FILE"
 
           APK_SHA256="$(sha256sum "$OUT_APK" | awk '{print $1}')"
           APK_BYTES="$(wc -c < "$OUT_APK" | tr -d ' ')"
