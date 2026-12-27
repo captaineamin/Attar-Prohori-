@@ -447,7 +447,7 @@ internal fun AdminMotivationTabContent(
                     OutlinedTextField(
                         value = message,
                         onValueChange = { if (it.length <= 1000) message = it },
-                        label = { Text("Motivation Message (English / বাংলা)") },
+                        label = { Text("Motivation Message (English / Bangla)") },
                         minLines = 3,
                         maxLines = 6,
                         modifier = Modifier.fillMaxWidth().testTag("mot_message_input")

@@ -543,7 +543,7 @@ private fun UserEntitlementDialog(
                         color = NeonBlue
                     )
                     userPayments.take(2).forEach { p ->
-                        Text("• ${p.method} ${p.trxId} (৳${p.amountBdt}) — ${p.status}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        Text("• ${p.method} ${p.trxId} (BDT ${p.amountBdt}) — ${p.status}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     }
                     userTickets.take(2).forEach { t ->
                         Text("• [${t.status}] ${t.subject}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)

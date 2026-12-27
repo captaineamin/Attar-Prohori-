@@ -319,8 +319,9 @@ class CloudSyncViewModel(
 
     private suspend fun applyCloudProfileToLocal(profile: UserGuardProfile) {
         val local = localRepo.getSettingsSnapshot()
-        if (local.language != "en") {
-            localRepo.setLanguage("en")
+        val normalizedLang = com.attarprohori.shared.GlobalLanguageCatalog.normalizeCode(local.language)
+        if (local.language != normalizedLang) {
+            localRepo.setLanguage(normalizedLang)
         }
         if (!initialProfileChecked.isCompleted) {
             if (profile.protectionEnabled != local.protectionEnabled) {

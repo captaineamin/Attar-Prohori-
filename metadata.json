@@ -1,6 +1,6 @@
 {
-  "name": "Attar Prohori",
-  "description": "Smart security, self-control, mental math alarm, adult content & image/video shield with Quran reminders, offline math solver & practice, app blocker, and Firebase cloud sync.",
+  "name": "SOLDIER",
+  "description": "SOLDIER: Self-discipline, digital wellbeing & online safety with smart math alarms, focus lock, DNS guard, app blocking, optional prayer schedules, and cloud sync across 15 global languages.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

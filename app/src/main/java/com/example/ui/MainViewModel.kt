@@ -278,9 +278,10 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    // Language (English-only UI)
+    // Global 15-Language Engine
     fun setLanguage(lang: String) {
-        viewModelScope.launch { repo.setLanguage("en") }
+        val normalized = com.example.i18n.AppLanguagePreferences.setLanguage(app, lang)
+        viewModelScope.launch { repo.setLanguage(normalized) }
     }
 
     // Alarms

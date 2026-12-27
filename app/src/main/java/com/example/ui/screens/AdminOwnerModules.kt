@@ -220,7 +220,7 @@ internal fun AdminExecutiveOverviewSection(
         // KPI Bento Row 2
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                M3KpiCard("Revenue (BDT)", "৳${a.approvedRevenueBdt}", "${a.activePremiumUsers} Pro • ${a.pendingPayments} pend", AmberGold, Icons.Rounded.VerifiedUser, Modifier.weight(1f))
+                M3KpiCard("Revenue (BDT)", "BDT ${a.approvedRevenueBdt}", "${a.activePremiumUsers} Pro • ${a.pendingPayments} pend", AmberGold, Icons.Rounded.VerifiedUser, Modifier.weight(1f))
                 M3KpiCard("Media & Views", "${a.totalContentViews}", "A:${a.audioAssetsCount} V:${a.videoAssetsCount} I:${a.imageAssetsCount}", NeonPurple, Icons.Rounded.NotificationsActive, Modifier.weight(1f))
             }
         }

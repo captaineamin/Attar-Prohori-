@@ -185,8 +185,8 @@ internal fun AdminCommerceTabContent(
                 ) {
                     Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text("APPROVED REVENUE", style = MaterialTheme.typography.labelSmall, color = GuardGreen)
-                        Text("৳$totalRev", style = MaterialTheme.typography.titleLarge.copy(fontFamily = MonoFontFamily, fontWeight = FontWeight.ExtraBold), color = cs.onSurface)
-                        Text("bKash ৳$bkashRev • Nagad ৳$nagadRev", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
+                        Text("BDT $totalRev", style = MaterialTheme.typography.titleLarge.copy(fontFamily = MonoFontFamily, fontWeight = FontWeight.ExtraBold), color = cs.onSurface)
+                        Text("bKash BDT $bkashRev • Nagad BDT $nagadRev", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
                     }
                 }
                 Surface(
@@ -296,7 +296,7 @@ internal fun AdminCommerceTabContent(
                         }
 
                         Text(
-                            text = "${req.method} • TrxID: ${req.trxId} • ৳${req.amountBdt} (${req.planTier})",
+                            text = "${req.method} • TrxID: ${req.trxId} • BDT ${req.amountBdt} (${req.planTier})",
                             style = MaterialTheme.typography.bodyMedium.copy(
                                 fontFamily = MonoFontFamily,
                                 fontWeight = FontWeight.SemiBold
@@ -615,7 +615,7 @@ internal fun AdminCommerceTabContent(
                         OutlinedTextField(
                             value = monthlyPriceInput,
                             onValueChange = { if (it.length <= 6) monthlyPriceInput = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Monthly ৳") },
+                            label = { Text("Monthly (BDT)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
@@ -623,7 +623,7 @@ internal fun AdminCommerceTabContent(
                         OutlinedTextField(
                             value = yearlyPriceInput,
                             onValueChange = { if (it.length <= 6) yearlyPriceInput = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Yearly ৳") },
+                            label = { Text("Yearly (BDT)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
@@ -631,7 +631,7 @@ internal fun AdminCommerceTabContent(
                         OutlinedTextField(
                             value = lifetimePriceInput,
                             onValueChange = { if (it.length <= 7) lifetimePriceInput = it.filter { ch -> ch.isDigit() } },
-                            label = { Text("Lifetime ৳") },
+                            label = { Text("Lifetime (BDT)") },
                             singleLine = true,
                             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Number),
                             modifier = Modifier.weight(1f)
@@ -696,7 +696,7 @@ internal fun AdminCommerceTabContent(
             title = { Text("Approve Payment & Unlock Pro?") },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("${req.userName} • ${req.planTier} (৳${req.amountBdt})\n${req.method} TrxID: ${req.trxId}")
+                    Text("${req.userName} • ${req.planTier} (BDT ${req.amountBdt})\n${req.method} TrxID: ${req.trxId}")
                     OutlinedTextField(
                         value = actionFeedback,
                         onValueChange = { if (it.length <= 240) actionFeedback = it },

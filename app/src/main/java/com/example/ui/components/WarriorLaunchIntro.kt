@@ -7,9 +7,7 @@ import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -37,53 +35,42 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.example.R
 import com.example.audio.IntroSoundEngine
+import com.example.i18n.LocalAppStrings
 import kotlinx.coroutines.launch
 import kotlin.math.PI
 import kotlin.math.cos
 import kotlin.math.sin
-import kotlin.random.Random
-
-private data class GoldMote(
-    val angleRad: Float,
-    val orbitRadius: Float,
-    val speed: Float,
-    val sizePx: Float,
-    val alpha: Float,
-    val delay: Float
-)
 
 /**
- * International-standard, flash-free cinematic launch animation for Attar Prohori.
- * Features deep emerald-obsidian geometry, rotating gold orbital rings, stardust
- * motes, metallic logo shimmer reveal, bilingual Bengali/English typography, dynamic
- * phase taglines, and an offline procedural sonic logo (with mute & skip controls).
+ * Redesigned flash-free tactical-guardian launch intro for SOLDIER.
+ * Features a precision Canvas shield-chevron emblem, rotating compass radar arcs,
+ * forged-gold hairline progress, localized 15-language taglines, and offline sonic chime.
  */
 @Composable
 fun WarriorLaunchIntro(
     onFinished: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val strings = LocalAppStrings.current
     val progress = remember { Animatable(0f) }
     var isMuted by remember { mutableStateOf(false) }
     var activeTrack by remember { mutableStateOf<AudioTrack?>(null) }
@@ -104,19 +91,6 @@ fun WarriorLaunchIntro(
     }
 
     val easeOutExpo = remember { CubicBezierEasing(0.16f, 1f, 0.3f, 1f) }
-    val motes = remember {
-        val rng = Random(202604)
-        List(34) { idx ->
-            GoldMote(
-                angleRad = rng.nextFloat() * (2f * PI.toFloat()),
-                orbitRadius = 0.24f + rng.nextFloat() * 0.44f,
-                speed = 0.14f + rng.nextFloat() * 0.24f,
-                sizePx = if (idx % 4 == 0) 5.5f else 2.6f + rng.nextFloat() * 2.2f,
-                alpha = 0.32f + rng.nextFloat() * 0.56f,
-                delay = rng.nextFloat() * 0.22f
-            )
-        }
-    }
 
     DisposableEffect(Unit) {
         onDispose {
@@ -137,48 +111,34 @@ fun WarriorLaunchIntro(
         }
         progress.animateTo(
             targetValue = 1f,
-            animationSpec = tween(durationMillis = 4100, easing = LinearEasing)
+            animationSpec = tween(durationMillis = 3600, easing = LinearEasing)
         )
         finishCleanly()
     }
 
     LaunchedEffect(isMuted, activeTrack) {
-        runCatching { activeTrack?.setVolume(if (isMuted) 0f else 0.72f) }
+        runCatching { activeTrack?.setVolume(if (isMuted) 0f else 0.7f) }
     }
 
     val p = progress.value
-    val overallAlpha = when {
-        p >= 0.89f -> ((1f - p) / 0.11f).coerceIn(0f, 1f)
-        else -> 1f
+    val overallAlpha = if (p >= 0.88f) ((1f - p) / 0.12f).coerceIn(0f, 1f) else 1f
+    val gridFade = (p / 0.30f).coerceIn(0f, 1f)
+    val arcT = easeOutExpo.transform(((p - 0.05f) / 0.50f).coerceIn(0f, 1f))
+    val shieldT = easeOutExpo.transform(((p - 0.12f) / 0.34f).coerceIn(0f, 1f))
+    val titleT = easeOutExpo.transform(((p - 0.28f) / 0.28f).coerceIn(0f, 1f))
+    val shimmerT = ((p - 0.42f) / 0.30f).coerceIn(0f, 1f)
+
+    val phaseTagline = when {
+        p < 0.34f -> strings.introPhase1
+        p < 0.68f -> strings.introPhase2
+        else -> strings.introPhase3
     }
 
-    // Smooth staged choreography (zero strobe or white cut flashes)
-    val bgFade = (p / 0.34f).coerceIn(0f, 1f)
-    val ringT = ((p - 0.06f) / 0.62f).coerceIn(0f, 1f)
-    val logoT = easeOutExpo.transform(((p - 0.18f) / 0.34f).coerceIn(0f, 1f))
-    val wordmarkT = easeOutExpo.transform(((p - 0.34f) / 0.28f).coerceIn(0f, 1f))
-    val shimmerT = ((p - 0.44f) / 0.32f).coerceIn(0f, 1f)
-
-    val phaseIndex = when {
-        p < 0.36f -> 0
-        p < 0.68f -> 1
-        else -> 2
-    }
-    val phaseTagline = when (phaseIndex) {
-        0 -> "AWAKEN YOUR PURPOSE"
-        1 -> "GUARD YOUR ATTENTION"
-        else -> "MASTER EVERY MOMENT"
-    }
-    val phaseSubtitleBn = when (phaseIndex) {
-        0 -> "জাগ্রত হোক আত্মার শক্তি"
-        1 -> "সুরক্ষিত থাকুক প্রতিটি মুহূর্ত"
-        else -> "নিয়ন্ত্রণে আসুক আধুনিক জীবন"
-    }
-
-    val emeraldObsidian = Color(0xFF041B15)
-    val royalEmerald = Color(0xFF072A23)
-    val champagneGold = Color(0xFFE6B95C)
-    val luminousEmerald = Color(0xFF10B981)
+    val obsidian = Color(0xFF040D10)
+    val deepSlateEmerald = Color(0xFF08211C)
+    val forgedGold = Color(0xFFE7BC62)
+    val brightEmerald = Color(0xFF10B981)
+    val ivory = Color(0xFFF8F5EB)
 
     Box(
         modifier = modifier
@@ -186,54 +146,38 @@ fun WarriorLaunchIntro(
             .graphicsLayer { alpha = overallAlpha }
             .background(
                 Brush.verticalGradient(
-                    colors = listOf(emeraldObsidian, royalEmerald, emeraldObsidian)
+                    colors = listOf(obsidian, deepSlateEmerald, obsidian)
                 )
             )
             .testTag("warrior_launch_intro")
     ) {
-        // 1. Ambient luxury geometric banner drifting smoothly behind the emblem
-        Image(
-            painter = painterResource(id = R.drawable.img_attar_banner_v2),
-            contentDescription = null,
-            contentScale = ContentScale.Crop,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    alpha = bgFade * 0.44f
-                    val sc = 1.14f - 0.08f * p
-                    scaleX = sc
-                    scaleY = sc
-                }
-        )
-
-        // Deep radial vignette keeps center emblem & text razor-sharp
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.radialGradient(
-                        colors = listOf(
-                            Color(0x1810B981),
-                            Color(0xA6041B15),
-                            Color(0xEB041B15)
-                        )
-                    )
-                )
-        )
-
-        // 2. Layered sacred geometry orbital rings, compass ticks, ripples & gold stardust
+        // 1. Tactical horizon lines, compass reticle, shield pulse & sweeping arc
         Canvas(modifier = Modifier.fillMaxSize()) {
             val cx = size.width * 0.5f
             val cy = size.height * 0.42f
             val minDim = size.minDimension
 
-            // Breathing emerald core aura
-            val auraR = minDim * (0.20f + 0.24f * easeOutExpo.transform(bgFade))
+            // Subtle architectural cross-grid
+            val gridColor = brightEmerald.copy(alpha = 0.06f * gridFade)
+            val step = minDim * 0.16f
+            var x = cx % step
+            while (x < size.width) {
+                drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+                x += step
+            }
+            var y = cy % step
+            while (y < size.height) {
+                drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+                y += step
+            }
+
+            // Core emerald-gold atmospheric halo
+            val auraR = minDim * (0.24f + 0.22f * arcT)
             drawCircle(
                 brush = Brush.radialGradient(
                     colors = listOf(
-                        luminousEmerald.copy(alpha = 0.20f * bgFade),
-                        champagneGold.copy(alpha = 0.09f * bgFade),
+                        brightEmerald.copy(alpha = 0.22f * gridFade),
+                        forgedGold.copy(alpha = 0.08f * gridFade),
                         Color.Transparent
                     ),
                     center = Offset(cx, cy),
@@ -243,94 +187,78 @@ fun WarriorLaunchIntro(
                 center = Offset(cx, cy)
             )
 
-            // Expanding soft ripple rings synced with chime arpeggio
-            listOf(0.16f, 0.36f, 0.54f).forEachIndexed { idx, startAt ->
-                val rt = ((p - startAt) / 0.42f).coerceIn(0f, 1f)
+            // Precision expanding pulse rings
+            listOf(0.14f, 0.36f, 0.58f).forEachIndexed { idx, startAt ->
+                val rt = ((p - startAt) / 0.40f).coerceIn(0f, 1f)
                 if (rt > 0f && rt < 1f) {
-                    val alpha = (1f - rt) * (0.34f - idx * 0.06f)
                     drawCircle(
-                        color = if (idx % 2 == 0) champagneGold.copy(alpha = alpha) else luminousEmerald.copy(alpha = alpha),
-                        radius = minDim * (0.14f + rt * 0.40f),
+                        color = (if (idx == 1) brightEmerald else forgedGold)
+                            .copy(alpha = (1f - rt) * 0.28f),
+                        radius = minDim * (0.15f + rt * 0.38f),
                         center = Offset(cx, cy),
-                        style = Stroke(width = (3.0f * (1f - rt)).coerceAtLeast(1f))
+                        style = Stroke(width = (2.6f * (1f - rt)).coerceAtLeast(1f))
                     )
                 }
             }
 
-            // Outer dashed compass arc
-            val outerR = minDim * 0.35f
-            val outerArcSize = Size(outerR * 2f, outerR * 2f)
-            val outerTopLeft = Offset(cx - outerR, cy - outerR)
-            rotate(degrees = p * 54f, pivot = Offset(cx, cy)) {
+            // Outer dashed compass ring
+            val outerR = minDim * 0.36f
+            rotate(degrees = p * 44f, pivot = Offset(cx, cy)) {
                 drawArc(
-                    color = champagneGold.copy(alpha = 0.32f * ringT),
+                    color = forgedGold.copy(alpha = 0.34f * arcT),
                     startAngle = 0f,
-                    sweepAngle = 360f * ringT,
+                    sweepAngle = 360f * arcT,
                     useCenter = false,
-                    topLeft = outerTopLeft,
-                    size = outerArcSize,
+                    topLeft = Offset(cx - outerR, cy - outerR),
+                    size = Size(outerR * 2f, outerR * 2f),
                     style = Stroke(
-                        width = 2.2f,
+                        width = 2.0f,
                         cap = StrokeCap.Round,
-                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(12f, 16f), 0f)
+                        pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 14f), 0f)
                     )
                 )
             }
 
-            // Counter-rotating inner precision ring
-            val innerR = minDim * 0.255f
-            val innerArcSize = Size(innerR * 2f, innerR * 2f)
-            val innerTopLeft = Offset(cx - innerR, cy - innerR)
-            rotate(degrees = -p * 72f, pivot = Offset(cx, cy)) {
+            // Inner counter-rotating radar sweep arc
+            val innerR = minDim * 0.265f
+            rotate(degrees = -p * 78f, pivot = Offset(cx, cy)) {
                 drawArc(
                     brush = Brush.sweepGradient(
-                        listOf(Color.Transparent, champagneGold.copy(alpha = 0.72f * ringT), luminousEmerald.copy(alpha = 0.52f * ringT), Color.Transparent),
+                        listOf(
+                            Color.Transparent,
+                            brightEmerald.copy(alpha = 0.78f * arcT),
+                            forgedGold.copy(alpha = 0.82f * arcT),
+                            Color.Transparent
+                        ),
                         center = Offset(cx, cy)
                     ),
                     startAngle = -90f,
-                    sweepAngle = 360f * easeOutExpo.transform(ringT),
+                    sweepAngle = 360f * arcT,
                     useCenter = false,
-                    topLeft = innerTopLeft,
-                    size = innerArcSize,
+                    topLeft = Offset(cx - innerR, cy - innerR),
+                    size = Size(innerR * 2f, innerR * 2f),
                     style = Stroke(width = 3.2f, cap = StrokeCap.Round)
                 )
             }
 
-            // Eight-point luxury diamond ticks around outer ring
-            val tickCount = 8
-            for (i in 0 until tickCount) {
-                val deg = i * (360f / tickCount) + p * 16f
+            // 12 precision degree ticks
+            for (i in 0 until 12) {
+                val deg = i * 30.0
                 val rad = deg * (PI / 180.0)
-                val r1 = minDim * 0.37f
-                val r2 = minDim * 0.405f
+                val isCardinal = i % 3 == 0
+                val r1 = minDim * (if (isCardinal) 0.38f else 0.385f)
+                val r2 = minDim * (if (isCardinal) 0.425f else 0.405f)
                 drawLine(
-                    color = champagneGold.copy(alpha = 0.46f * ringT),
+                    color = (if (isCardinal) forgedGold else brightEmerald).copy(alpha = 0.56f * arcT),
                     start = Offset(cx + (cos(rad) * r1).toFloat(), cy + (sin(rad) * r1).toFloat()),
                     end = Offset(cx + (cos(rad) * r2).toFloat(), cy + (sin(rad) * r2).toFloat()),
-                    strokeWidth = if (i % 2 == 0) 3.4f else 2.0f,
+                    strokeWidth = if (isCardinal) 3.4f else 1.8f,
                     cap = StrokeCap.Round
                 )
             }
-
-            // Drifting golden stardust motes
-            motes.forEach { m ->
-                val mt = ((p - m.delay) / (1f - m.delay)).coerceIn(0f, 1f)
-                if (mt > 0.02f) {
-                    val theta = m.angleRad + mt * m.speed * 5.2f
-                    val rad = minDim * m.orbitRadius * (0.65f + 0.55f * easeOutExpo.transform(mt))
-                    val mx = cx + cos(theta) * rad
-                    val my = cy + sin(theta) * rad - mt * 28f
-                    val a = m.alpha * sin(PI * mt).toFloat().coerceIn(0f, 1f)
-                    drawCircle(
-                        color = if (m.sizePx > 4f) luminousEmerald.copy(alpha = a * 0.8f) else champagneGold.copy(alpha = a),
-                        radius = m.sizePx,
-                        center = Offset(mx, my)
-                    )
-                }
-            }
         }
 
-        // 3. Top Controls: Sound Toggle + Skip (strict 48dp touch targets)
+        // 2. Top controls: Sound toggle & Skip (strict 48dp touch targets)
         Row(
             modifier = Modifier
                 .fillMaxWidth()
@@ -342,8 +270,8 @@ fun WarriorLaunchIntro(
             Surface(
                 onClick = { isMuted = !isMuted },
                 shape = CircleShape,
-                color = Color(0x88041B15),
-                border = BorderStroke(1.dp, champagneGold.copy(alpha = 0.42f)),
+                color = Color(0x99040D10),
+                border = BorderStroke(1.dp, forgedGold.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .size(48.dp)
@@ -353,11 +281,11 @@ fun WarriorLaunchIntro(
                     .testTag("intro_sound_toggle")
             ) {
                 Box(contentAlignment = Alignment.Center) {
-                    val iconColor = if (isMuted) Color(0xFF94A3B8) else champagneGold
+                    val iconColor = if (isMuted) Color(0xFF94A3B8) else forgedGold
                     Canvas(modifier = Modifier.size(20.dp)) {
                         val w = size.width
                         val h = size.height
-                        val path = androidx.compose.ui.graphics.Path().apply {
+                        val speaker = Path().apply {
                             moveTo(w * 0.14f, h * 0.36f)
                             lineTo(w * 0.34f, h * 0.36f)
                             lineTo(w * 0.56f, h * 0.16f)
@@ -366,7 +294,7 @@ fun WarriorLaunchIntro(
                             lineTo(w * 0.14f, h * 0.64f)
                             close()
                         }
-                        drawPath(path = path, color = iconColor)
+                        drawPath(speaker, iconColor)
                         if (!isMuted) {
                             drawArc(
                                 color = iconColor,
@@ -376,15 +304,6 @@ fun WarriorLaunchIntro(
                                 topLeft = Offset(w * 0.54f, h * 0.28f),
                                 size = Size(w * 0.26f, h * 0.44f),
                                 style = Stroke(width = 2.1f, cap = StrokeCap.Round)
-                            )
-                            drawArc(
-                                color = iconColor.copy(alpha = 0.72f),
-                                startAngle = -52f,
-                                sweepAngle = 104f,
-                                useCenter = false,
-                                topLeft = Offset(w * 0.54f, h * 0.14f),
-                                size = Size(w * 0.42f, h * 0.72f),
-                                style = Stroke(width = 1.9f, cap = StrokeCap.Round)
                             )
                         } else {
                             drawLine(
@@ -409,8 +328,8 @@ fun WarriorLaunchIntro(
             Surface(
                 onClick = finishCleanly,
                 shape = RoundedCornerShape(999.dp),
-                color = Color(0x88041B15),
-                border = BorderStroke(1.dp, champagneGold.copy(alpha = 0.42f)),
+                color = Color(0x99040D10),
+                border = BorderStroke(1.dp, forgedGold.copy(alpha = 0.45f)),
                 modifier = Modifier
                     .minimumInteractiveComponentSize()
                     .height(48.dp)
@@ -421,63 +340,124 @@ fun WarriorLaunchIntro(
                     modifier = Modifier.padding(horizontal = 20.dp)
                 ) {
                     Text(
-                        text = "Skip",
+                        text = strings.skip,
                         style = MaterialTheme.typography.labelLarge.copy(
                             fontWeight = FontWeight.SemiBold,
-                            letterSpacing = 0.8.sp
+                            letterSpacing = 0.6.sp
                         ),
-                        color = Color(0xFFF3E8C8)
+                        color = ivory,
+                        maxLines = 1
                     )
                 }
             }
         }
 
-        // 4. Center Brand Emblem (new luxury logo with smooth metallic shimmer sweep)
+        // 3. Center Geometric SOLDIER Shield-Chevron Crest & Wordmark
         Column(
             modifier = Modifier
                 .align(Alignment.Center)
-                .padding(bottom = 52.dp),
+                .padding(bottom = 44.dp, start = 24.dp, end = 24.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Box(
                 contentAlignment = Alignment.Center,
                 modifier = Modifier
-                    .size(146.dp)
+                    .size(136.dp)
                     .graphicsLayer {
-                        alpha = logoT
-                        val s = 0.72f + 0.28f * logoT
+                        alpha = shieldT
+                        val s = 0.72f + 0.28f * shieldT
                         scaleX = s
                         scaleY = s
                     }
-                    .clip(CircleShape)
-                    .border(
-                        width = 2.dp,
-                        brush = Brush.sweepGradient(
-                            listOf(champagneGold, luminousEmerald, Color(0xFFFFEAB5), champagneGold)
-                        ),
-                        shape = CircleShape
-                    )
-                    .background(royalEmerald)
             ) {
-                Image(
-                    painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                    contentDescription = "Attar Prohori Brand Emblem",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.fillMaxSize()
-                )
-                // Soft diagonal metallic sheen sweep (not a bright flash)
-                if (shimmerT in 0.01f..0.99f) {
-                    Canvas(modifier = Modifier.fillMaxSize()) {
-                        val sx = -size.width * 0.6f + shimmerT * size.width * 2.2f
+                Canvas(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .semantics { contentDescription = "SOLDIER Shield Emblem" }
+                ) {
+                    val w = size.width
+                    val h = size.height
+
+                    // Outer armored shield silhouette
+                    val shieldPath = Path().apply {
+                        moveTo(w * 0.50f, h * 0.06f)
+                        lineTo(w * 0.88f, h * 0.21f)
+                        lineTo(w * 0.83f, h * 0.60f)
+                        lineTo(w * 0.50f, h * 0.94f)
+                        lineTo(w * 0.17f, h * 0.60f)
+                        lineTo(w * 0.12f, h * 0.21f)
+                        close()
+                    }
+                    drawPath(
+                        path = shieldPath,
+                        brush = Brush.verticalGradient(
+                            listOf(Color(0xFF0E3930), Color(0xFF051814))
+                        )
+                    )
+                    drawPath(
+                        path = shieldPath,
+                        brush = Brush.linearGradient(
+                            listOf(forgedGold, brightEmerald, forgedGold)
+                        ),
+                        style = Stroke(width = 4.5f, join = StrokeJoin.Round)
+                    )
+
+                    // Inner recessed shield frame
+                    val innerShield = Path().apply {
+                        moveTo(w * 0.50f, h * 0.16f)
+                        lineTo(w * 0.77f, h * 0.27f)
+                        lineTo(w * 0.73f, h * 0.57f)
+                        lineTo(w * 0.50f, h * 0.82f)
+                        lineTo(w * 0.27f, h * 0.57f)
+                        lineTo(w * 0.23f, h * 0.27f)
+                        close()
+                    }
+                    drawPath(
+                        path = innerShield,
+                        color = forgedGold.copy(alpha = 0.28f),
+                        style = Stroke(width = 2.0f, join = StrokeJoin.Round)
+                    )
+
+                    // Twin forged-gold tactical chevron rank bars inside crest
+                    val upperChevron = Path().apply {
+                        moveTo(w * 0.31f, h * 0.48f)
+                        lineTo(w * 0.50f, h * 0.31f)
+                        lineTo(w * 0.69f, h * 0.48f)
+                    }
+                    val lowerChevron = Path().apply {
+                        moveTo(w * 0.34f, h * 0.61f)
+                        lineTo(w * 0.50f, h * 0.46f)
+                        lineTo(w * 0.66f, h * 0.61f)
+                    }
+                    drawPath(
+                        path = upperChevron,
+                        brush = Brush.horizontalGradient(listOf(forgedGold, Color(0xFFFFEAB5), forgedGold)),
+                        style = Stroke(width = 7.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+                    drawPath(
+                        path = lowerChevron,
+                        color = brightEmerald,
+                        style = Stroke(width = 6.0f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+                    )
+
+                    // Subtle center star diamond
+                    val diamond = Path().apply {
+                        moveTo(w * 0.50f, h * 0.63f)
+                        lineTo(w * 0.55f, h * 0.69f)
+                        lineTo(w * 0.50f, h * 0.75f)
+                        lineTo(w * 0.45f, h * 0.69f)
+                        close()
+                    }
+                    drawPath(diamond, forgedGold)
+
+                    // Smooth metallic sheen sweep
+                    if (shimmerT in 0.01f..0.99f) {
+                        val sx = -w * 0.5f + shimmerT * w * 2.0f
                         drawRect(
                             brush = Brush.linearGradient(
-                                colors = listOf(
-                                    Color.Transparent,
-                                    Color(0x48FFEAB5),
-                                    Color.Transparent
-                                ),
-                                start = Offset(sx - 60f, 0f),
-                                end = Offset(sx + 60f, size.height)
+                                colors = listOf(Color.Transparent, Color(0x38FFEAB5), Color.Transparent),
+                                start = Offset(sx - 44f, 0f),
+                                end = Offset(sx + 44f, h)
                             )
                         )
                     }
@@ -486,86 +466,78 @@ fun WarriorLaunchIntro(
 
             Spacer(modifier = Modifier.height(26.dp))
 
-            // Staggered Bilingual International Brand Identity
             Column(
                 horizontalAlignment = Alignment.CenterHorizontally,
-                modifier = Modifier
-                    .padding(horizontal = 24.dp)
-                    .graphicsLayer {
-                        alpha = wordmarkT
-                        translationY = (1f - wordmarkT) * 28f
-                    }
+                modifier = Modifier.graphicsLayer {
+                    alpha = titleT
+                    translationY = (1f - titleT) * 26f
+                }
             ) {
                 Text(
-                    text = "FOCUS  •  DISCIPLINE  •  PROTECTION",
+                    text = "${strings.introPillarDiscipline}  •  ${strings.introPillarWellbeing}  •  ${strings.introPillarSafety}",
                     style = MaterialTheme.typography.labelSmall.copy(
-                        letterSpacing = 2.2.sp,
-                        fontWeight = FontWeight.Medium
+                        letterSpacing = 1.8.sp,
+                        fontWeight = FontWeight.SemiBold
                     ),
-                    color = luminousEmerald,
+                    color = brightEmerald,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(8.dp))
+                Spacer(modifier = Modifier.height(10.dp))
                 Text(
-                    text = "আত্মার প্রহরী",
-                    style = MaterialTheme.typography.headlineLarge.copy(
-                        fontWeight = FontWeight.ExtraBold,
-                        letterSpacing = 0.8.sp
+                    text = strings.appName,
+                    style = MaterialTheme.typography.displayLarge.copy(
+                        fontSize = 38.sp,
+                        lineHeight = 42.sp,
+                        fontWeight = FontWeight.Black,
+                        letterSpacing = 8.sp
                     ),
-                    color = Color(0xFFFDF8EC),
+                    color = ivory,
                     textAlign = TextAlign.Center
                 )
-                Spacer(modifier = Modifier.height(2.dp))
+                Spacer(modifier = Modifier.height(6.dp))
                 Text(
-                    text = "ATTAR PROHORI",
-                    style = MaterialTheme.typography.titleMedium.copy(
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = 5.2.sp
+                    text = strings.tagline,
+                    style = MaterialTheme.typography.bodySmall.copy(
+                        fontWeight = FontWeight.Medium,
+                        letterSpacing = 0.4.sp
                     ),
-                    color = champagneGold,
+                    color = forgedGold.copy(alpha = 0.92f),
                     textAlign = TextAlign.Center
                 )
             }
         }
 
-        // 5. Bottom Phase Tagline & Champagne-Gold Hairline Progress
+        // 4. Bottom localized phase tagline & forged-gold hairline progress bar
         Column(
             modifier = Modifier
                 .align(Alignment.BottomCenter)
                 .fillMaxWidth()
                 .navigationBarsPadding()
-                .padding(horizontal = 28.dp, vertical = 30.dp),
+                .padding(horizontal = 28.dp, vertical = 32.dp),
             horizontalAlignment = Alignment.CenterHorizontally
         ) {
             Text(
-                text = phaseSubtitleBn,
-                style = MaterialTheme.typography.bodyMedium.copy(fontWeight = FontWeight.SemiBold),
-                color = Color(0xFFF3E8C8),
-                textAlign = TextAlign.Center
-            )
-            Spacer(modifier = Modifier.height(4.dp))
-            Text(
                 text = phaseTagline,
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 2.8.sp,
-                    fontWeight = FontWeight.Medium
+                style = MaterialTheme.typography.titleSmall.copy(
+                    letterSpacing = 1.4.sp,
+                    fontWeight = FontWeight.SemiBold
                 ),
-                color = champagneGold.copy(alpha = 0.92f),
+                color = ivory.copy(alpha = 0.92f),
                 textAlign = TextAlign.Center
             )
             Spacer(modifier = Modifier.height(14.dp))
             Box(
                 modifier = Modifier
-                    .fillMaxWidth(0.52f)
-                    .height(2.5.dp)
-                    .background(Color(0x2EFFFFFF), RoundedCornerShape(999.dp))
+                    .fillMaxWidth(0.56f)
+                    .height(3.dp)
+                    .background(Color(0x28FFFFFF), RoundedCornerShape(999.dp))
             ) {
                 Box(
                     modifier = Modifier
                         .fillMaxWidth(p.coerceIn(0f, 1f))
-                        .height(2.5.dp)
+                        .height(3.dp)
                         .background(
-                            Brush.horizontalGradient(listOf(luminousEmerald, champagneGold)),
+                            Brush.horizontalGradient(listOf(brightEmerald, forgedGold)),
                             RoundedCornerShape(999.dp)
                         )
                 )

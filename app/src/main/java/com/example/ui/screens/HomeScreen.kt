@@ -394,7 +394,7 @@ fun HomeScreen(
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                                    contentDescription = "Attar Prohori Brand Logo",
+                                    contentDescription = "SOLDIER Brand Logo",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
                                         .fillMaxSize()
@@ -403,13 +403,13 @@ fun HomeScreen(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = userDisplayName?.takeIf { it.isNotBlank() } ?: "Attar Prohori",
+                                    text = userDisplayName?.takeIf { it.isNotBlank() } ?: com.example.i18n.LocalAppStrings.current.appName,
                                     style = MaterialTheme.typography.titleMedium,
                                     color = InkPrimary,
                                     maxLines = 1
                                 )
                                 Text(
-                                    text = userEmail?.takeIf { it.isNotBlank() } ?: "Digital Self-Control",
+                                    text = userEmail?.takeIf { it.isNotBlank() } ?: com.example.i18n.LocalAppStrings.current.tagline,
                                     style = MaterialTheme.typography.bodySmall,
                                     color = InkSecondary,
                                     maxLines = 1
@@ -655,7 +655,7 @@ fun HomeScreen(
                                     ) {
                                         Image(
                                             painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                                            contentDescription = "Attar Prohori Emblem",
+                                            contentDescription = "SOLDIER Emblem",
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
                                                 .fillMaxSize()
@@ -667,20 +667,20 @@ fun HomeScreen(
                                         verticalArrangement = Arrangement.Center
                                     ) {
                                         Text(
-                                            text = "আত্মার প্রহরী",
+                                            text = com.example.i18n.LocalAppStrings.current.appName,
                                             style = MaterialTheme.typography.titleMedium.copy(
                                                 fontWeight = FontWeight.ExtraBold,
-                                                letterSpacing = 0.4.sp
+                                                letterSpacing = 2.6.sp
                                             ),
                                             color = PureWhite,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
                                         Text(
-                                            text = "ATTAR PROHORI",
+                                            text = com.example.i18n.LocalAppStrings.current.tagline,
                                             style = MaterialTheme.typography.labelSmall.copy(
-                                                fontWeight = FontWeight.Bold,
-                                                letterSpacing = 2.0.sp
+                                                fontWeight = FontWeight.Medium,
+                                                letterSpacing = 0.2.sp
                                             ),
                                             color = Color(0xFFF3D58D),
                                             maxLines = 1,

@@ -749,7 +749,7 @@ class GuardPreferences(private val context: Context) {
             customFilterFiveHourLock = prefs[Keys.CUSTOM_FILTER_FIVE_HOUR] ?: false,
             focusSessionEndMillis = prefs[Keys.FOCUS_SESSION_END_MILLIS] ?: 0L,
             focusSessionLabel = prefs[Keys.FOCUS_SESSION_LABEL] ?: "",
-            language = prefs[Keys.LANGUAGE] ?: "en",
+            language = com.attarprohori.shared.GlobalLanguageCatalog.normalizeCode(prefs[Keys.LANGUAGE]),
             dailyChallengeDateKey = prefs[Keys.DAILY_CHALLENGE_DATE] ?: "",
             dailyChallengeStreak = prefs[Keys.DAILY_CHALLENGE_STREAK] ?: 0,
             studyLockEnabled = prefs[Keys.STUDY_LOCK_ENABLED] ?: false,
@@ -1358,8 +1358,9 @@ class GuardPreferences(private val context: Context) {
     }
 
     suspend fun setLanguage(languageCode: String) {
+        val normalized = com.attarprohori.shared.GlobalLanguageCatalog.normalizeCode(languageCode)
         context.guardDataStore.edit { prefs ->
-            prefs[Keys.LANGUAGE] = languageCode
+            prefs[Keys.LANGUAGE] = normalized
         }
     }
 

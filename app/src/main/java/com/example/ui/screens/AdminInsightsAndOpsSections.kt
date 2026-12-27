@@ -503,7 +503,7 @@ internal fun AdminGlobalAnalyticsSection(state: AdminDashboardUiState.Ready) {
         // Revenue & Content Engagement Overview
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                M3KpiCard("Approved Sales", "৳${a.approvedRevenueBdt}", "${a.approvedPayments} ok • ${a.rejectedPayments} rej", GuardGreen, Icons.Rounded.CloudDone, Modifier.weight(1f))
+                M3KpiCard("Approved Sales", "BDT ${a.approvedRevenueBdt}", "${a.approvedPayments} ok • ${a.rejectedPayments} rej", GuardGreen, Icons.Rounded.CloudDone, Modifier.weight(1f))
                 M3KpiCard("Hope Stats", "${a.activeMotivations}/${a.totalMotivations}", "${a.scheduledMotivations} sched • ${a.expiredMotivations} exp", NeonPurple, Icons.Rounded.Security, Modifier.weight(1f))
             }
         }

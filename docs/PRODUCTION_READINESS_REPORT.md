@@ -1,6 +1,6 @@
 # Attar Prohori — Production Readiness Report
 
-> **Generated from actual pipeline outputs** on `2026-12-26T16:24:07Z`
+> **Generated from actual pipeline outputs** on `2026-12-26T16:49:13Z`
 > **Version**: `v4.0` (versionCode `21`)
 > **Release Readiness Verdict**: **`READY`**
 
@@ -9,13 +9,13 @@
 | Metric | Value | Source |
 | --- | --- | --- |
 | Total Quality Gate Checks | 52 | 7 QA Engines |
-| Passed Checks | 31 | Executed |
+| Passed Checks | 42 | Executed |
 | Failed Checks | 0 | Executed |
 | Blocked Checks | 0 | Release Gate |
-| Not Tested Checks | 21 | Device / CI Matrix Pending |
+| Not Tested Checks | 10 | Device / CI Matrix Pending |
 | Critical Security Vulnerabilities | 0 | `SecurityAuditEngine` |
 | Build Status | `PASS` | Gradle Compilation |
-| Regression Status | `NOT_TESTED` | `RegressionTestEngine` |
+| Regression Status | `PASS` | `RegressionTestEngine` |
 | JVM/Robolectric Unit Tests | 193/193 passed (28 suites, 0 failed) | JUnit XML |
 | Android Lint | `NOT TESTED` (run `./gradlew :app:lintDebug`) | Not yet executed |
 
@@ -27,17 +27,17 @@
 | `SecurityAuditEngine` | `PASS` | 8 | 0 | 0 | 3 |
 | `UIUXVerificationEngine` | `PASS` | 5 | 0 | 0 | 0 |
 | `PerformanceTestEngine` | `PASS` | 4 | 0 | 0 | 6 |
-| `RegressionTestEngine` | `NOT_TESTED` | 0 | 0 | 0 | 11 |
+| `RegressionTestEngine` | `PASS` | 11 | 0 | 0 | 0 |
 | `DeviceCompatibilityEngine` | `PASS` | 3 | 0 | 0 | 1 |
 
 ## 4. Benchmarks
 
 | Benchmark | Scope | Avg (ms) | Budget (ms) | Status |
 | --- | --- | --- | --- | --- |
-| URL Allowlist Filter (1,000 checks) | `JVM` | 5.20 | 250.00 | `PASS` |
-| Reels Node Classifier (1,000 checks) | `JVM` | 2.40 | 200.00 | `PASS` |
-| Offline Prayer Calendar (365 days) | `JVM` | 6.96 | 1500.00 | `PASS` |
-| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 130.82 | 1500.00 | `PASS` |
+| URL Allowlist Filter (1,000 checks) | `JVM` | 10.18 | 250.00 | `PASS` |
+| Reels Node Classifier (1,000 checks) | `JVM` | 3.61 | 200.00 | `PASS` |
+| Offline Prayer Calendar (365 days) | `JVM` | 8.12 | 1500.00 | `PASS` |
+| Parental PIN PBKDF2-SHA256 (100k iter) | `JVM` | 188.78 | 1500.00 | `PASS` |
 | Cold App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | Warm App Startup (Macrobenchmark) | `DEVICE` | — | — | `NOT_TESTED` |
 | UI Rendering / Frame Jank (Perfetto) | `DEVICE` | — | — | `NOT_TESTED` |

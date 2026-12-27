@@ -138,7 +138,11 @@ fun AuthScreen(
                     modifier = Modifier.size(32.dp)
                 )
                 Text(
-                    text = if (isSigningIn) "Signing in..." else "Preparing Attar Prohori...",
+                    text = if (isSigningIn) {
+                        com.example.i18n.LocalAppStrings.current.authSigningIn
+                    } else {
+                        com.example.i18n.LocalAppStrings.current.authPreparing
+                    },
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f)
                 )
@@ -218,7 +222,7 @@ fun AuthScreen(
                 ) {
                     Image(
                         painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                        contentDescription = "Attar Prohori Logo",
+                        contentDescription = "SOLDIER Logo",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.fillMaxSize()
                     )
@@ -226,16 +230,16 @@ fun AuthScreen(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "ATTAR PROHORI",
+                        text = com.example.i18n.LocalAppStrings.current.appName,
                         style = MaterialTheme.typography.titleLarge.copy(
                             fontWeight = FontWeight.Black,
-                            letterSpacing = 0.8.sp
+                            letterSpacing = 2.4.sp
                         ),
                         color = InkPrimary
                     )
                     Text(
-                        text = "HIKMATIX • Digital Self-Control System",
-                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.5.sp),
+                        text = com.example.i18n.LocalAppStrings.current.authTagline,
+                        style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 0.4.sp),
                         color = DeepEmerald
                     )
                 }

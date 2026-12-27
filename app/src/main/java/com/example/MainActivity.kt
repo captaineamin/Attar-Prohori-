@@ -49,6 +49,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -64,9 +65,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.example.i18n.AppLanguagePreferences
+import com.example.i18n.LocalAppLanguage
+import com.example.i18n.LocalAppStrings
+import com.example.i18n.LocalIsAppRtl
+import com.example.i18n.LocalizationEngine
+import com.example.i18n.Phase1LanguagePacks
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
@@ -168,12 +177,19 @@ class MainActivity : ComponentActivity() {
         runCatching { (application as? HikmatixApp)?.ensureUnlockedStorageInitialized() }
         val initialMode = runCatching { HikmatixThemePreferences.init(this) }
             .getOrDefault(HikmatixThemeMode.SYSTEM)
+        val initialLang = runCatching { AppLanguagePreferences.init(this) }
+            .getOrDefault("en")
         pendingSubRouteState = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
         val darkBarStyle = SystemBarStyle.dark(AndroidColor.TRANSPARENT)
         runCatching { enableEdgeToEdge(statusBarStyle = darkBarStyle, navigationBarStyle = darkBarStyle) }
 
         setContent {
             val themeMode by HikmatixThemePreferences.modeFlow.collectAsStateWithLifecycle(initialValue = initialMode)
+            val activeLanguage by AppLanguagePreferences.languageFlow.collectAsStateWithLifecycle(initialValue = initialLang)
+            val appStrings = remember(activeLanguage) { LocalizationEngine.resolveStrings(activeLanguage) }
+            val isRtl = remember(activeLanguage) { LocalizationEngine.isRtl(activeLanguage) }
+            val scriptTypography = remember(activeLanguage) { LocalizationEngine.typographyForLanguage(activeLanguage) }
+            val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
             val systemDark = isSystemInDarkTheme()
             val resolvedIsDark = when (themeMode) {
                 HikmatixThemeMode.SYSTEM -> systemDark
@@ -191,15 +207,22 @@ class MainActivity : ComponentActivity() {
                 }
                 enableEdgeToEdge(statusBarStyle = style, navigationBarStyle = style)
             }
-            HikmatixGuardTheme(themeMode = themeMode) {
-                HikmatixAuthRoot(
-                    initialSubRoute = pendingSubRouteState,
-                    onSubRouteConsumed = { pendingSubRouteState = null },
-                    themeMode = themeMode,
-                    onSelectThemeMode = { mode -> HikmatixThemePreferences.setMode(this@MainActivity, mode) },
-                    showColdIntro = isColdIntroVisible,
-                    onColdIntroFinished = { isColdIntroVisible = false }
-                )
+            CompositionLocalProvider(
+                LocalAppLanguage provides activeLanguage,
+                LocalAppStrings provides appStrings,
+                LocalIsAppRtl provides isRtl,
+                LocalLayoutDirection provides layoutDirection
+            ) {
+                HikmatixGuardTheme(themeMode = themeMode, typography = scriptTypography) {
+                    HikmatixAuthRoot(
+                        initialSubRoute = pendingSubRouteState,
+                        onSubRouteConsumed = { pendingSubRouteState = null },
+                        themeMode = themeMode,
+                        onSelectThemeMode = { mode -> HikmatixThemePreferences.setMode(this@MainActivity, mode) },
+                        showColdIntro = isColdIntroVisible,
+                        onColdIntroFinished = { isColdIntroVisible = false }
+                    )
+                }
             }
         }
     }
@@ -459,6 +482,11 @@ fun HikmatixMainApp(
     val navController = rememberNavController()
 
     val settings by viewModel.settings.collectAsStateWithLifecycle()
+    LaunchedEffect(settings.language) {
+        if (AppLanguagePreferences.languageFlow.value != settings.language) {
+            AppLanguagePreferences.setLanguage(app, settings.language)
+        }
+    }
     val alarms by viewModel.alarms.collectAsStateWithLifecycle()
     val ayahs by viewModel.ayahs.collectAsStateWithLifecycle()
     val activeFiveHourLocks by viewModel.activeFiveHourLocks.collectAsStateWithLifecycle()
@@ -637,11 +665,12 @@ fun HikmatixMainApp(
             }
 
             else -> {
+                val strings = LocalAppStrings.current
                 val navItems = listOf(
-                    BottomNavItem(Routes.HOME, "Home", Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
-                    BottomNavItem(Routes.USAGE_REPORT, "Usage", Icons.Rounded.BarChart, Icons.Outlined.BarChart, "nav_usage"),
-                    BottomNavItem(Routes.SCHEDULE, "Schedule", Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth, "nav_schedule"),
-                    BottomNavItem(Routes.SETTINGS, "Settings", Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
+                    BottomNavItem(Routes.HOME, strings.navHome, Icons.Rounded.Home, Icons.Outlined.Home, "nav_home"),
+                    BottomNavItem(Routes.USAGE_REPORT, strings.navUsage, Icons.Rounded.BarChart, Icons.Outlined.BarChart, "nav_usage"),
+                    BottomNavItem(Routes.SCHEDULE, strings.navSchedule, Icons.Rounded.CalendarMonth, Icons.Outlined.CalendarMonth, "nav_schedule"),
+                    BottomNavItem(Routes.SETTINGS, strings.navSettings, Icons.Rounded.Settings, Icons.Outlined.Settings, "nav_settings")
                 )
 
                 val navBackStackEntry by navController.currentBackStackEntryAsState()
@@ -903,6 +932,7 @@ fun HikmatixMainApp(
                             isAdmin = isAdmin,
                             themeMode = themeMode,
                             onSelectThemeMode = onSelectThemeMode,
+                            onSelectLanguage = viewModel::setLanguage,
                             onOpenAdminPanel = { navController.navigate(Routes.ADMIN_PANEL) },
                             onOpenUpgradePro = {
                                 upgradePromptFeature = null
@@ -942,35 +972,42 @@ fun HikmatixMainApp(
                             val adminUiState by adminViewModel.dashboardState.collectAsStateWithLifecycle()
                             val adminBusy by adminViewModel.isBusy.collectAsStateWithLifecycle()
                             val adminStatusMsg by adminViewModel.statusMessage.collectAsStateWithLifecycle()
-                            AdminDashboardScreen(
-                                language = settings.language,
-                                adminEmail = currentUser.email ?: AdminConfig.ADMIN_EMAIL,
-                                uiState = adminUiState,
-                                isBusy = adminBusy,
-                                statusMessage = adminStatusMsg,
-                                onDismissStatus = adminViewModel::clearStatusMessage,
-                                onUpdateUserEntitlement = adminViewModel::updateUserEntitlement,
-                                onPublishNotice = adminViewModel::publishGlobalNotice,
-                                onAddGlobalRule = adminViewModel::addGlobalBlockedItem,
-                                onRemoveGlobalRule = adminViewModel::removeGlobalBlockedItem,
-                                onSaveCommerceConfig = adminViewModel::saveCommerceConfig,
-                                onApprovePayment = adminViewModel::approvePaymentRequest,
-                                onRejectPayment = adminViewModel::rejectPaymentRequest,
-                                onCreateLicenseCode = adminViewModel::createLicenseCode,
-                                onToggleLicenseActive = adminViewModel::toggleLicenseCodeActive,
-                                onDeleteLicenseCode = adminViewModel::deleteLicenseCode,
-                                onSaveMotivation = adminViewModel::saveMotivationCampaign,
-                                onToggleMotivationActive = adminViewModel::toggleMotivationActive,
-                                onDeleteMotivation = adminViewModel::deleteMotivation,
-                                onSaveRemoteConfig = adminViewModel::saveRemoteSystemConfig,
-                                onUpdateSupportTicket = adminViewModel::updateSupportTicket,
-                                onDeleteSupportTicket = adminViewModel::deleteSupportTicket,
-                                onOpenParentalControl = { navController.navigate(Routes.PARENTAL_CONTROL) },
-                                onOpenCampusControl = { navController.navigate(Routes.CAMPUS_CONTROL) },
-                                onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
-                                onRecordQaException = adminViewModel::recordQaException,
-                                onBack = { navController.popBackStack() }
-                            )
+                            CompositionLocalProvider(
+                                LocalLayoutDirection provides LayoutDirection.Ltr,
+                                LocalAppLanguage provides "en",
+                                LocalAppStrings provides Phase1LanguagePacks.English,
+                                LocalIsAppRtl provides false
+                            ) {
+                                AdminDashboardScreen(
+                                    language = "en",
+                                    adminEmail = currentUser.email ?: AdminConfig.ADMIN_EMAIL,
+                                    uiState = adminUiState,
+                                    isBusy = adminBusy,
+                                    statusMessage = adminStatusMsg,
+                                    onDismissStatus = adminViewModel::clearStatusMessage,
+                                    onUpdateUserEntitlement = adminViewModel::updateUserEntitlement,
+                                    onPublishNotice = adminViewModel::publishGlobalNotice,
+                                    onAddGlobalRule = adminViewModel::addGlobalBlockedItem,
+                                    onRemoveGlobalRule = adminViewModel::removeGlobalBlockedItem,
+                                    onSaveCommerceConfig = adminViewModel::saveCommerceConfig,
+                                    onApprovePayment = adminViewModel::approvePaymentRequest,
+                                    onRejectPayment = adminViewModel::rejectPaymentRequest,
+                                    onCreateLicenseCode = adminViewModel::createLicenseCode,
+                                    onToggleLicenseActive = adminViewModel::toggleLicenseCodeActive,
+                                    onDeleteLicenseCode = adminViewModel::deleteLicenseCode,
+                                    onSaveMotivation = adminViewModel::saveMotivationCampaign,
+                                    onToggleMotivationActive = adminViewModel::toggleMotivationActive,
+                                    onDeleteMotivation = adminViewModel::deleteMotivation,
+                                    onSaveRemoteConfig = adminViewModel::saveRemoteSystemConfig,
+                                    onUpdateSupportTicket = adminViewModel::updateSupportTicket,
+                                    onDeleteSupportTicket = adminViewModel::deleteSupportTicket,
+                                    onOpenParentalControl = { navController.navigate(Routes.PARENTAL_CONTROL) },
+                                    onOpenCampusControl = { navController.navigate(Routes.CAMPUS_CONTROL) },
+                                    onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
+                                    onRecordQaException = adminViewModel::recordQaException,
+                                    onBack = { navController.popBackStack() }
+                                )
+                            }
                         } else {
                             LaunchedEffect(Unit) {
                                 navController.popBackStack()

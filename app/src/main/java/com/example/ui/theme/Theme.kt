@@ -128,6 +128,7 @@ object HikmatixThemePreferences {
 @Composable
 fun HikmatixGuardTheme(
     themeMode: HikmatixThemeMode = HikmatixThemeState.mode,
+    typography: androidx.compose.material3.Typography = HikmatixTypography,
     content: @Composable () -> Unit
 ) {
     val systemDark = isSystemInDarkTheme()
@@ -143,7 +144,7 @@ fun HikmatixGuardTheme(
     CompositionLocalProvider(LocalHikmatixPalette provides activePalette) {
         MaterialTheme(
             colorScheme = activeScheme,
-            typography = HikmatixTypography,
+            typography = typography,
             shapes = HikmatixShapes,
             content = content
         )

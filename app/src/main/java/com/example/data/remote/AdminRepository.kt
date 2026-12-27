@@ -488,7 +488,7 @@ class AdminRepository(
                 action = "PAYMENT_APPROVE",
                 module = "PAYMENTS",
                 targetId = req.id,
-                summary = "Approved ${req.method} ${req.trxId} (৳${req.amountBdt}) for ${req.userName} • ${tier.code}"
+                summary = "Approved ${req.method} ${req.trxId} (BDT ${req.amountBdt}) for ${req.userName} • ${tier.code}"
             )
             Result.success(Unit)
         } catch (e: CancellationException) {

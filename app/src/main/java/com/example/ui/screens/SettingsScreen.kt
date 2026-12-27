@@ -91,6 +91,7 @@ fun SettingsScreen(
     isAdmin: Boolean = false,
     themeMode: HikmatixThemeMode = HikmatixThemeState.mode,
     onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
+    onSelectLanguage: (String) -> Unit = {},
     onOpenAdminPanel: () -> Unit = {},
     onOpenUpgradePro: () -> Unit = {},
     onOpenActivationGuide: () -> Unit = {},
@@ -99,12 +100,17 @@ fun SettingsScreen(
     onRefreshPermissions: () -> Unit
 ) {
     val context = LocalContext.current
+    val strings = com.example.i18n.LocalAppStrings.current
+    val activeLangSpec = remember(settings.language) {
+        com.attarprohori.shared.GlobalLanguageCatalog.resolveLanguage(settings.language)
+    }
     val integrityReport = remember(context) { AppIntegrityHelper.inspectAppIntegrity(context) }
     val clipboard = LocalClipboardManager.current
     val hasPro = settings.hasActivePro()
     val isProOrAdmin = isAdmin || hasPro
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
     var supportCopied by remember { mutableStateOf(false) }
 
     val deviceAdminLauncher = rememberLauncherForActivityResult(
@@ -126,14 +132,14 @@ fun SettingsScreen(
         ) {
             Column(modifier = Modifier.padding(horizontal = 16.dp, vertical = 10.dp)) {
                 Text(
-                    text = "Settings & System",
+                    text = strings.settingsTitle,
                     style = MaterialTheme.typography.headlineMedium,
                     color = InkPrimary,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
                 )
                 Text(
-                    text = "ATTAR PROHORI • v${BuildConfig.VERSION_NAME}",
+                    text = "${strings.appName} • v${BuildConfig.VERSION_NAME}",
                     style = MaterialTheme.typography.bodySmall,
                     color = InkSecondary,
                     maxLines = 1,
@@ -165,12 +171,12 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Appearance",
+                                        text = strings.appearanceTitle,
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = InkPrimary
                                     )
                                     Text(
-                                        text = "Choose Light, Dark, or follow your phone setting",
+                                        text = strings.appearanceSubtitle,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = InkSecondary
                                     )
@@ -213,6 +219,66 @@ fun SettingsScreen(
                                         }
                                     }
                                 }
+                            }
+                        }
+                    }
+                }
+                item {
+                    Surface(
+                        onClick = { showLanguageSheet = true },
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("settings_language_picker_button"),
+                        shape = RoundedCornerShape(18.dp),
+                        color = SurfaceCard,
+                        border = BorderStroke(1.dp, BorderLight),
+                        shadowElevation = 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(16.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Column(
+                                modifier = Modifier.weight(1f),
+                                verticalArrangement = Arrangement.spacedBy(3.dp)
+                            ) {
+                                Text(
+                                    text = strings.languageTitle,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                    color = InkPrimary
+                                )
+                                Text(
+                                    text = "${activeLangSpec.nativeName} (${activeLangSpec.englishName}) • ${activeLangSpec.script.fontLabel}",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = InkSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                                Text(
+                                    text = strings.languageSubtitle,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkSecondary,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
+                                )
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            Column(
+                                horizontalAlignment = Alignment.End,
+                                verticalArrangement = Arrangement.spacedBy(4.dp)
+                            ) {
+                                StatusPill(
+                                    text = activeLangSpec.code.uppercase() + if (activeLangSpec.isRtl) " • RTL" else "",
+                                    color = GuardGreenSoft
+                                )
+                                Text(
+                                    text = strings.offlinePackReady,
+                                    style = MaterialTheme.typography.labelSmall,
+                                    color = InkSecondary
+                                )
                             }
                         }
                     }
@@ -847,12 +913,12 @@ fun SettingsScreen(
             title = { Text("Privacy Policy & On-Device Shield") },
             text = {
                 Text(
-                    "Attar Prohori processes screen visual checks, adult domain filtering, notification batching, and app locks 100% locally on your device. No screen images, browsing history, notification contents, or personal files are uploaded to any server.\n\nPrivate DNS Protection: When you configure Android Private DNS to family.adguard-dns.com, your device resolves DNS safely without requiring a battery-draining VPN service.\n\nGoogle Sign-In and Firestore store only your account profile, custom rules, parental pairing policies, and subscription status."
+                    "SOLDIER processes screen visual checks, adult domain filtering, notification batching, and app locks 100% locally on your device. No screen images, browsing history, notification contents, or personal files are uploaded to any server.\n\nPrivate DNS Protection: When you configure Android Private DNS to family.adguard-dns.com, your device resolves DNS safely without requiring a battery-draining VPN service.\n\nGoogle Sign-In and Firestore store only your account profile, custom rules, parental pairing policies, and subscription status."
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showPrivacyDialog = false }) {
-                    Text("Close")
+                    Text(strings.close)
                 }
             }
         )
@@ -861,17 +927,25 @@ fun SettingsScreen(
     if (showTermsDialog) {
         AlertDialog(
             onDismissRequest = { showTermsDialog = false },
-            title = { Text("Terms & Subscription Policy") },
+            title = { Text(strings.termsOfUse) },
             text = {
                 Text(
-                    "All Attar Prohori protection, alarm, focus, and study features require an active Pro subscription activated via bKash/Nagad TrxID verification or a valid license key. When a Pro term expires, app locks and Smart Study Lock disengage automatically so you are never locked out."
+                    "All SOLDIER protection, alarm, focus, and study features require an active Pro subscription activated via bKash/Nagad TrxID verification or a valid license key. When a Pro term expires, app locks and Smart Study Lock disengage automatically so you are never locked out."
                 )
             },
             confirmButton = {
                 TextButton(onClick = { showTermsDialog = false }) {
-                    Text("Close")
+                    Text(strings.close)
                 }
             }
+        )
+    }
+
+    if (showLanguageSheet) {
+        com.example.ui.components.GlobalLanguageSelectorSheet(
+            selectedCode = settings.language,
+            onSelectLanguage = onSelectLanguage,
+            onDismiss = { showLanguageSheet = false }
         )
     }
 }
