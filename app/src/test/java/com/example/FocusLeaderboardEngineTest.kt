@@ -57,8 +57,8 @@ class FocusLeaderboardEngineTest {
 
     @Test
     fun maskedCodename_isDeterministicAndHidesPersonalEmail() {
-        val c1 = FocusLeaderboardEngine.generateMaskedCodename("mstrotnakhatun24ph@gmail.com")
-        val c2 = FocusLeaderboardEngine.generateMaskedCodename("mstrotnakhatun24ph@gmail.com")
+        val c1 = FocusLeaderboardEngine.generateMaskedCodename("yeaminunstoppable@gmail.com")
+        val c2 = FocusLeaderboardEngine.generateMaskedCodename("yeaminunstoppable@gmail.com")
         assertEquals(c1, c2)
         assertFalse(c1.contains("@"))
         assertFalse(c1.contains("gmail", ignoreCase = true))

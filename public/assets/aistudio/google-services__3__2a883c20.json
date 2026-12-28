@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "926399041926",
+    "project_id": "soldier-abe1b",
+    "storage_bucket": "soldier-abe1b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:926399041926:android:241453ffa392953ebe1c07",
+        "android_client_info": {
+          "package_name": "com.hikmatix.soldier"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUElJhQdC-mAr5ZHIj9XjvbYUzUFQa_Vw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

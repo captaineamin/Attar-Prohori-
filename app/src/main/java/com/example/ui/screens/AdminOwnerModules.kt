@@ -110,8 +110,8 @@ internal const val ADMIN_TAB_CAMPUS_NAV = 102
 internal const val ADMIN_TAB_AP_HIF_NAV = 103
 
 internal val HIKMATIX_21_MODULES: List<AdminModuleSpec> = listOf(
-    AdminModuleSpec(1, "01", "Main Dashboard & Overview", "DAU, MAU, revenue, alerts, countries & activity", "LIVE", Icons.Rounded.BarChart, ADMIN_TAB_OVERVIEW),
-    AdminModuleSpec(2, "02", "Global User Management", "Filters, profile export, history, Pro & suspension", "LIVE", Icons.Rounded.Groups, ADMIN_TAB_USERS),
+    AdminModuleSpec(1, "01", "Main Dashboard & Overview", "DAU, MAU, shield adoption, alerts & activity", "LIVE", Icons.Rounded.BarChart, ADMIN_TAB_OVERVIEW),
+    AdminModuleSpec(2, "02", "Global User Management", "Filters, profile export, history & suspension", "LIVE", Icons.Rounded.Groups, ADMIN_TAB_USERS),
     AdminModuleSpec(3, "03", "APIC Intelligence Center", "Remote APIC toggle, DNS preset & AP-HIF link", "REMOTE", Icons.Rounded.Shield, ADMIN_TAB_SYSTEM),
     AdminModuleSpec(4, "04", "SIC Smart Intervention", "Global check-in, Hope & SIC intervention flags", "REMOTE", Icons.Rounded.Tune, ADMIN_TAB_SYSTEM),
     AdminModuleSpec(5, "05", "Hope & Motivation CMS", "Date/time schedule, campaigns & targeting", "LIVE", Icons.Rounded.NotificationsActive, ADMIN_TAB_MOTIVATIONS),
@@ -121,7 +121,7 @@ internal val HIKMATIX_21_MODULES: List<AdminModuleSpec> = listOf(
     AdminModuleSpec(9, "09", "Global Protection Rules", "Presets, search, domains & keywords sync", "LIVE", Icons.Rounded.Lock, ADMIN_TAB_RULES),
     AdminModuleSpec(10, "10", "Parental Control Hub", "Open family pairing & screen-limit manager", "LIVE", Icons.Rounded.VerifiedUser, ADMIN_TAB_PARENTAL_NAV),
     AdminModuleSpec(11, "11", "Campus & School Control", "Multi-tenant schools, teachers & exam lock", "LIVE", Icons.Rounded.School, ADMIN_TAB_CAMPUS_NAV),
-    AdminModuleSpec(12, "12", "Plans, Sales & Licenses", "Revenue KPIs, bKash/Nagad queue & keys", "LIVE", Icons.Rounded.Key, ADMIN_TAB_SALES),
+    AdminModuleSpec(12, "12", "Contest Access Mode", "Full access unlocked — payment gateway disabled", "LOCAL", Icons.Rounded.Key, ADMIN_TAB_OVERVIEW),
     AdminModuleSpec(13, "13", "Global Country & Lang", "User split by country, language & religion", "LIVE", Icons.Rounded.Language, ADMIN_TAB_ANALYTICS),
     AdminModuleSpec(14, "14", "Account & Data Requests", "Pre-filtered export & deletion request queue", "LIVE", Icons.Rounded.Edit, ADMIN_TAB_SUPPORT),
     AdminModuleSpec(15, "15", "AI & Python Backend", "FastAPI / Celery / external server status", "CLOUD OPT.", Icons.Rounded.CloudOff, ADMIN_TAB_CLOUD),
@@ -161,7 +161,6 @@ internal fun AdminExecutiveOverviewSection(
         buildList {
             if (cfg.emergencyShutdown) add("Emergency shutdown flag is active.")
             if (cfg.maintenanceMode) add("Maintenance banner is live across apps.")
-            if (a.pendingPayments > 0) add("${a.pendingPayments} pending bKash/Nagad payment(s) awaiting review.")
             if (a.openTickets > 0) add("${a.openTickets} open support ticket(s) in queue.")
             if (a.exportRequestsCount + a.deleteRequestsCount > 0) {
                 add("${a.exportRequestsCount} export & ${a.deleteRequestsCount} deletion request(s).")
@@ -220,7 +219,7 @@ internal fun AdminExecutiveOverviewSection(
         // KPI Bento Row 2
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                M3KpiCard("Revenue (BDT)", "BDT ${a.approvedRevenueBdt}", "${a.activePremiumUsers} Pro • ${a.pendingPayments} pend", AmberGold, Icons.Rounded.VerifiedUser, Modifier.weight(1f))
+                M3KpiCard("Shield Active", "${a.shieldEnabledUsers}/${a.totalUsers}", "Contest Mode • All Unlocked", GuardGreen, Icons.Rounded.VerifiedUser, Modifier.weight(1f))
                 M3KpiCard("Media & Views", "${a.totalContentViews}", "A:${a.audioAssetsCount} V:${a.videoAssetsCount} I:${a.imageAssetsCount}", NeonPurple, Icons.Rounded.NotificationsActive, Modifier.weight(1f))
             }
         }
@@ -324,7 +323,7 @@ internal fun AdminExecutiveOverviewSection(
                         AdminDistributionBar("Adult Blur ON", a.adultBlurUsers, a.totalUsers, NeonBlue)
                         AdminDistributionBar("Reels Block ON", a.reelsBlockUsers, a.totalUsers, NeonPurple)
                         Text(
-                            text = "Avg streak: ${String.format(java.util.Locale.US, "%.1f", a.avgStreak)}d • Saves: ${a.totalContentSaves} • Listens: ${a.totalContentListens} • Seats: ${a.usedLicenseSeats}/${a.totalLicenseSeats}",
+                            text = "Avg streak: ${String.format(java.util.Locale.US, "%.1f", a.avgStreak)}d • Saves: ${a.totalContentSaves} • Listens: ${a.totalContentListens}",
                             style = MaterialTheme.typography.labelSmall,
                             color = cs.onSurfaceVariant
                         )
@@ -371,7 +370,7 @@ internal fun AdminExecutiveOverviewSection(
                         TextButton(onClick = { onNavigateTab(ADMIN_TAB_SECURITY) }) { Text("View All") }
                     }
                     if (state.adminLogs.isEmpty()) {
-                        Text("No audit entries recorded yet. Every user, payment, license, CMS & config action logs here.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
+                        Text("No audit entries recorded yet. Every user, CMS, rule & config action logs here.", style = MaterialTheme.typography.bodySmall, color = cs.onSurfaceVariant)
                     } else {
                         state.adminLogs.take(4).forEach { log ->
                             Row(
@@ -487,7 +486,7 @@ internal fun Admin21ModuleDirectorySection(
                         StatusPill(text = "21/21", color = GuardGreen)
                     }
                     Text(
-                        text = "15 LIVE • 4 REMOTE • 1 LOCAL • 1 CLOUD OPT.",
+                        text = "14 LIVE • 4 REMOTE • 2 LOCAL • 1 CLOUD OPT.",
                         style = MaterialTheme.typography.labelSmall.copy(fontFamily = MonoFontFamily),
                         color = GuardGreen
                     )

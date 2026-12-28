@@ -192,7 +192,7 @@ test("Live Reading Room: signed-in leaderboard read and owner-only presence/stat
 
 test("Admin Panel: verified designated email vs unverified spoof & regular users", async () => {
   const ADMIN_UID = "admin_owner_1";
-  const ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
 
   const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
     email: "alice@example.com",
@@ -263,7 +263,7 @@ test("Admin Panel: verified designated email vs unverified spoof & regular users
       subscriptionTier: "YEARLY",
       subscriptionExpiresAtMillis: expiry,
       accountSuspended: true,
-      adminNote: "Paid via bKash",
+      adminNote: "Contest judge verified",
       updatedAt: new Date(Date.now() - 800),
     })
   );
@@ -332,64 +332,42 @@ test("Admin Panel: verified designated email vs unverified spoof & regular users
   );
 });
 
-test("Business Model: bKash/Nagad payment requests and atomic multi-seat license code redemption", async () => {
+test("Startup Contest Mode: payment_requests and license_codes are locked down", async () => {
   const ADMIN_UID = "admin_owner_1";
-  const ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com";
-  const DAVE_UID = "dave_hikmatix_4";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
 
   const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
     email: "alice@example.com",
-    email_verified: true,
-  }).firestore();
-  const bobDb = testEnv.authenticatedContext(BOB_UID, {
-    email: "bob@example.com",
-    email_verified: true,
-  }).firestore();
-  const charlieDb = testEnv.authenticatedContext(CHARLIE_UID, {
-    email: "charlie@example.com",
-    email_verified: true,
-  }).firestore();
-  const daveDb = testEnv.authenticatedContext(DAVE_UID, {
-    email: "dave@example.com",
     email_verified: true,
   }).firestore();
   const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
     email: ADMIN_EMAIL,
     email_verified: true,
   }).firestore();
-
   const ts = new Date(Date.now() - 5000);
 
-  // Create regular FREE profiles for Alice, Bob, Charlie, Dave
-  for (const [uid, db] of [
-    [ALICE_UID, aliceDb],
-    [BOB_UID, bobDb],
-    [CHARLIE_UID, charlieDb],
-    [DAVE_UID, daveDb],
-  ]) {
-    await assertSucceeds(
-      db.collection("users").doc(uid).set({
-        userId: uid,
-        displayName: uid,
-        email: `${uid}@example.com`,
-        language: "bn",
-        protectionEnabled: true,
-        adultBlurEnabled: true,
-        antiTamperEnabled: true,
-        customFilterFiveHourLock: false,
-        dailyChallengeStreak: 0,
-        isPremium: false,
-        subscriptionTier: "FREE",
-        subscriptionExpiresAtMillis: 0,
-        accountSuspended: false,
-        activeLicenseCode: "",
-        createdAt: ts,
-        updatedAt: ts,
-      })
-    );
-  }
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).set({
+      userId: ALICE_UID,
+      displayName: "Alice",
+      email: "alice@example.com",
+      language: "en",
+      protectionEnabled: true,
+      adultBlurEnabled: true,
+      antiTamperEnabled: true,
+      customFilterFiveHourLock: false,
+      dailyChallengeStreak: 0,
+      isPremium: false,
+      subscriptionTier: "FREE",
+      subscriptionExpiresAtMillis: 0,
+      accountSuspended: false,
+      activeLicenseCode: "",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
 
-  // Admin saves live pricing & payment numbers in /app_config/global
+  // Admin can update /app_config/global with zeroed contest pricing
   await assertSucceeds(
     adminDb.collection("app_config").doc("global").set({
       noticeTitle: "",
@@ -397,200 +375,50 @@ test("Business Model: bKash/Nagad payment requests and atomic multi-seat license
       noticeActive: false,
       globalBlockedDomains: [],
       globalBlockedKeywords: [],
-      monthlyPriceBdt: 99,
-      yearlyPriceBdt: 799,
-      lifetimePriceBdt: 1999,
-      bkashNumber: "01700000001",
-      nagadNumber: "01800000002",
-      supportContact: "mstrotnakhatun24ph@gmail.com",
+      monthlyPriceBdt: 0,
+      yearlyPriceBdt: 0,
+      lifetimePriceBdt: 0,
+      bkashNumber: "",
+      nagadNumber: "",
+      supportContact: ADMIN_EMAIL,
       updatedByUid: ADMIN_UID,
       updatedAt: ts,
     })
   );
   await assertSucceeds(aliceDb.collection("app_config").doc("global").get());
 
-  // Alice submits a valid PENDING bKash payment request
-  await assertSucceeds(
+  // Payment requests & license codes are completely locked down (read & write denied)
+  await assertFails(
     aliceDb.collection("payment_requests").doc("pay_alice_1").set({
       userId: ALICE_UID,
-      userName: "Alice",
-      userEmail: "alice@example.com",
-      planTier: "MONTHLY",
-      amountBdt: 99,
-      method: "BKASH",
-      senderNumber: "01712345678",
-      trxId: "TRX998877",
-      note: "Monthly subscription",
       status: "PENDING",
-      adminFeedback: "",
-      createdAt: ts,
-      updatedAt: ts,
     })
   );
-
-  // Alice CANNOT forge an APPROVED payment request or approve her own pending request
+  await assertFails(adminDb.collection("payment_requests").get());
+  await assertFails(adminDb.collection("license_codes").get());
   await assertFails(
-    aliceDb.collection("payment_requests").doc("pay_alice_spoof").set({
-      userId: ALICE_UID,
+    aliceDb.collection("license_codes").doc("TEST-CODE").collection("redemptions").doc(ALICE_UID).set({
+      uid: ALICE_UID,
+      code: "TEST-CODE",
       userName: "Alice",
-      userEmail: "alice@example.com",
-      planTier: "LIFETIME",
-      amountBdt: 1999,
-      method: "BKASH",
-      senderNumber: "01712345678",
-      trxId: "SPOOF123",
-      note: "",
-      status: "APPROVED",
-      adminFeedback: "",
-      createdAt: ts,
-      updatedAt: ts,
+      redeemedAt: ts,
     })
   );
+  // Client self-upgrade remains denied
   await assertFails(
-    aliceDb.collection("payment_requests").doc("pay_alice_1").update({
-      status: "APPROVED",
-      updatedAt: new Date(Date.now() - 1000),
-    })
-  );
-
-  // Bob CANNOT read or list Alice's payment request
-  await assertFails(bobDb.collection("payment_requests").doc("pay_alice_1").get());
-  await assertFails(bobDb.collection("payment_requests").get());
-
-  // Admin lists payment requests and atomically approves Alice's request + grants Pro
-  await assertSucceeds(adminDb.collection("payment_requests").get());
-  const approveBatch = adminDb.batch();
-  const approveTime = new Date(Date.now() - 800);
-  approveBatch.update(adminDb.collection("payment_requests").doc("pay_alice_1"), {
-    status: "APPROVED",
-    adminFeedback: "Verified bKash TrxID",
-    updatedAt: approveTime,
-  });
-  approveBatch.update(adminDb.collection("users").doc(ALICE_UID), {
-    isPremium: true,
-    subscriptionTier: "MONTHLY",
-    subscriptionExpiresAtMillis: Date.now() + 30 * 24 * 60 * 60 * 1000,
-    adminNote: "bKash TRX998877",
-    updatedAt: approveTime,
-  });
-  await assertSucceeds(approveBatch.commit());
-
-  // Admin generates a 2-seat school license code
-  await assertSucceeds(
-    adminDb.collection("license_codes").doc("SCHOOL-2026").set({
-      code: "SCHOOL-2026",
-      tier: "YEARLY",
-      durationDays: 365,
-      maxUses: 2,
-      usedCount: 0,
-      buyerLabel: "Dhaka Science Coaching",
-      active: true,
-      createdByUid: ADMIN_UID,
-      createdAt: ts,
-      updatedAt: ts,
-    })
-  );
-
-  // Bob CANNOT list license codes or self-upgrade without an atomic redemption
-  await assertFails(bobDb.collection("license_codes").get());
-  await assertFails(
-    bobDb.collection("users").doc(BOB_UID).update({
+    aliceDb.collection("users").doc(ALICE_UID).update({
       isPremium: true,
       subscriptionTier: "YEARLY",
       subscriptionExpiresAtMillis: Date.now() + 365 * 24 * 60 * 60 * 1000,
-      activeLicenseCode: "SCHOOL-2026",
+      activeLicenseCode: "TEST-CODE",
       updatedAt: new Date(Date.now() - 500),
     })
   );
-
-  // Bob redeems SCHOOL-2026 via atomic 3-write batch (seat 1 of 2)
-  const bobExpiry = Date.now() + 365 * 24 * 60 * 60 * 1000;
-  const bobRedeemTs = new Date(Date.now() - 400);
-  const bobBatch = bobDb.batch();
-  bobBatch.set(
-    bobDb.collection("license_codes").doc("SCHOOL-2026").collection("redemptions").doc(BOB_UID),
-    {
-      uid: BOB_UID,
-      code: "SCHOOL-2026",
-      userName: "Bob",
-      redeemedAt: bobRedeemTs,
-    }
-  );
-  bobBatch.update(bobDb.collection("license_codes").doc("SCHOOL-2026"), {
-    usedCount: 1,
-    updatedAt: bobRedeemTs,
-  });
-  bobBatch.update(bobDb.collection("users").doc(BOB_UID), {
-    isPremium: true,
-    subscriptionTier: "YEARLY",
-    subscriptionExpiresAtMillis: bobExpiry,
-    activeLicenseCode: "SCHOOL-2026",
-    updatedAt: bobRedeemTs,
-  });
-  await assertSucceeds(bobBatch.commit());
-
-  // Bob CANNOT redeem the same code twice
-  const bobDupBatch = bobDb.batch();
-  bobDupBatch.update(bobDb.collection("license_codes").doc("SCHOOL-2026"), {
-    usedCount: 2,
-    updatedAt: new Date(Date.now() - 300),
-  });
-  await assertFails(bobDupBatch.commit());
-
-  // Charlie redeems SCHOOL-2026 (seat 2 of 2)
-  const charlieRedeemTs = new Date(Date.now() - 250);
-  const charlieBatch = charlieDb.batch();
-  charlieBatch.set(
-    charlieDb.collection("license_codes").doc("SCHOOL-2026").collection("redemptions").doc(CHARLIE_UID),
-    {
-      uid: CHARLIE_UID,
-      code: "SCHOOL-2026",
-      userName: "Charlie",
-      redeemedAt: charlieRedeemTs,
-    }
-  );
-  charlieBatch.update(charlieDb.collection("license_codes").doc("SCHOOL-2026"), {
-    usedCount: 2,
-    updatedAt: charlieRedeemTs,
-  });
-  charlieBatch.update(charlieDb.collection("users").doc(CHARLIE_UID), {
-    isPremium: true,
-    subscriptionTier: "YEARLY",
-    subscriptionExpiresAtMillis: bobExpiry,
-    activeLicenseCode: "SCHOOL-2026",
-    updatedAt: charlieRedeemTs,
-  });
-  await assertSucceeds(charlieBatch.commit());
-
-  // Dave is rejected because all 2 seats of SCHOOL-2026 are now exhausted
-  const daveRedeemTs = new Date(Date.now() - 100);
-  const daveBatch = daveDb.batch();
-  daveBatch.set(
-    daveDb.collection("license_codes").doc("SCHOOL-2026").collection("redemptions").doc(DAVE_UID),
-    {
-      uid: DAVE_UID,
-      code: "SCHOOL-2026",
-      userName: "Dave",
-      redeemedAt: daveRedeemTs,
-    }
-  );
-  daveBatch.update(daveDb.collection("license_codes").doc("SCHOOL-2026"), {
-    usedCount: 3,
-    updatedAt: daveRedeemTs,
-  });
-  daveBatch.update(daveDb.collection("users").doc(DAVE_UID), {
-    isPremium: true,
-    subscriptionTier: "YEARLY",
-    subscriptionExpiresAtMillis: bobExpiry,
-    activeLicenseCode: "SCHOOL-2026",
-    updatedAt: daveRedeemTs,
-  });
-  await assertFails(daveBatch.commit());
 });
 
 test("v2.0 Onboarding, Reading Room cohorts, and Admin Motivations CMS rules", async () => {
   const ADMIN_UID = "admin_owner_1";
-  const ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
 
   const unauthDb = testEnv.unauthenticatedContext().firestore();
   const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
@@ -1273,7 +1101,7 @@ test("v5.0 Campus Control: Institution creation, Teacher invite, Student consent
 
 test("v5.1 Motivation Popups: Admin writes rich popup with image/audio/targeting, users read-only", async () => {
   const ADMIN_UID = "admin_owner_1";
-  const ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
   const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
     email: ADMIN_EMAIL,
     email_verified: true,
@@ -1356,7 +1184,7 @@ test("v5.1 Motivation Popups: Admin writes rich popup with image/audio/targeting
 
 test("v5.2 Hope & Motivation Center: scheduled campaign fields and atomic +1 analytics only", async () => {
   const ADMIN_UID = "admin_owner_1";
-  const ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
   const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
     email: ADMIN_EMAIL,
     email_verified: true,
@@ -1428,7 +1256,7 @@ test("v5.2 Hope & Motivation Center: scheduled campaign fields and atomic +1 ana
 
 test("v5.3 Admin Logs, Support Tickets & Remote System Config security guards", async () => {
   const ADMIN_UID = "admin_owner_1";
-  const ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
   const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
     email: ADMIN_EMAIL,
     email_verified: true,

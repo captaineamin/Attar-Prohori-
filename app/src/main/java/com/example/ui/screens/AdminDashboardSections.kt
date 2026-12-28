@@ -54,7 +54,6 @@ import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import com.example.data.remote.PaymentRequestDoc
 import com.example.data.remote.SubscriptionTier
 import com.example.data.remote.SupportTicketDoc
 import com.example.data.remote.UserGuardProfile
@@ -139,7 +138,6 @@ internal fun AdminUsersTabContent(
     lang: String,
     users: List<UserGuardProfile>,
     supportTickets: List<SupportTicketDoc> = emptyList(),
-    paymentRequests: List<PaymentRequestDoc> = emptyList(),
     isBusy: Boolean,
     onUpdateEntitlement: (
         targetUserId: String,
@@ -319,7 +317,7 @@ internal fun AdminUsersTabContent(
                         ) {
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = user.displayName.ifBlank { "Attar Prohori User" },
+                                    text = user.displayName.ifBlank { "SOLDIER User" },
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                     color = cs.onSurface,
                                     maxLines = 1,
@@ -411,12 +409,10 @@ internal fun AdminUsersTabContent(
     editingUser?.let { target ->
         val uid = target.userId.ifBlank { target.id }
         val userTickets = remember(supportTickets, uid) { supportTickets.filter { it.userId == uid } }
-        val userPayments = remember(paymentRequests, uid) { paymentRequests.filter { it.userId == uid } }
         UserEntitlementDialog(
             lang = lang,
             user = target,
             userTickets = userTickets,
-            userPayments = userPayments,
             isBusy = isBusy,
             onDismiss = { editingUser = null },
             onSave = { isPrem, tier, expMs, suspended, note ->
@@ -433,7 +429,6 @@ private fun UserEntitlementDialog(
     lang: String,
     user: UserGuardProfile,
     userTickets: List<SupportTicketDoc>,
-    userPayments: List<PaymentRequestDoc>,
     isBusy: Boolean,
     onDismiss: () -> Unit,
     onSave: (
@@ -523,7 +518,7 @@ private fun UserEntitlementDialog(
                                         appendLine("StudyGroup: ${user.studyGroup}")
                                         appendLine("Tier: ${user.subscriptionTier} (Premium=${user.isPremium})")
                                         appendLine("Suspended: ${user.accountSuspended}")
-                                        appendLine("Tickets: ${userTickets.size} | Payments: ${userPayments.size}")
+                                        appendLine("Tickets: ${userTickets.size}")
                                     }
                                     clipboard.setText(AnnotatedString(summary))
                                     copiedMsg = true
@@ -535,16 +530,13 @@ private fun UserEntitlementDialog(
                     }
                 }
 
-                // Live Support & Payment History for this User
-                if (userTickets.isNotEmpty() || userPayments.isNotEmpty()) {
+                // Live Support History for this User
+                if (userTickets.isNotEmpty()) {
                     Text(
-                        "History: ${userPayments.size} payment(s) • ${userTickets.size} ticket(s)",
+                        "History: ${userTickets.size} ticket(s)",
                         style = MaterialTheme.typography.labelMedium,
                         color = NeonBlue
                     )
-                    userPayments.take(2).forEach { p ->
-                        Text("• ${p.method} ${p.trxId} (BDT ${p.amountBdt}) — ${p.status}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant)
-                    }
                     userTickets.take(2).forEach { t ->
                         Text("• [${t.status}] ${t.subject}", style = MaterialTheme.typography.labelSmall, color = cs.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -660,8 +652,8 @@ private fun UserEntitlementDialog(
                 OutlinedTextField(
                     value = adminNote,
                     onValueChange = { if (it.length <= 300) adminNote = it },
-                    label = { Text("Admin Note / Payment Ref") },
-                    placeholder = { Text("e.g., bKash TxID, School batch...") },
+                    label = { Text("Admin Note") },
+                    placeholder = { Text("e.g., Contest judge, school batch...") },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth()
                 )

@@ -180,8 +180,8 @@ jobs:
           with open("app/google-services.json", "r", encoding="utf-8") as f:
               data = json.load(f)
           pkgs = [c.get("client_info", {}).get("android_client_info", {}).get("package_name") for c in data.get("client", [])]
-          assert "com.aistudio.hikmatixguard.hxqmpv" in pkgs, f"Package com.aistudio.hikmatixguard.hxqmpv missing in google-services.json (found: {pkgs})"
-          print("VALID google-services.json for com.aistudio.hikmatixguard.hxqmpv, project_id=", data.get("project_info", {}).get("project_id"))
+          assert "com.hikmatix.soldier" in pkgs, f"Package com.hikmatix.soldier missing in google-services.json (found: {pkgs})"
+          print("VALID google-services.json for com.hikmatix.soldier, project_id=", data.get("project_info", {}).get("project_id"))
           '
           echo "configured=true" >> "$GITHUB_OUTPUT"
 
@@ -281,7 +281,7 @@ jobs:
           echo "$PKG_LINE"
           echo "$LABEL_LINE"
 
-          echo "$PKG_LINE" | grep -q "name='com.aistudio.hikmatixguard.hxqmpv'" || { echo "::error::Package ID mismatch!"; exit 1; }
+          echo "$PKG_LINE" | grep -q "name='com.hikmatix.soldier'" || { echo "::error::Package ID mismatch!"; exit 1; }
           echo "$PKG_LINE" | grep -q "versionCode='${{ steps.meta.outputs.version_code }}'" || { echo "::error::versionCode mismatch!"; exit 1; }
           echo "$PKG_LINE" | grep -q "versionName='${{ steps.meta.outputs.version_name }}'" || { echo "::error::versionName mismatch!"; exit 1; }
           echo "$LABEL_LINE" | grep -q "application-label:'SOLDIER'" || { echo "::error::App label mismatch!"; exit 1; }
@@ -313,7 +313,7 @@ jobs:
           android_hashes = set()
           for c in data.get("client", []):
               pkg = c.get("client_info", {}).get("android_client_info", {}).get("package_name")
-              if pkg != "com.aistudio.hikmatixguard.hxqmpv":
+              if pkg != "com.hikmatix.soldier":
                   continue
               for oc in c.get("oauth_client", []):
                   ctype = oc.get("client_type")
@@ -348,7 +348,7 @@ jobs:
           cat > dist/BUILD_MANIFEST.json <<EOF
           {
             "appName": "SOLDIER",
-            "packageId": "com.aistudio.hikmatixguard.hxqmpv",
+            "packageId": "com.hikmatix.soldier",
             "buildType": "${{ steps.variant.outputs.build_type }}",
             "firebaseConfigured": $APK_HAS_FIREBASE,
             "firebaseSource": "${{ steps.firebase_cfg.outputs.source }}",
@@ -374,7 +374,7 @@ jobs:
             echo "| --- | --- |"
             echo "| Artifact | \`$ARTIFACT_NAME\` |"
             echo "| APK File | \`$OUT_APK\` ($APK_BYTES bytes) |"
-            echo "| Package ID | \`com.aistudio.hikmatixguard.hxqmpv\` |"
+            echo "| Package ID | \`com.hikmatix.soldier\` |"
             echo "| Version | \`${{ steps.meta.outputs.version_name }}\` (versionCode \`${{ steps.meta.outputs.version_code }}\`) |"
             echo "| Variant | \`${{ steps.variant.outputs.build_type }}\` (keystore: \`${{ steps.variant.outputs.debug_keystore_source }}\`) |"
             echo "| Firebase / Google Sign-In | \`$APK_HAS_FIREBASE\` (source: \`${{ steps.firebase_cfg.outputs.source }}\`) |"
@@ -387,7 +387,7 @@ jobs:
               echo "> ⚠️ **Google Sign-In is disabled in this APK** because \`app/google-services.json\` was missing. Paste the contents of \`app/google-services.json\` into a GitHub Secret named **\`GOOGLE_SERVICES_JSON\`** (or base64 into \`GOOGLE_SERVICES_JSON_BASE64\`) in **GitHub → Settings → Secrets and variables → Actions**, then re-run."
             elif [ "$SHA1_MATCHED_FIREBASE" != "true" ]; then
               echo ""
-              echo "> ⚠️ **Google Sign-In will fail after account selection!** This APK's signing SHA-1 (\`$APK_CERT_SHA1_FMT\`) is NOT in \`app/google-services.json\`. Add this SHA-1 in **Firebase Console → Project Settings → Your Android app (\`com.aistudio.hikmatixguard.hxqmpv\`)**, re-download \`google-services.json\` into secret \`GOOGLE_SERVICES_JSON\`, and store a persistent keystore in \`DEBUG_KEYSTORE_BASE64\` (or \`RELEASE_KEYSTORE_BASE64\` + \`STORE_PASSWORD\` + \`KEY_PASSWORD\`) so the SHA-1 never changes between builds."
+              echo "> ⚠️ **Google Sign-In will fail after account selection!** This APK's signing SHA-1 (\`$APK_CERT_SHA1_FMT\`) is NOT in \`app/google-services.json\`. Add this SHA-1 in **Firebase Console → Project Settings → Your Android app (\`com.hikmatix.soldier\`)**, re-download \`google-services.json\` into secret \`GOOGLE_SERVICES_JSON\`, and store a persistent keystore in \`DEBUG_KEYSTORE_BASE64\` (or \`RELEASE_KEYSTORE_BASE64\` + \`STORE_PASSWORD\` + \`KEY_PASSWORD\`) so the SHA-1 never changes between builds."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

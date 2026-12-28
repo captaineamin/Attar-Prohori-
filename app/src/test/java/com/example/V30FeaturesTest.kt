@@ -97,7 +97,7 @@ class V30FeaturesTest {
         )
         assertFalse(
             FocusNotificationFilter.shouldBatchNotification(
-                packageName = "com.aistudio.hikmatixguard.hxqmpv",
+                packageName = "com.hikmatix.soldier",
                 category = Notification.CATEGORY_STATUS,
                 isOngoing = false,
                 isClearable = true,

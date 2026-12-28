@@ -94,13 +94,11 @@ import com.example.alarm.AlarmService
 import com.example.alarm.WakeUpSessionGuard
 import com.example.data.remote.AdminConfig
 import com.example.data.remote.AdminRepository
-import com.example.data.remote.BillingRepository
 import com.example.data.remote.FirebaseSyncRepository
 import com.example.campus.InstitutionViewModel
 import com.example.parental.ParentalControlViewModel
 import com.example.ui.AdminDashboardUiState
 import com.example.ui.AdminViewModel
-import com.example.ui.BillingViewModel
 import com.example.ui.CloudSyncUiState
 import com.example.ui.CloudSyncViewModel
 import com.example.ui.MainViewModel
@@ -137,7 +135,6 @@ import com.example.ui.screens.ScheduleScreen
 import com.example.ui.screens.SettingsScreen
 import com.example.ui.screens.SoldierScreen
 import com.example.ui.screens.StudyLockScreen
-import com.example.ui.screens.UpgradeProScreen
 import com.example.ui.screens.UsageReportScreen
 import com.example.ui.screens.WeeklyReportScreen
 import com.example.ui.screens.YouTubeStudyScreen
@@ -255,7 +252,6 @@ class MainActivity : ComponentActivity() {
             Routes.PARENTAL_CONTROL,
             Routes.CAMPUS_CONTROL,
             Routes.HOPE_CENTER,
-            Routes.UPGRADE_PRO,
             Routes.ACTIVATION_GUIDE,
             Routes.WEEKLY_REPORT,
             Routes.OFFLINE_SHIELD,
@@ -418,25 +414,6 @@ fun HikmatixMainApp(
     )
     val syncState by cloudViewModel.syncState.collectAsStateWithLifecycle()
 
-    val billingViewModel: BillingViewModel = viewModel(
-        key = "billing_$uid",
-        factory = viewModelFactory {
-            initializer {
-                val db = FirebaseFirestore.getInstance(
-                    app.getString(R.string.firestore_database_id)
-                )
-                BillingViewModel(
-                    billingRepo = BillingRepository(db),
-                    localRepo = app.repository,
-                    currentUserId = uid
-                )
-            }
-        }
-    )
-    val billingRequestsState by billingViewModel.requestsState.collectAsStateWithLifecycle()
-    val billingBusy by billingViewModel.isBusy.collectAsStateWithLifecycle()
-    val billingStatusMsg by billingViewModel.statusMessage.collectAsStateWithLifecycle()
-
     val adminViewModel: AdminViewModel? = if (isAdmin) {
         viewModel(
             key = "admin_$uid",
@@ -524,16 +501,8 @@ fun HikmatixMainApp(
     val campusViewModel: InstitutionViewModel = viewModel(key = "campus_$uid")
     val campusUiState by campusViewModel.uiState.collectAsStateWithLifecycle()
 
-    var proClockMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
-    LaunchedEffect(settings.subscriptionExpiresAtMillis, isAdmin) {
-        proClockMillis = System.currentTimeMillis()
-        while (!isAdmin && settings.subscriptionExpiresAtMillis > 0L) {
-            delay(30_000L)
-            proClockMillis = System.currentTimeMillis()
-        }
-    }
-    val hasProAccess = isAdmin || settings.hasActivePro(proClockMillis)
-    var upgradePromptFeature by remember { mutableStateOf<String?>(null) }
+    // Startup Contest Edition: all features unlocked without payment paywalls.
+    val hasProAccess = true
     var onboardingGateTimeoutElapsed by remember { mutableStateOf(false) }
 
     LaunchedEffect(uid) {
@@ -844,10 +813,6 @@ fun HikmatixMainApp(
                             },
                             onOpenAdminPanel = { navController.navigate(Routes.ADMIN_PANEL) },
                             onSignOut = onSignOut,
-                            onOpenUpgradePro = {
-                                upgradePromptFeature = null
-                                navController.navigate(Routes.UPGRADE_PRO)
-                            },
                             onDismissNotice = viewModel::dismissGlobalNotice
                         )
                     }
@@ -864,19 +829,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = navigateHomeFromTab
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Usage Report",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = navigateHomeFromTab
                             )
                         } else {
@@ -900,19 +852,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = navigateHomeFromTab
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "App Schedule",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = navigateHomeFromTab
                             )
                         } else {
@@ -942,36 +881,14 @@ fun HikmatixMainApp(
                             onSelectThemeMode = onSelectThemeMode,
                             onSelectLanguage = viewModel::setLanguage,
                             onOpenAdminPanel = { navController.navigate(Routes.ADMIN_PANEL) },
-                            onOpenUpgradePro = {
-                                upgradePromptFeature = null
-                                navController.navigate(Routes.UPGRADE_PRO)
-                            },
                             onOpenActivationGuide = { navController.navigate(Routes.ACTIVATION_GUIDE) },
                             onSignOut = onSignOut,
                             onToggleVisualDetection = { enabled ->
-                                if (hasProAccess && !(settings.accountSuspended && !isAdmin)) {
+                                if (!(settings.accountSuspended && !isAdmin)) {
                                     viewModel.setVisualDetectionEnabled(enabled)
-                                } else {
-                                    upgradePromptFeature = "Visual Auto Detection"
-                                    navController.navigate(Routes.UPGRADE_PRO)
                                 }
                             },
                             onRefreshPermissions = viewModel::refreshSystemState
-                        )
-                    }
-
-                    composable(Routes.UPGRADE_PRO) {
-                        UpgradeProScreen(
-                            settings = settings,
-                            requestsState = billingRequestsState,
-                            isBusy = billingBusy,
-                            statusMessage = billingStatusMsg,
-                            promptedFeature = upgradePromptFeature,
-                            isAdmin = isAdmin,
-                            onDismissStatus = billingViewModel::clearStatusMessage,
-                            onSubmitPayment = billingViewModel::submitPaymentRequest,
-                            onRedeemCode = billingViewModel::redeemLicenseCode,
-                            onBack = { navController.popBackStack() }
                         )
                     }
 
@@ -997,12 +914,6 @@ fun HikmatixMainApp(
                                     onPublishNotice = adminViewModel::publishGlobalNotice,
                                     onAddGlobalRule = adminViewModel::addGlobalBlockedItem,
                                     onRemoveGlobalRule = adminViewModel::removeGlobalBlockedItem,
-                                    onSaveCommerceConfig = adminViewModel::saveCommerceConfig,
-                                    onApprovePayment = adminViewModel::approvePaymentRequest,
-                                    onRejectPayment = adminViewModel::rejectPaymentRequest,
-                                    onCreateLicenseCode = adminViewModel::createLicenseCode,
-                                    onToggleLicenseActive = adminViewModel::toggleLicenseCodeActive,
-                                    onDeleteLicenseCode = adminViewModel::deleteLicenseCode,
                                     onSaveMotivation = adminViewModel::saveMotivationCampaign,
                                     onToggleMotivationActive = adminViewModel::toggleMotivationActive,
                                     onDeleteMotivation = adminViewModel::deleteMotivation,
@@ -1029,19 +940,6 @@ fun HikmatixMainApp(
                                 language = settings.language,
                                 onBack = { navController.popBackStack() }
                             )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Smart Alarm",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
-                                onBack = { navController.popBackStack() }
-                            )
                         } else {
                             AlarmScreen(
                                 language = settings.language,
@@ -1060,19 +958,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = { navController.popBackStack() }
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Protection Shield",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = { navController.popBackStack() }
                             )
                         } else {
@@ -1119,19 +1004,6 @@ fun HikmatixMainApp(
                                 language = settings.language,
                                 onBack = { navController.popBackStack() }
                             )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Night Curfew Lock",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
-                                onBack = { navController.popBackStack() }
-                            )
                         } else {
                             NightCurfewScreen(
                                 settings = settings,
@@ -1147,19 +1019,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = { navController.popBackStack() }
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "YouTube Study Mode",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = { navController.popBackStack() }
                             )
                         } else {
@@ -1178,19 +1037,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = { navController.popBackStack() }
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "App Block",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = { navController.popBackStack() }
                             )
                         } else {
@@ -1237,19 +1083,6 @@ fun HikmatixMainApp(
                                 language = settings.language,
                                 onBack = { navController.popBackStack() }
                             )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Focus Mode Sanctuary",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
-                                onBack = { navController.popBackStack() }
-                            )
                         } else {
                             FocusSanctuaryScreen(
                                 settings = settings,
@@ -1271,19 +1104,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = { navController.popBackStack() }
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Auto-Silent Prayer Times",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = { navController.popBackStack() }
                             )
                         } else {
@@ -1313,19 +1133,6 @@ fun HikmatixMainApp(
                                 language = settings.language,
                                 onBack = { navController.popBackStack() }
                             )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "Smart Study Lock",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
-                                onBack = { navController.popBackStack() }
-                            )
                         } else {
                             StudyLockScreen(
                                 settings = settings,
@@ -1350,19 +1157,6 @@ fun HikmatixMainApp(
                         if (settings.accountSuspended && !isAdmin) {
                             SuspendedAccountNotice(
                                 language = settings.language,
-                                onBack = { navController.popBackStack() }
-                            )
-                        } else if (!hasProAccess) {
-                            UpgradeProScreen(
-                                settings = settings,
-                                requestsState = billingRequestsState,
-                                isBusy = billingBusy,
-                                statusMessage = billingStatusMsg,
-                                promptedFeature = "SOLDIER Prayer Shield",
-                                isAdmin = isAdmin,
-                                onDismissStatus = billingViewModel::clearStatusMessage,
-                                onSubmitPayment = billingViewModel::submitPaymentRequest,
-                                onRedeemCode = billingViewModel::redeemLicenseCode,
                                 onBack = { navController.popBackStack() }
                             )
                         } else {
@@ -1527,7 +1321,7 @@ fun HikmatixMainApp(
                             onSubmitSupportTicket = { category, subject, message, onDone ->
                                 hopeScope.launch {
                                     val res = activeMotivationsRepo.submitSupportTicket(
-                                        userName = currentUser.displayName?.takeIf { it.isNotBlank() } ?: "Attar Prohori User",
+                                        userName = currentUser.displayName?.takeIf { it.isNotBlank() } ?: "SOLDIER User",
                                         userEmail = currentUser.email.orEmpty(),
                                         category = category,
                                         subject = subject,
@@ -1714,7 +1508,7 @@ fun HikmatixMainApp(
                         id = "mood_${mood.code}",
                         title = if (settings.language.startsWith("bn", true)) mood.labelBn else mood.labelEn,
                         message = if (settings.language.startsWith("bn", true)) mood.encouragementBn else mood.encouragementEn,
-                        sourceRef = "Attar Prohori • Hope & Support",
+                        sourceRef = "SOLDIER • Hope & Support",
                         category = mood.matchedCategory,
                         requireViewSeconds = 0,
                         speakMessageAloud = true,
@@ -1861,7 +1655,7 @@ private fun SuspendedAccountNotice(
                     color = com.example.ui.theme.AlertRed
                 )
                 Text(
-                    text = "Your account access to Pro modules has been temporarily suspended by the administrator. Please contact support.",
+                    text = "Your account access has been temporarily suspended by the administrator. Please contact support.",
                     style = androidx.compose.material3.MaterialTheme.typography.bodyMedium,
                     color = InkSecondary
                 )

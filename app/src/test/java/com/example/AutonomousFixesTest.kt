@@ -365,7 +365,6 @@ class AutonomousFixesTest {
                     onOpenSettings = {},
                     onOpenAdminPanel = {},
                     onSignOut = {},
-                    onOpenUpgradePro = {},
                     onDismissNotice = {}
                 )
             }

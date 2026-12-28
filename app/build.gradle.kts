@@ -13,7 +13,7 @@ android {
   compileSdk { version = release(36) { minorApiLevel = 1 } }
 
   defaultConfig {
-    applicationId = "com.aistudio.hikmatixguard.hxqmpv"
+    applicationId = "com.hikmatix.soldier"
     minSdk = 24
     targetSdk = 36
     val ciVersionCode = (project.findProperty("ciVersionCode") as? String)?.toIntOrNull()

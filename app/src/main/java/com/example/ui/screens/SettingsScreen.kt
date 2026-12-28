@@ -93,7 +93,6 @@ fun SettingsScreen(
     onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
     onSelectLanguage: (String) -> Unit = {},
     onOpenAdminPanel: () -> Unit = {},
-    onOpenUpgradePro: () -> Unit = {},
     onOpenActivationGuide: () -> Unit = {},
     onSignOut: () -> Unit = {},
     onToggleVisualDetection: (Boolean) -> Unit,
@@ -106,8 +105,7 @@ fun SettingsScreen(
     }
     val integrityReport = remember(context) { AppIntegrityHelper.inspectAppIntegrity(context) }
     val clipboard = LocalClipboardManager.current
-    val hasPro = settings.hasActivePro()
-    val isProOrAdmin = isAdmin || hasPro
+    val isProOrAdmin = true
     var showPrivacyDialog by remember { mutableStateOf(false) }
     var showTermsDialog by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
@@ -354,7 +352,7 @@ fun SettingsScreen(
                                                 color = InkPrimary
                                             )
                                             Text(
-                                                text = "Users, Pro plans, global blocks, notices & moderation",
+                                                text = "Users, global blocks, notices, Hope CMS & moderation",
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = InkSecondary
                                             )
@@ -381,124 +379,65 @@ fun SettingsScreen(
                     }
                 }
 
-                // Subscription Plan & Account Status Card
+                // Startup Contest Edition — Full Access Status Card (No Payment Gateway)
                 item {
-                    val expiredPro = settings.isPremium && !settings.accountSuspended && !hasPro && settings.subscriptionExpiresAtMillis > 0L
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         color = SurfaceCard,
                         border = BorderStroke(
                             1.dp,
-                            when {
-                                settings.accountSuspended && !isAdmin -> AlertRedSoft.copy(alpha = 0.55f)
-                                isProOrAdmin -> GuardGreenSoft.copy(alpha = 0.55f)
-                                else -> BorderLight
+                            if (settings.accountSuspended && !isAdmin) {
+                                AlertRedSoft.copy(alpha = 0.55f)
+                            } else {
+                                GuardGreenSoft.copy(alpha = 0.55f)
                             }
                         ),
                         shadowElevation = 1.dp
                     ) {
-                        Column(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
                             Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                                modifier = Modifier.weight(1f)
                             ) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier.weight(1f)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.VerifiedUser,
-                                        contentDescription = "Subscription Status",
-                                        tint = when {
-                                            settings.accountSuspended && !isAdmin -> AlertRedSoft
-                                            isProOrAdmin -> GuardGreenSoft
-                                            else -> InkSecondary
-                                        },
-                                        modifier = Modifier.size(24.dp)
-                                    )
-                                    Column {
-                                        Text(
-                                            text = "Subscription Plan",
-                                            style = MaterialTheme.typography.titleMedium,
-                                            color = InkPrimary
-                                        )
-                                        val planDetail = when {
-                                            settings.accountSuspended && !isAdmin -> "Account suspended by administrator"
-                                            isAdmin -> "Owner Admin • Unlimited Access"
-                                            hasPro && settings.subscriptionExpiresAtMillis > 0L ->
-                                                "${settings.subscriptionTier} Pro • Valid until ${formatAdminDate(settings.subscriptionExpiresAtMillis)}"
-                                            hasPro -> "${settings.subscriptionTier} Pro Active"
-                                            expiredPro ->
-                                                "Pro Plan expired on ${formatAdminDate(settings.subscriptionExpiresAtMillis)}"
-                                            else -> "Free Plan • Upgrade to unlock all features"
-                                        }
-                                        Text(
-                                            text = planDetail,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = InkSecondary
-                                        )
-                                        if (settings.activeLicenseCode.isNotBlank() && hasPro) {
-                                            Text(
-                                                text = "License: ${settings.activeLicenseCode}",
-                                                style = MaterialTheme.typography.labelSmall,
-                                                color = NeonBlueSoft
-                                            )
-                                        }
-                                    }
-                                }
-                                StatusPill(
-                                    text = when {
-                                        settings.accountSuspended && !isAdmin -> "SUSPENDED"
-                                        isAdmin -> "OWNER"
-                                        hasPro -> "PRO"
-                                        expiredPro -> "EXPIRED"
-                                        else -> "FREE"
-                                    },
-                                    color = when {
-                                        settings.accountSuspended && !isAdmin -> AlertRedSoft
-                                        isProOrAdmin -> GuardGreenSoft
-                                        else -> InkSecondary
-                                    }
+                                Icon(
+                                    imageVector = Icons.Rounded.VerifiedUser,
+                                    contentDescription = "Access Status",
+                                    tint = if (settings.accountSuspended && !isAdmin) AlertRedSoft else GuardGreenSoft,
+                                    modifier = Modifier.size(24.dp)
                                 )
-                            }
-
-                            if (!settings.accountSuspended) {
-                                Button(
-                                    onClick = onOpenUpgradePro,
-                                    colors = ButtonDefaults.buttonColors(
-                                        containerColor = if (hasPro) NeonBlueSoft else GuardGreen
-                                    ),
-                                    shape = RoundedCornerShape(12.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(48.dp)
-                                        .testTag("settings_upgrade_pro_button")
-                                ) {
-                                    Icon(
-                                        imageVector = if (hasPro) Icons.Rounded.Key else Icons.Rounded.AutoAwesome,
-                                        contentDescription = null,
-                                        tint = PureWhite,
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Spacer(modifier = Modifier.width(8.dp))
+                                Column {
                                     Text(
-                                        text = if (hasPro) {
-                                            "Manage Plan / Redeem Key"
-                                        } else {
-                                            "Upgrade to Pro / Redeem Code"
+                                        text = "Startup Contest Edition",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = InkPrimary
+                                    )
+                                    Text(
+                                        text = when {
+                                            settings.accountSuspended && !isAdmin -> "Account suspended by administrator"
+                                            isAdmin -> "Verified Owner Admin • Full Access"
+                                            else -> "All protection, focus, prayer & AI features unlocked"
                                         },
-                                        color = PureWhite
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = InkSecondary
                                     )
                                 }
                             }
+                            StatusPill(
+                                text = when {
+                                    settings.accountSuspended && !isAdmin -> "SUSPENDED"
+                                    isAdmin -> "OWNER"
+                                    else -> "FULL ACCESS"
+                                },
+                                color = if (settings.accountSuspended && !isAdmin) AlertRedSoft else GuardGreenSoft
+                            )
                         }
                     }
                 }
@@ -623,17 +562,9 @@ fun SettingsScreen(
 
                 // Visual Image & Video Guard Quick Toggle
                 item {
-                    val canUseVisualGuard = isProOrAdmin && !(settings.accountSuspended && !isAdmin)
+                    val canUseVisualGuard = !(settings.accountSuspended && !isAdmin)
                     Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .let { base ->
-                                if (!isProOrAdmin && !settings.accountSuspended) {
-                                    base.clickable(onClick = onOpenUpgradePro)
-                                } else {
-                                    base
-                                }
-                            },
+                        modifier = Modifier.fillMaxWidth(),
                         shape = RoundedCornerShape(18.dp),
                         color = SurfaceCard,
                         border = BorderStroke(1.dp, BorderLight),
@@ -848,7 +779,7 @@ fun SettingsScreen(
                             ) {
                                 Column(modifier = Modifier.weight(1f)) {
                                     Text(
-                                        text = "Customer Support & School Licensing",
+                                        text = "Support & Contest Contact",
                                         style = MaterialTheme.typography.labelMedium,
                                         color = InkSecondary
                                     )
@@ -930,7 +861,7 @@ fun SettingsScreen(
             title = { Text(strings.termsOfUse) },
             text = {
                 Text(
-                    "All SOLDIER protection, alarm, focus, and study features require an active Pro subscription activated via bKash/Nagad TrxID verification or a valid license key. When a Pro term expires, app locks and Smart Study Lock disengage automatically so you are never locked out."
+                    "SOLDIER is presented in Startup Contest Edition with all protection, alarm, focus, prayer, parental, campus, and on-device AI features unlocked with no payment gateway active. Payment & billing integrations will be added separately during Play Store publication."
                 )
             },
             confirmButton = {

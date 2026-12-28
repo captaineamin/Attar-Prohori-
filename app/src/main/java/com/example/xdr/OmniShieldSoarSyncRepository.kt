@@ -3,6 +3,7 @@ package com.example.xdr
 import android.content.Context
 import android.os.Build
 import com.example.BuildConfig
+import com.example.R
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.firestore.FieldValue
 import com.google.firebase.firestore.FirebaseFirestore
@@ -82,7 +83,9 @@ class OmniShieldSoarSyncRepository(private val context: Context) {
             )
             return
         }
-        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull() ?: run {
+        val db = runCatching {
+            FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
+        }.getOrNull() ?: run {
             _state.value = SoarSyncUiState(
                 isSignedIn = true,
                 errorMessage = "Cloud sync is unavailable in this build."
@@ -157,7 +160,9 @@ class OmniShieldSoarSyncRepository(private val context: Context) {
             )
             return
         }
-        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull() ?: return
+        val db = runCatching {
+            FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
+        }.getOrNull() ?: return
         val docRef = db.collection("users")
             .document(uid)
             .collection("xdr_devices")
@@ -209,7 +214,9 @@ class OmniShieldSoarSyncRepository(private val context: Context) {
         focusLockActive: Boolean? = null
     ) {
         val uid = currentUid() ?: return
-        val db = runCatching { FirebaseFirestore.getInstance() }.getOrNull() ?: return
+        val db = runCatching {
+            FirebaseFirestore.getInstance(context.applicationContext.getString(R.string.firestore_database_id))
+        }.getOrNull() ?: return
         val updates = hashMapOf<String, Any>(
             "updatedAt" to FieldValue.serverTimestamp()
         )

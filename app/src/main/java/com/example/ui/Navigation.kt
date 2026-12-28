@@ -23,8 +23,7 @@ object Routes {
     // Owner Admin Console
     const val ADMIN_PANEL = "admin_panel"
 
-    // Commercial Upgrade & License Redemption
-    const val UPGRADE_PRO = "upgrade_pro"
+    // Startup Contest Edition — all features unlocked (payment gateway removed)
 
     // v3.0 Setup Guide & Weekly Reports
     const val ACTIVATION_GUIDE = "activation_guide"

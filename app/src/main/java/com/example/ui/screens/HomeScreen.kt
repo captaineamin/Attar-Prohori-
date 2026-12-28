@@ -201,7 +201,6 @@ fun HomeScreen(
     onOpenSettings: () -> Unit = {},
     onOpenAdminPanel: () -> Unit = {},
     onSignOut: () -> Unit = {},
-    onOpenUpgradePro: () -> Unit = {},
     onDismissNotice: (String) -> Unit = {}
 ) {
     val scope = rememberCoroutineScope()
@@ -356,8 +355,7 @@ fun HomeScreen(
 
     val unreadBadgeCount = (if (hasUnreadAdminNotice) 1 else 0) +
         activeFiveHourLocks.size +
-        (if (settings.focusDigestPending && batchedNotifications.isNotEmpty()) 1 else 0) +
-        (if (!isProOrAdmin) 1 else 0)
+        (if (settings.focusDigestPending && batchedNotifications.isNotEmpty()) 1 else 0)
 
     val signOutLocked = settings.isChildProtectionLocked ||
         settings.isStrictModeActive(nowMillis)
@@ -418,12 +416,8 @@ fun HomeScreen(
                                 )
                             }
                             StatusPill(
-                                text = when {
-                                    isAdmin -> "ADMIN"
-                                    isProOrAdmin -> "PRO"
-                                    else -> "FREE"
-                                },
-                                color = if (isProOrAdmin) GuardGreenSoft else AmberGoldSoft
+                                text = if (isAdmin) "ADMIN" else "CONTEST",
+                                color = if (isAdmin) NeonBlueSoft else GuardGreenSoft
                             )
                         }
                         Row(
@@ -502,9 +496,6 @@ fun HomeScreen(
                     DrawerItem("Usage Report", Icons.Rounded.BarChart, "drawer_usage") { closeAndNavigate(onOpenUsageReport) }
                     DrawerItem("App Schedule", Icons.Rounded.CalendarMonth, "drawer_schedule") { closeAndNavigate(onOpenSchedule) }
                     DrawerItem("Settings & Sync", Icons.Rounded.Settings, "drawer_settings") { closeAndNavigate(onOpenSettings) }
-                    if (!isProOrAdmin) {
-                        DrawerItem("Upgrade to Pro", Icons.Rounded.EmojiEvents, "drawer_upgrade") { closeAndNavigate(onOpenUpgradePro) }
-                    }
                     if (isAdmin) {
                         DrawerItem("Admin Console", Icons.Rounded.AdminPanelSettings, "drawer_admin") { closeAndNavigate(onOpenAdminPanel) }
                     }
@@ -782,52 +773,6 @@ fun HomeScreen(
                                     modifier = Modifier.size(18.dp)
                                 )
                             }
-                        }
-                    }
-                }
-
-                if (!isProOrAdmin && !settings.accountSuspended) {
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(16.dp))
-                            .clickable(onClick = onOpenUpgradePro)
-                            .testTag("home_upgrade_pro_banner"),
-                        shape = RoundedCornerShape(16.dp),
-                        color = MathCardBg,
-                        border = BorderStroke(1.dp, MathCardBorder)
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(horizontal = 14.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.AutoAwesome,
-                                    contentDescription = "Upgrade to Pro",
-                                    tint = NeonPurpleSoft,
-                                    modifier = Modifier.size(20.dp)
-                                )
-                                Column {
-                                    Text(
-                                        text = "Free Plan • Upgrade to Pro",
-                                        style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
-                                        color = InkPrimary
-                                    )
-                                    Text(
-                                        text = "Unlock All Protection, Alarm, Study & Focus Features from ৳${settings.monthlyPriceBdt}/mo",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary
-                                    )
-                                }
-                            }
-                            StatusPill(text = "PRO", color = NeonPurpleSoft)
                         }
                     }
                 }
@@ -1251,12 +1196,8 @@ fun HomeScreen(
                                 }
                                 Spacer(modifier = Modifier.width(10.dp))
                                 StatusPill(
-                                    text = when {
-                                        !isProOrAdmin -> "PRO"
-                                        settings.soldierEnabled -> "ACTIVE"
-                                        else -> "SETUP"
-                                    },
-                                    color = if (!isProOrAdmin) AmberGoldSoft else soldierAccent
+                                    text = if (settings.soldierEnabled) "ACTIVE" else "SETUP",
+                                    color = soldierAccent
                                 )
                             }
                         }
@@ -1274,12 +1215,8 @@ fun HomeScreen(
                             bgEnd = SurfaceWhite,
                             borderColor = AlarmCardBorder,
                             accentColor = NeonBlueSoft,
-                            badgeText = when {
-                                !isProOrAdmin -> "PRO"
-                                enabledAlarms.isNotEmpty() -> "${enabledAlarms.size} On"
-                                else -> null
-                            },
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else NeonBlueSoft,
+                            badgeText = if (enabledAlarms.isNotEmpty()) "${enabledAlarms.size} On" else null,
+                            badgeColor = NeonBlueSoft,
                             onClick = onOpenAlarm,
                             testTag = "module_card_alarm",
                             modifier = Modifier.weight(1f)
@@ -1293,7 +1230,6 @@ fun HomeScreen(
                             borderColor = DeepEmerald.copy(alpha = 0.22f),
                             accentColor = DeepEmerald,
                             badgeText = when {
-                                !isProOrAdmin -> "PRO"
                                 strictActive -> "Strict ON"
                                 activeFiveHourLocks.isNotEmpty() -> "${activeFiveHourLocks.size} Locked"
                                 activeBlockRuleCount > 0 -> "$activeBlockRuleCount Rules"
@@ -1301,7 +1237,7 @@ fun HomeScreen(
                                 settings.effectiveBlockAllAdultWebsites -> "Safe Web"
                                 else -> null
                             },
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else if (strictActive) GoldWarm else GuardGreenSoft,
+                            badgeColor = if (strictActive) GoldWarm else GuardGreenSoft,
                             onClick = onOpenProtection,
                             testTag = "module_card_protection",
                             modifier = Modifier.weight(1f)
@@ -1365,12 +1301,11 @@ fun HomeScreen(
                             borderColor = DeepEmerald.copy(alpha = 0.28f),
                             accentColor = DeepEmerald,
                             badgeText = when {
-                                !isProOrAdmin -> "PRO"
                                 focusRemainingMin > 0 -> "${focusRemainingMin}m"
                                 focusRemainingMs > 0 -> "<1m"
                                 else -> "Ready"
                             },
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else if (focusRemainingMs > 0) GoldWarm else DeepEmerald,
+                            badgeColor = if (focusRemainingMs > 0) GoldWarm else DeepEmerald,
                             onClick = onOpenFocusMode,
                             testTag = "module_card_focus_mode",
                             modifier = Modifier.weight(1f)
@@ -1384,12 +1319,8 @@ fun HomeScreen(
                                 bgEnd = SurfaceWhite,
                                 borderColor = GoldCrest.copy(alpha = 0.35f),
                                 accentColor = GoldWarm,
-                                badgeText = when {
-                                    !isProOrAdmin -> "PRO"
-                                    settings.prayerSilenceEnabled -> "${settings.prayerSilenceDurationMin}m DND"
-                                    else -> "OFF"
-                                },
-                                badgeColor = if (!isProOrAdmin) AmberGoldSoft else if (settings.prayerSilenceEnabled) DeepEmerald else InkMuted,
+                                badgeText = if (settings.prayerSilenceEnabled) "${settings.prayerSilenceDurationMin}m DND" else "OFF",
+                                badgeColor = if (settings.prayerSilenceEnabled) DeepEmerald else InkMuted,
                                 onClick = onOpenPrayerSilence,
                                 testTag = "module_card_prayer_silence",
                                 modifier = Modifier.weight(1f)
@@ -1399,7 +1330,6 @@ fun HomeScreen(
 
                     val todayStudyMin = settings.todayStudySeconds / 60
                     val studyBadge = when {
-                        !isProOrAdmin -> "PRO"
                         settings.studyLockEnabled -> "${todayStudyMin}/${settings.studyDailyTargetMinutes}m"
                         todayStudyMin > 0 -> "${todayStudyMin}m"
                         else -> null
@@ -1418,7 +1348,7 @@ fun HomeScreen(
                             borderColor = ProtectionCardBorder,
                             accentColor = GuardGreenSoft,
                             badgeText = studyBadge,
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else GuardGreenSoft,
+                            badgeColor = GuardGreenSoft,
                             onClick = onOpenStudyLock,
                             testTag = "module_card_study_lock",
                             modifier = Modifier.weight(1f)
@@ -1431,8 +1361,8 @@ fun HomeScreen(
                             bgEnd = SurfaceWhite,
                             borderColor = BlockCardBorder,
                             accentColor = AmberGoldSoft,
-                            badgeText = if (isProOrAdmin) "$activeBlockRuleCount Rules" else "PRO",
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else AmberGoldSoft,
+                            badgeText = "$activeBlockRuleCount Rules",
+                            badgeColor = AmberGoldSoft,
                             onClick = onOpenAppBlock,
                             testTag = "module_card_app_block",
                             modifier = Modifier.weight(1f)
@@ -1451,12 +1381,8 @@ fun HomeScreen(
                             bgEnd = SurfaceWhite,
                             borderColor = MathCardBorder,
                             accentColor = NeonPurpleSoft,
-                            badgeText = when {
-                                !isProOrAdmin -> "PRO"
-                                settings.nightCurfewEnabled -> "ON"
-                                else -> "OFF"
-                            },
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else if (settings.nightCurfewEnabled) NeonPurpleSoft else InkMuted,
+                            badgeText = if (settings.nightCurfewEnabled) "ON" else "OFF",
+                            badgeColor = if (settings.nightCurfewEnabled) NeonPurpleSoft else InkMuted,
                             onClick = onOpenNightCurfew,
                             testTag = "module_card_night_curfew",
                             modifier = Modifier.weight(1f)
@@ -1469,12 +1395,8 @@ fun HomeScreen(
                             bgEnd = SurfaceWhite,
                             borderColor = BlockCardBorder,
                             accentColor = NeonBlueSoft,
-                            badgeText = when {
-                                !isProOrAdmin -> "PRO"
-                                settings.youtubeStudyModeEnabled -> "Study Only"
-                                else -> "OFF"
-                            },
-                            badgeColor = if (!isProOrAdmin) AmberGoldSoft else if (settings.youtubeStudyModeEnabled) GuardGreenSoft else InkMuted,
+                            badgeText = if (settings.youtubeStudyModeEnabled) "Study Only" else "OFF",
+                            badgeColor = if (settings.youtubeStudyModeEnabled) GuardGreenSoft else InkMuted,
                             onClick = onOpenYouTubeStudy,
                             testTag = "module_card_youtube_study",
                             modifier = Modifier.weight(1f)

@@ -1,6 +1,6 @@
 # HIKMATIX — APIC v1.0 Technical & Mathematical Specification
 
-**Product:** Attar Prohori (`com.aistudio.hikmatixguard.hxqmpv`)  
+**Product:** SOLDIER (`com.hikmatix.soldier`)  
 **Core Engine:** APIC v1.0 (`Attar Prohori Intelligence Core`)  
 **Mode:** 100% On-Device, Offline-First, Privacy-First
 

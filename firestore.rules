@@ -20,7 +20,7 @@ service cloud.firestore {
              'email_verified' in request.auth.token &&
              request.auth.token.email_verified == true &&
              'email' in request.auth.token &&
-             request.auth.token.email == 'mstrotnakhatun24ph@gmail.com';
+             request.auth.token.email == 'yeaminunstoppable@gmail.com';
     }
 
     function isValidId(id) {
@@ -480,28 +480,6 @@ service cloud.firestore {
                            ])
                          ) ||
                          (
-                           isOwner(userId) &&
-                           (!('accountSuspended' in existing()) || existing().accountSuspended == false) &&
-                           incoming().diff(existing()).affectedKeys().hasOnly([
-                             'isPremium', 'subscriptionTier', 'subscriptionExpiresAtMillis',
-                             'activeLicenseCode', 'updatedAt'
-                           ]) &&
-                           incoming().isPremium == true &&
-                           'activeLicenseCode' in incoming() &&
-                           incoming().activeLicenseCode is string &&
-                           isValidId(incoming().activeLicenseCode) &&
-                           !exists(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)/redemptions/$(userId)) &&
-                           existsAfter(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)/redemptions/$(userId)) &&
-                           exists(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)) &&
-                           get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.active == true &&
-                           get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.usedCount < get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.maxUses &&
-                           incoming().subscriptionTier == get(/databases/$(database)/documents/license_codes/$(incoming().activeLicenseCode)).data.tier &&
-                           (
-                             (incoming().subscriptionTier == 'LIFETIME' && incoming().subscriptionExpiresAtMillis == 0) ||
-                             (incoming().subscriptionTier != 'LIFETIME' && incoming().subscriptionExpiresAtMillis > 0)
-                           )
-                         ) ||
-                         (
                            isAdmin() &&
                            incoming().diff(existing()).affectedKeys().hasOnly([
                              'isPremium', 'subscriptionTier', 'subscriptionExpiresAtMillis',
@@ -685,92 +663,16 @@ service cloud.firestore {
       allow delete: if isAdmin() && isValidId(ticketId);
     }
 
+    // Payment gateway & license redemption disabled for Startup Contest Edition
     match /payment_requests/{requestId} {
-      allow get: if isValidId(requestId) &&
-                    (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid));
-      allow list: if isSignedIn() && (isAdmin() || resource.data.userId == request.auth.uid);
-
-      allow create: if isSignedIn() && isValidId(requestId) &&
-                       incoming().userId == request.auth.uid &&
-                       incoming().status == 'PENDING' &&
-                       incoming().adminFeedback == '' &&
-                       incoming().keys().hasAll([
-                         'userId', 'userName', 'userEmail', 'planTier', 'amountBdt',
-                         'method', 'senderNumber', 'trxId', 'note', 'status', 'adminFeedback',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'userId', 'userName', 'userEmail', 'planTier', 'amountBdt',
-                         'method', 'senderNumber', 'trxId', 'note', 'status', 'adminFeedback',
-                         'createdAt', 'updatedAt'
-                       ]) &&
-                       isValidPaymentRequest(incoming());
-
-      allow update: if isAdmin() && isValidId(requestId) &&
-                       incoming().userId == existing().userId &&
-                       incoming().createdAt == existing().createdAt &&
-                       incoming().diff(existing()).affectedKeys().hasOnly(['status', 'adminFeedback', 'updatedAt']) &&
-                       isValidPaymentRequest(incoming());
-
-      allow delete: if isValidId(requestId) &&
-                       (isAdmin() || (isSignedIn() && existing().userId == request.auth.uid && existing().status == 'PENDING'));
+      allow read, write: if false;
     }
 
     match /license_codes/{code} {
-      allow get: if isSignedIn() && isValidId(code);
-      allow list: if isAdmin();
-
-      allow create: if isAdmin() && isValidId(code) &&
-                       incoming().keys().hasAll([
-                         'code', 'tier', 'durationDays', 'maxUses', 'usedCount',
-                         'buyerLabel', 'active', 'createdByUid', 'createdAt', 'updatedAt'
-                       ]) &&
-                       incoming().keys().hasOnly([
-                         'code', 'tier', 'durationDays', 'maxUses', 'usedCount',
-                         'buyerLabel', 'active', 'createdByUid', 'createdAt', 'updatedAt'
-                       ]) &&
-                       isValidLicenseCode(incoming(), code);
-
-      allow update: if isValidId(code) &&
-                       incoming().code == existing().code &&
-                       incoming().tier == existing().tier &&
-                       incoming().durationDays == existing().durationDays &&
-                       incoming().createdByUid == existing().createdByUid &&
-                       incoming().createdAt == existing().createdAt &&
-                       isValidLicenseCode(incoming(), code) && (
-                         (
-                           isAdmin() &&
-                           incoming().diff(existing()).affectedKeys().hasOnly([
-                             'active', 'maxUses', 'buyerLabel', 'updatedAt'
-                           ])
-                         ) ||
-                         (
-                           isSignedIn() &&
-                           existing().active == true &&
-                           existing().usedCount < existing().maxUses &&
-                           incoming().usedCount == existing().usedCount + 1 &&
-                           incoming().diff(existing()).affectedKeys().hasOnly(['usedCount', 'updatedAt']) &&
-                           !exists(/databases/$(database)/documents/license_codes/$(code)/redemptions/$(request.auth.uid)) &&
-                           existsAfter(/databases/$(database)/documents/license_codes/$(code)/redemptions/$(request.auth.uid))
-                         )
-                       );
-
-      allow delete: if isAdmin() && isValidId(code);
+      allow read, write: if false;
 
       match /redemptions/{uid} {
-        allow get: if isValidId(code) && isValidId(uid) && (isOwner(uid) || isAdmin());
-        allow list: if isAdmin();
-
-        allow create: if isOwner(uid) && isValidId(code) && isValidId(uid) &&
-                         !exists(/databases/$(database)/documents/license_codes/$(code)/redemptions/$(uid)) &&
-                         exists(/databases/$(database)/documents/license_codes/$(code)) &&
-                         get(/databases/$(database)/documents/license_codes/$(code)).data.active == true &&
-                         get(/databases/$(database)/documents/license_codes/$(code)).data.usedCount < get(/databases/$(database)/documents/license_codes/$(code)).data.maxUses &&
-                         incoming().keys().hasAll(['uid', 'code', 'userName', 'redeemedAt']) &&
-                         incoming().keys().hasOnly(['uid', 'code', 'userName', 'redeemedAt']) &&
-                         isValidLicenseRedemption(incoming(), code, uid);
-
-        allow update, delete: if isAdmin() && isValidId(code) && isValidId(uid);
+        allow read, write: if false;
       }
     }
 

@@ -114,10 +114,10 @@ object FocusNotificationFilter {
         isOngoing: Boolean,
         isClearable: Boolean,
         settings: GuardSettingsState,
-        ownPackageName: String = "com.aistudio.hikmatixguard.hxqmpv"
+        ownPackageName: String = "com.hikmatix.soldier"
     ): Boolean {
         if (packageName.isBlank()) return true
-        if (packageName == ownPackageName || packageName.startsWith("com.aistudio.hikmatixguard")) return true
+        if (packageName == ownPackageName || packageName.startsWith("com.hikmatix.soldier")) return true
         if (isOngoing || !isClearable) return true
 
         if (category == Notification.CATEGORY_CALL ||
@@ -156,7 +156,7 @@ object FocusNotificationFilter {
         isClearable: Boolean,
         settings: GuardSettingsState,
         nowMillis: Long = System.currentTimeMillis(),
-        ownPackageName: String = "com.aistudio.hikmatixguard.hxqmpv"
+        ownPackageName: String = "com.hikmatix.soldier"
     ): Boolean {
         if (!isFocusModeBatchingActive(settings, nowMillis)) return false
         if (isExemptCommunicationOrSystem(

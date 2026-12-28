@@ -54,7 +54,7 @@ A production release is automatically **`BLOCKED`** when any of the following oc
 
 Documented owner exceptions:
 - Permitted **only** for non-`CRITICAL` findings
-- Require verified owner identity (`mstrotnakhatun24ph@gmail.com`), explicit reason, risk summary, and future expiry timestamp
+- Require verified owner identity (`yeaminunstoppable@gmail.com`), explicit reason, risk summary, and future expiry timestamp
 - Recorded permanently in the immutable Firestore `/admin_logs` audit trail
 - **Never** permitted to bypass a `CRITICAL` security vulnerability
 

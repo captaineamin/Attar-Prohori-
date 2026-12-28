@@ -500,10 +500,10 @@ internal fun AdminGlobalAnalyticsSection(state: AdminDashboardUiState.Ready) {
         contentPadding = PaddingValues(16.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Revenue & Content Engagement Overview
+        // Shield Adoption & Content Engagement Overview
         item {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                M3KpiCard("Approved Sales", "BDT ${a.approvedRevenueBdt}", "${a.approvedPayments} ok • ${a.rejectedPayments} rej", GuardGreen, Icons.Rounded.CloudDone, Modifier.weight(1f))
+                M3KpiCard("Shield Adoption", "${a.shieldEnabledUsers}/${a.totalUsers}", "Contest Mode • Full Access", GuardGreen, Icons.Rounded.CloudDone, Modifier.weight(1f))
                 M3KpiCard("Hope Stats", "${a.activeMotivations}/${a.totalMotivations}", "${a.scheduledMotivations} sched • ${a.expiredMotivations} exp", NeonPurple, Icons.Rounded.Security, Modifier.weight(1f))
             }
         }
@@ -597,8 +597,6 @@ internal fun AdminCloudStatusSection(state: AdminDashboardUiState.Ready) {
         "users" to state.users.size,
         "app_config" to 1,
         "motivations" to state.motivations.size,
-        "payment_requests" to state.paymentRequests.size,
-        "license_codes" to state.licenseCodes.size,
         "support_tickets" to state.supportTickets.size,
         "admin_logs" to state.adminLogs.size
     )
@@ -631,7 +629,7 @@ internal fun AdminCloudStatusSection(state: AdminDashboardUiState.Ready) {
                     OutlinedButton(
                         onClick = {
                             val diag = buildString {
-                                appendLine("Attar Prohori Cloud Diagnostics")
+                                appendLine("SOLDIER Cloud Diagnostics")
                                 counts.forEach { (c, n) ->
                                     val st = state.analytics.streamHealth[c] ?: "OK"
                                     appendLine("/$c: $n docs [$st]")

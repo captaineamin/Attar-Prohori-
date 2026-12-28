@@ -121,8 +121,6 @@ class AdminViewModel(
 
     private val usersStream = safeResultFlow(adminRepo.observeAllUsers())
     private val globalConfigStream = safeResultFlow(adminRepo.observeGlobalConfig())
-    private val paymentsStream = safeResultFlow(adminRepo.observeAllPaymentRequests())
-    private val licenseCodesStream = safeResultFlow(adminRepo.observeAllLicenseCodes())
     private val motivationsStream = safeResultFlow(adminRepo.observeAllMotivations())
     private val adminLogsStream = safeResultFlow(adminRepo.observeAdminLogs())
     private val supportTicketsStream = safeResultFlow(adminRepo.observeSupportTickets())
@@ -130,10 +128,8 @@ class AdminViewModel(
     private val coreStreams = combine(
         usersStream,
         globalConfigStream,
-        paymentsStream,
-        licenseCodesStream,
         motivationsStream
-    ) { u, c, p, l, m -> arrayOf(u, c, p, l, m) }
+    ) { u, c, m -> arrayOf(u, c, m) }
 
     @Suppress("UNCHECKED_CAST")
     val dashboardState: StateFlow<AdminDashboardUiState> = combine(
@@ -143,12 +139,10 @@ class AdminViewModel(
     ) { core, logsRes, ticketsRes ->
         val usersRes = core[0] as Result<List<UserGuardProfile>>
         val cfgRes = core[1] as Result<GlobalAppConfigDoc?>
-        val paymentsRes = core[2] as Result<List<PaymentRequestDoc>>
-        val licensesRes = core[3] as Result<List<LicenseCodeDoc>>
-        val motivationsRes = core[4] as Result<List<MotivationDoc>>
+        val motivationsRes = core[2] as Result<List<MotivationDoc>>
 
         // Only block the entire console when primary user/config authorization fails.
-        // Secondary stream issues surface as visible warnings so all 21 modules remain usable.
+        // Secondary stream issues surface as visible warnings so all modules remain usable.
         val criticalFailure = if (usersRes.isFailure && cfgRes.isFailure) {
             usersRes.exceptionOrNull() ?: cfgRes.exceptionOrNull()
         } else null
@@ -160,8 +154,6 @@ class AdminViewModel(
             val warnings = buildList {
                 if (usersRes.isFailure) add("Users: ${usersRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
                 if (cfgRes.isFailure) add("Config: ${cfgRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
-                if (paymentsRes.isFailure) add("Payments: ${paymentsRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
-                if (licensesRes.isFailure) add("Licenses: ${licensesRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
                 if (motivationsRes.isFailure) add("Hope CMS: ${motivationsRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
                 if (logsRes.isFailure) add("Audit Logs: ${logsRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
                 if (ticketsRes.isFailure) add("Support Tickets: ${ticketsRes.exceptionOrNull()?.localizedMessage ?: "failed"}")
@@ -170,8 +162,8 @@ class AdminViewModel(
             val dayMs = 24L * 60L * 60L * 1000L
             val users = usersRes.getOrNull().orEmpty()
             val cfg = cfgRes.getOrNull() ?: GlobalAppConfigDoc()
-            val payments = paymentsRes.getOrNull().orEmpty()
-            val licenses = licensesRes.getOrNull().orEmpty()
+            val payments = emptyList<PaymentRequestDoc>()
+            val licenses = emptyList<LicenseCodeDoc>()
             val motivations = motivationsRes.getOrNull().orEmpty()
             val logs = logsRes.getOrNull().orEmpty()
             val tickets = ticketsRes.getOrNull().orEmpty()
@@ -210,8 +202,6 @@ class AdminViewModel(
             val streamHealth = linkedMapOf(
                 "users" to if (usersRes.isSuccess) "OK" else "WARN",
                 "app_config" to if (cfgRes.isSuccess) "OK" else "WARN",
-                "payment_requests" to if (paymentsRes.isSuccess) "OK" else "WARN",
-                "license_codes" to if (licensesRes.isSuccess) "OK" else "WARN",
                 "motivations" to if (motivationsRes.isSuccess) "OK" else "WARN",
                 "support_tickets" to if (ticketsRes.isSuccess) "OK" else "WARN",
                 "admin_logs" to if (logsRes.isSuccess) "OK" else "WARN"
@@ -434,117 +424,6 @@ class AdminViewModel(
         }
     }
 
-    fun saveCommerceConfig(
-        currentConfig: GlobalAppConfigDoc,
-        monthlyPriceBdt: Int,
-        yearlyPriceBdt: Int,
-        lifetimePriceBdt: Int,
-        bkashNumber: String,
-        nagadNumber: String,
-        supportContact: String
-    ) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isBusy.value = true
-            val res = adminRepo.saveGlobalAppConfig(
-                noticeTitle = currentConfig.noticeTitle,
-                noticeMessage = currentConfig.noticeMessage,
-                noticeActive = currentConfig.noticeActive,
-                domains = currentConfig.globalBlockedDomains,
-                keywords = currentConfig.globalBlockedKeywords,
-                monthlyPriceBdt = monthlyPriceBdt,
-                yearlyPriceBdt = yearlyPriceBdt,
-                lifetimePriceBdt = lifetimePriceBdt,
-                bkashNumber = bkashNumber,
-                nagadNumber = nagadNumber,
-                supportContact = supportContact
-            )
-            _isBusy.value = false
-            res.onSuccess {
-                _statusMessage.value = "Updated live plan pricing & merchant numbers."
-            }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Failed to save pricing config."
-            }
-        }
-    }
-
-    fun approvePaymentRequest(req: PaymentRequestDoc, feedback: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isBusy.value = true
-            val res = adminRepo.approvePaymentRequest(req, feedback)
-            _isBusy.value = false
-            res.onSuccess {
-                _statusMessage.value = "Approved ${req.trxId} & activated ${req.planTier} Pro for ${req.userName}."
-            }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Failed to approve payment request."
-            }
-        }
-    }
-
-    fun rejectPaymentRequest(requestId: String, feedback: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isBusy.value = true
-            val res = adminRepo.rejectPaymentRequest(requestId, feedback)
-            _isBusy.value = false
-            res.onSuccess {
-                _statusMessage.value = "Marked payment request as Rejected."
-            }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Failed to reject request."
-            }
-        }
-    }
-
-    fun createLicenseCode(
-        rawCode: String,
-        tier: SubscriptionTier,
-        durationDays: Int,
-        maxUses: Int,
-        buyerLabel: String,
-        onCreated: (String) -> Unit = {}
-    ) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isBusy.value = true
-            val res = adminRepo.createLicenseCode(
-                rawCode = rawCode,
-                tier = tier,
-                durationDays = durationDays,
-                maxUses = maxUses,
-                buyerLabel = buyerLabel
-            )
-            _isBusy.value = false
-            res.onSuccess { createdCode ->
-                _statusMessage.value = "Created license code $createdCode ($maxUses seats)."
-                onCreated(createdCode)
-            }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Could not create license code."
-            }
-        }
-    }
-
-    fun toggleLicenseCodeActive(code: String, active: Boolean) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isBusy.value = true
-            val res = adminRepo.toggleLicenseCodeActive(code, active)
-            _isBusy.value = false
-            res.onSuccess {
-                _statusMessage.value = if (active) "Activated code $code." else "Paused code $code."
-            }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Failed to update license code."
-            }
-        }
-    }
-
-    fun deleteLicenseCode(code: String) {
-        viewModelScope.launch(Dispatchers.IO) {
-            _isBusy.value = true
-            val res = adminRepo.deleteLicenseCode(code)
-            _isBusy.value = false
-            res.onSuccess {
-                _statusMessage.value = "Deleted license code $code."
-            }.onFailure {
-                _statusMessage.value = it.localizedMessage ?: "Failed to delete license code."
-            }
-        }
-    }
 
     fun saveMotivationCampaign(
         draft: MotivationDoc,

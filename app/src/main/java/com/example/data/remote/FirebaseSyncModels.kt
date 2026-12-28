@@ -14,7 +14,7 @@ import org.json.JSONArray
 import org.json.JSONObject
 
 object AdminConfig {
-    const val ADMIN_EMAIL = "mstrotnakhatun24ph@gmail.com"
+    const val ADMIN_EMAIL = "yeaminunstoppable@gmail.com"
     const val GLOBAL_CONFIG_DOC_ID = "global"
 
     fun isAdminUser(email: String?, isEmailVerified: Boolean): Boolean {

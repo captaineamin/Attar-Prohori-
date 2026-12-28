@@ -59,7 +59,6 @@ import androidx.compose.ui.unit.dp
 import com.example.data.remote.AdminConfig
 import com.example.data.remote.GlobalAppConfigDoc
 import com.example.data.remote.MotivationDoc
-import com.example.data.remote.PaymentRequestDoc
 import com.example.data.remote.SubscriptionTier
 import com.example.ui.AdminDashboardUiState
 import com.example.ui.components.MotivationPopupOverlay
@@ -90,12 +89,6 @@ fun AdminDashboardScreen(
     onPublishNotice: (current: GlobalAppConfigDoc, title: String, message: String, active: Boolean) -> Unit,
     onAddGlobalRule: (current: GlobalAppConfigDoc, pattern: String, isDomain: Boolean) -> Unit,
     onRemoveGlobalRule: (current: GlobalAppConfigDoc, pattern: String, isDomain: Boolean) -> Unit,
-    onSaveCommerceConfig: (GlobalAppConfigDoc, Int, Int, Int, String, String, String) -> Unit,
-    onApprovePayment: (PaymentRequestDoc, String) -> Unit,
-    onRejectPayment: (String, String) -> Unit,
-    onCreateLicenseCode: (String, SubscriptionTier, Int, Int, String, (String) -> Unit) -> Unit,
-    onToggleLicenseActive: (String, Boolean) -> Unit,
-    onDeleteLicenseCode: (String) -> Unit,
     onSaveMotivation: (draft: MotivationDoc, existingId: String?, onDone: () -> Unit) -> Unit = { _, _, _ -> },
     onToggleMotivationActive: (String, Boolean) -> Unit = { _, _ -> },
     onDeleteMotivation: (String) -> Unit = {},
@@ -209,7 +202,6 @@ fun AdminDashboardScreen(
                         ADMIN_TAB_MOTIVATIONS to "05 Hope CMS",
                         ADMIN_TAB_MEDIA to "06-07 Media",
                         ADMIN_TAB_RULES to "08-09 Notice/Rules",
-                        ADMIN_TAB_SALES to "12 Sales",
                         ADMIN_TAB_ANALYTICS to "13/20 Reports",
                         ADMIN_TAB_SUPPORT to "14/19 Support",
                         ADMIN_TAB_CLOUD to "15-16 Cloud",
@@ -399,7 +391,6 @@ fun AdminDashboardScreen(
                             lang = language,
                             users = uiState.users,
                             supportTickets = uiState.supportTickets,
-                            paymentRequests = uiState.paymentRequests,
                             isBusy = isBusy,
                             onUpdateEntitlement = onUpdateUserEntitlement
                         )
@@ -410,19 +401,6 @@ fun AdminDashboardScreen(
                             onPublishNotice = onPublishNotice,
                             onAddGlobalRule = onAddGlobalRule,
                             onRemoveGlobalRule = onRemoveGlobalRule
-                        )
-                        ADMIN_TAB_SALES -> AdminCommerceTabContent(
-                            lang = language,
-                            globalConfig = uiState.globalConfig,
-                            paymentRequests = uiState.paymentRequests,
-                            licenseCodes = uiState.licenseCodes,
-                            isBusy = isBusy,
-                            onApprovePayment = onApprovePayment,
-                            onRejectPayment = onRejectPayment,
-                            onCreateLicenseCode = onCreateLicenseCode,
-                            onToggleLicenseActive = onToggleLicenseActive,
-                            onDeleteLicenseCode = onDeleteLicenseCode,
-                            onSaveCommerceConfig = onSaveCommerceConfig
                         )
                         ADMIN_TAB_MOTIVATIONS -> AdminMotivationTabContent(
                             motivations = uiState.motivations,

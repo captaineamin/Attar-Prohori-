@@ -72,12 +72,12 @@ data class GuardSettingsState(
     val globalNoticeMessage: String = "",
     val globalNoticeActive: Boolean = false,
     val dismissedNoticeSignature: String = "",
-    val monthlyPriceBdt: Int = 99,
-    val yearlyPriceBdt: Int = 799,
-    val lifetimePriceBdt: Int = 1999,
+    val monthlyPriceBdt: Int = 0,
+    val yearlyPriceBdt: Int = 0,
+    val lifetimePriceBdt: Int = 0,
     val bkashNumber: String = "",
     val nagadNumber: String = "",
-    val supportContact: String = "mstrotnakhatun24ph@gmail.com",
+    val supportContact: String = "yeaminunstoppable@gmail.com",
     // Persistent Wake-Up Verification State (survives app kill & reboot until QR verification finishes)
     val pendingWakeUpAlarmId: Int = -1,
     val pendingWakeUpStage: String = WAKEUP_STAGE_NONE,
@@ -774,12 +774,12 @@ class GuardPreferences(private val context: Context) {
             globalNoticeMessage = prefs[Keys.GLOBAL_NOTICE_MESSAGE] ?: "",
             globalNoticeActive = prefs[Keys.GLOBAL_NOTICE_ACTIVE] ?: false,
             dismissedNoticeSignature = prefs[Keys.DISMISSED_NOTICE_SIGNATURE] ?: "",
-            monthlyPriceBdt = prefs[Keys.MONTHLY_PRICE_BDT] ?: 99,
-            yearlyPriceBdt = prefs[Keys.YEARLY_PRICE_BDT] ?: 799,
-            lifetimePriceBdt = prefs[Keys.LIFETIME_PRICE_BDT] ?: 1999,
+            monthlyPriceBdt = prefs[Keys.MONTHLY_PRICE_BDT] ?: 0,
+            yearlyPriceBdt = prefs[Keys.YEARLY_PRICE_BDT] ?: 0,
+            lifetimePriceBdt = prefs[Keys.LIFETIME_PRICE_BDT] ?: 0,
             bkashNumber = prefs[Keys.BKASH_NUMBER] ?: "",
             nagadNumber = prefs[Keys.NAGAD_NUMBER] ?: "",
-            supportContact = prefs[Keys.SUPPORT_CONTACT] ?: "mstrotnakhatun24ph@gmail.com",
+            supportContact = prefs[Keys.SUPPORT_CONTACT] ?: "yeaminunstoppable@gmail.com",
             pendingWakeUpAlarmId = prefs[Keys.PENDING_WAKEUP_ALARM_ID] ?: -1,
             pendingWakeUpStage = prefs[Keys.PENDING_WAKEUP_STAGE] ?: GuardSettingsState.WAKEUP_STAGE_NONE,
             pendingWakeUpIsTestRing = prefs[Keys.PENDING_WAKEUP_IS_TEST_RING] ?: false,
@@ -1508,12 +1508,12 @@ class GuardPreferences(private val context: Context) {
         noticeActive: Boolean,
         domains: List<String>,
         keywords: List<String>,
-        monthlyPriceBdt: Int = 99,
-        yearlyPriceBdt: Int = 799,
-        lifetimePriceBdt: Int = 1999,
+        monthlyPriceBdt: Int = 0,
+        yearlyPriceBdt: Int = 0,
+        lifetimePriceBdt: Int = 0,
         bkashNumber: String = "",
         nagadNumber: String = "",
-        supportContact: String = "mstrotnakhatun24ph@gmail.com",
+        supportContact: String = "yeaminunstoppable@gmail.com",
         focusModeEnabled: Boolean = true,
         focusLeaderboardEnabled: Boolean = true,
         focusLeaderboardDifficulty: String = "BALANCED",
@@ -1542,7 +1542,7 @@ class GuardPreferences(private val context: Context) {
             prefs[Keys.LIFETIME_PRICE_BDT] = lifetimePriceBdt.coerceIn(0, 1_000_000)
             prefs[Keys.BKASH_NUMBER] = bkashNumber.trim().take(30)
             prefs[Keys.NAGAD_NUMBER] = nagadNumber.trim().take(30)
-            prefs[Keys.SUPPORT_CONTACT] = supportContact.trim().ifEmpty { "mstrotnakhatun24ph@gmail.com" }.take(120)
+            prefs[Keys.SUPPORT_CONTACT] = supportContact.trim().ifEmpty { "yeaminunstoppable@gmail.com" }.take(120)
             prefs[Keys.FOCUS_REMOTE_ENABLED] = focusModeEnabled
             prefs[Keys.FOCUS_LEADERBOARD_ENABLED] = focusLeaderboardEnabled
             prefs[Keys.FOCUS_LEADERBOARD_DIFFICULTY] = focusLeaderboardDifficulty.trim().uppercase().ifBlank { "BALANCED" }

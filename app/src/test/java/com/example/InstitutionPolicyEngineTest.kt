@@ -20,7 +20,7 @@ class InstitutionPolicyEngineTest {
     private val exempt = setOf(
         "com.google.android.dialer",
         "com.android.mms",
-        "com.aistudio.hikmatixguard.hxqmpv"
+        "com.hikmatix.soldier"
     )
 
     @Test
