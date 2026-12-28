@@ -163,7 +163,7 @@ fun StrictModeSectionContent(
                 Box(modifier = Modifier.fillMaxWidth()) {
                     Image(
                         painter = painterResource(id = R.drawable.img_attar_banner_v2),
-                        contentDescription = "Attar Prohori emerald and gold banner background",
+                        contentDescription = "SOLDIER emerald and gold banner background",
                         contentScale = ContentScale.Crop,
                         modifier = Modifier.matchParentSize()
                     )

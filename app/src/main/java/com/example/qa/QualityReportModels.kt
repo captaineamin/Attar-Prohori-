@@ -233,7 +233,7 @@ object QualityReportLoader {
     }
 
     fun toMarkdownReport(snapshot: QaSnapshot): String = buildString {
-        appendLine("# Attar Prohori — Quality Control Center Report")
+        appendLine("# SOLDIER — Quality Control Center Report")
         appendLine("- Audit Date: ${snapshot.auditTimestampIso}")
         appendLine("- Version: v${snapshot.appVersionName} (code ${snapshot.appVersionCode})")
         appendLine("- Release Readiness: **${snapshot.releaseReadiness}**")

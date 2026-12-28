@@ -242,7 +242,7 @@ fun PrayerSilenceScreen(
                     item {
                         PermissionStatusRow(
                             title = "Do Not Disturb Access Needed",
-                            description = "Allow DND policy access so Attar Prohori can auto-silence and restore your ringtone.",
+                            description = "Allow DND policy access so SOLDIER can auto-silence and restore your ringtone.",
                             isGranted = false,
                             buttonLabel = "Grant",
                             onGrantClick = { PermissionHelper.openNotificationPolicySettings(context) },

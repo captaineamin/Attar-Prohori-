@@ -841,7 +841,7 @@ private fun AlarmRingScreen(
                                 textAlign = TextAlign.Center
                             )
                             Text(
-                                text = "Get out of bed and scan your printed Attar Prohori QR Poster to stop the alarm.",
+                                text = "Get out of bed and scan your printed SOLDIER QR Poster to stop the alarm.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = InkSecondary,
                                 textAlign = TextAlign.Center

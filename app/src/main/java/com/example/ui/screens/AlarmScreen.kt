@@ -489,7 +489,7 @@ fun AlarmScreen(
                                                     val shareIntent = Intent(Intent.ACTION_SEND).apply {
                                                         type = "application/pdf"
                                                         putExtra(Intent.EXTRA_STREAM, uri)
-                                                        putExtra(Intent.EXTRA_SUBJECT, "Attar Prohori Wake-Up QR Poster (A4 PDF)")
+                                                        putExtra(Intent.EXTRA_SUBJECT, "SOLDIER Wake-Up QR Poster (A4 PDF)")
                                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                                     }
                                                     context.startActivity(Intent.createChooser(shareIntent, "Share or Print A4 QR Poster"))
@@ -559,7 +559,7 @@ fun AlarmScreen(
                             border = BorderStroke(1.dp, GuardGreen)
                         ) {
                             Text(
-                                text = "Universal Attar Prohori QR matched successfully! Ready for wake-up missions.",
+                                text = "Universal SOLDIER QR matched successfully! Ready for wake-up missions.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = GuardGreenSoft,
                                 modifier = Modifier.padding(14.dp)

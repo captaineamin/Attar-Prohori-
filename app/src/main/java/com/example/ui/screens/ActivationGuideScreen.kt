@@ -203,7 +203,7 @@ fun ActivationGuideScreen(
                         .clip(RoundedCornerShape(4.dp))
                 )
                 Text(
-                    text = "Attar Prohori uses native Private DNS (family.adguard-dns.com) instead of a battery-draining VPN—keeping your internet fast and reliable.",
+                    text = "SOLDIER uses native Private DNS (family.adguard-dns.com) instead of a battery-draining VPN—keeping your internet fast and reliable.",
                     style = MaterialTheme.typography.bodySmall,
                     color = GoldCream
                 )
@@ -273,7 +273,7 @@ fun ActivationGuideScreen(
                         border = BorderStroke(1.dp, DeepEmerald),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(48.dp)
                             .testTag("guide_copy_dns_button")
                     ) {
                         Text("Copy Hostname", color = DeepEmerald)
@@ -283,7 +283,7 @@ fun ActivationGuideScreen(
                         colors = ButtonDefaults.buttonColors(containerColor = DeepEmerald),
                         modifier = Modifier
                             .weight(1f)
-                            .height(44.dp)
+                            .height(48.dp)
                             .testTag("guide_open_dns_button")
                     ) {
                         Text("Open DNS Settings", color = PureWhite)
@@ -320,7 +320,7 @@ fun ActivationGuideScreen(
         GuidePermissionCard(
             stepNumber = 4,
             title = "Display Over Other Apps",
-            description = "Allows Attar Prohori to show instant Guard Lock overlays and wake-up math puzzles.",
+            description = "Allows SOLDIER to show instant Guard Lock overlays and wake-up math puzzles.",
             icon = Icons.Rounded.AutoAwesome,
             isGranted = permissions.overlayGranted,
             buttonLabel = if (permissions.overlayGranted) "Granted" else "Allow Overlay",
@@ -373,7 +373,7 @@ fun ActivationGuideScreen(
                 if (!pinned) {
                     Toast.makeText(
                         context,
-                        "Long-press your home screen -> Widgets -> Attar Prohori Focus Shield",
+                        "Long-press your home screen -> Widgets -> SOLDIER Focus Shield",
                         Toast.LENGTH_LONG
                     ).show()
                 }
@@ -407,7 +407,7 @@ fun ActivationGuideScreen(
                     .testTag("guide_finish_button")
             ) {
                 Text(
-                    text = if (isFirstTimeFlow) "Enter Attar Prohori" else "Done",
+                    text = if (isFirstTimeFlow) "Enter SOLDIER" else "Done",
                     color = PureWhite,
                     fontWeight = FontWeight.Bold
                 )

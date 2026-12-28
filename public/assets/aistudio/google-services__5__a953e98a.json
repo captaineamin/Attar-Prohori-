@@ -1,0 +1,47 @@
+{
+  "project_info": {
+    "project_number": "926399041926",
+    "project_id": "soldier-abe1b",
+    "storage_bucket": "soldier-abe1b.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:926399041926:android:241453ffa392953ebe1c07",
+        "android_client_info": {
+          "package_name": "com.hikmatix.soldier"
+        }
+      },
+      "oauth_client": [
+        {
+          "client_id": "926399041926-5rnrsuege5oq5hi06n65rvldv34g4klj.apps.googleusercontent.com",
+          "client_type": 1,
+          "android_info": {
+            "package_name": "com.hikmatix.soldier",
+            "certificate_hash": "6fdf2939dd623b0addabb272ea71e8da6ce6ed92"
+          }
+        },
+        {
+          "client_id": "926399041926-cp6neu2cn70qrpt8t1s0qlrom3k8n162.apps.googleusercontent.com",
+          "client_type": 3
+        }
+      ],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAUElJhQdC-mAr5ZHIj9XjvbYUzUFQa_Vw"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": [
+            {
+              "client_id": "926399041926-cp6neu2cn70qrpt8t1s0qlrom3k8n162.apps.googleusercontent.com",
+              "client_type": 3
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

@@ -88,7 +88,7 @@ fun handleFirestoreError(exception: Throwable, operationType: OperationType, pat
 data class UserGuardProfile(
     @DocumentId val id: String = "",
     val userId: String = "",
-    val displayName: String = "Attar Prohori User",
+    val displayName: String = "SOLDIER User",
     val email: String = "",
     val language: String = "en",
     val protectionEnabled: Boolean = true,
@@ -328,7 +328,7 @@ data class MotivationDoc(
     @ServerTimestamp val updatedAt: Timestamp? = null
 ) {
     fun resolvedMessage(): String = message.ifBlank { quote }
-    fun resolvedSource(): String = sourceRef.ifBlank { authorOrSource }.ifBlank { "Attar Prohori Team" }
+    fun resolvedSource(): String = sourceRef.ifBlank { authorOrSource }.ifBlank { "SOLDIER Team" }
 
     fun matchesUserReligion(userReligionCode: String): Boolean {
         val target = targetReligion.trim().uppercase()

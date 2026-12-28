@@ -290,7 +290,7 @@ fun OfflineShieldScreen(
                                 color = InkPrimary
                             )
                             Text(
-                                text = "Dulls addictive screen colors outside Attar Prohori to curb scrolling",
+                                text = "Dulls addictive screen colors outside SOLDIER to curb scrolling",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkSecondary
                             )

@@ -426,7 +426,7 @@ private fun CampusRoleOnboarding(
                 border = BorderStroke(1.dp, cs.outlineVariant)
             ) {
                 Text(
-                    text = "Privacy Guarantee: Attar Prohori Campus Mode never secretly reads SMS, call logs, passwords, or private photos. Only shield status, daily screen minutes, and distraction block counts are shared.",
+                    text = "Privacy Guarantee: SOLDIER Campus Mode never secretly reads SMS, call logs, passwords, or private photos. Only shield status, daily screen minutes, and distraction block counts are shared.",
                     style = MaterialTheme.typography.labelSmall,
                     color = cs.onSurfaceVariant,
                     modifier = Modifier.padding(12.dp)

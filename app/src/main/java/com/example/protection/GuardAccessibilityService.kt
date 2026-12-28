@@ -681,7 +681,7 @@ class GuardAccessibilityService : AccessibilityService() {
                             triggerShieldDisplay(
                                 targetPkg = pkg,
                                 mode = GuardLockActivity.MODE_ANTI_REMOVAL,
-                                appName = "Attar Prohori",
+                                appName = "SOLDIER",
                                 unlockAtMillis = if (settings.isStrictModeActive(now)) settings.strictModeUnlockAtMillis else 0L,
                                 ayah = ayah,
                                 reason = if (match == "dns") {
@@ -1001,7 +1001,7 @@ class GuardAccessibilityService : AccessibilityService() {
                 triggerShieldDisplay(
                     targetPkg = pkg,
                     mode = GuardLockActivity.MODE_ANTI_REMOVAL,
-                    appName = "Attar Prohori",
+                    appName = "SOLDIER",
                     unlockAtMillis = if (settings.isStrictModeActive(now)) settings.strictModeUnlockAtMillis else 0L,
                     ayah = ayah,
                     reason = if (match == "dns") {

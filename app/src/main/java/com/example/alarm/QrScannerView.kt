@@ -85,10 +85,10 @@ import java.util.concurrent.atomic.AtomicLong
 fun OfflineQrScannerView(
     modifier: Modifier = Modifier,
     expectedPayload: String = WakeUpQrEngine.UNIVERSAL_QR_PAYLOAD,
-    permissionRationaleText: String = "Allow camera access so Attar Prohori can scan your printed Wake-Up QR poster completely offline.",
-    wrongQrText: String = "Wrong QR code — scan your Attar Prohori Wake-Up Poster.",
+    permissionRationaleText: String = "Allow camera access so SOLDIER can scan your printed Wake-Up QR poster completely offline.",
+    wrongQrText: String = "Wrong QR code — scan your SOLDIER Wake-Up Poster.",
     verifiedBannerText: String = "QR Verified! Alarm Cleared.",
-    scannerHintText: String = "Point camera at your printed Attar Prohori QR Poster",
+    scannerHintText: String = "Point camera at your printed SOLDIER QR Poster",
     onValidQrScanned: () -> Unit,
     onPermissionDialogActiveChange: (Boolean) -> Unit = {}
 ) {

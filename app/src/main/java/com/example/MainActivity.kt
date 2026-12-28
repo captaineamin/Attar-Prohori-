@@ -18,8 +18,10 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -39,6 +41,7 @@ import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.Home
 import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.NavigationBarItemDefaults
@@ -330,21 +333,63 @@ fun HikmatixAuthRoot(
             .fillMaxSize()
             .background(androidx.compose.ui.graphics.Color(0xFF05080E))
     ) {
-        val storageReady = (context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false
+        var storageReady by remember {
+            mutableStateOf((context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false)
+        }
         val activeUser = if (isSigningOut) null else currentUser
-        if (activeUser == null || !storageReady) {
+        if (activeUser == null) {
             AuthScreen(
                 onAuthSuccess = {
                     isSigningOut = false
+                    storageReady = (context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false
                     currentUser = runCatching {
                         (firebaseAuth ?: GoogleSignInHelper.safeAuth(context))?.currentUser
                     }.getOrNull()
                 },
                 onAuthSuccessWithUser = { user ->
                     isSigningOut = false
+                    storageReady = (context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false
                     currentUser = user
                 }
             )
+        } else if (!storageReady) {
+            LaunchedEffect(activeUser.uid) {
+                storageReady = (context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false
+            }
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(androidx.compose.ui.graphics.Color(0xFF05080E)),
+                contentAlignment = Alignment.Center
+            ) {
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    modifier = Modifier.padding(24.dp)
+                ) {
+                    androidx.compose.material3.CircularProgressIndicator(
+                        color = com.example.ui.theme.GoldCrest
+                    )
+                    Text(
+                        text = "Unlocking secure storage…",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = androidx.compose.ui.graphics.Color.White
+                    )
+                    Text(
+                        text = "Please unlock your device to finish opening SOLDIER.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = androidx.compose.ui.graphics.Color.White.copy(alpha = 0.72f)
+                    )
+                    androidx.compose.material3.Button(
+                        onClick = {
+                            storageReady = (context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false
+                        },
+                        modifier = Modifier.testTag("storage_unlock_retry_button")
+                    ) {
+                        Text("Retry")
+                    }
+                }
+            }
         } else {
             HikmatixMainApp(
                 currentUser = activeUser,

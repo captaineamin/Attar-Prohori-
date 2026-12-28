@@ -177,7 +177,7 @@ fun NightCurfewScreen(
                                 color = InkPrimary
                             )
                             Text(
-                                text = "Enable Attar Prohori Accessibility Service to lock apps during night hours.",
+                                text = "Enable SOLDIER Accessibility Service to lock apps during night hours.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkSecondary
                             )

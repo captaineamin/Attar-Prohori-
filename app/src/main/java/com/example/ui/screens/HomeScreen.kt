@@ -617,7 +617,7 @@ fun HomeScreen(
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.img_attar_banner_v2),
-                                    contentDescription = "Attar Prohori Emerald & Gold Hero Banner",
+                                    contentDescription = "SOLDIER Emerald & Gold Hero Banner",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
@@ -1069,7 +1069,7 @@ fun HomeScreen(
                                 ) {
                                     Image(
                                         painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                                        contentDescription = "Attar Prohori Brand Emblem",
+                                        contentDescription = "SOLDIER Brand Emblem",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxSize()

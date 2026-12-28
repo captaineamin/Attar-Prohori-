@@ -33,6 +33,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -85,7 +86,7 @@ object GoogleSignInHelper {
             return null
         }
         val activity = findActivity(context)
-        if (credentialManager == null || activity == null) {
+        if (credentialManager == null || activity == null || activity.isFinishing || activity.isDestroyed) {
             onUnauthenticated()
             return null
         }
@@ -143,8 +144,8 @@ object GoogleSignInHelper {
         onAuthSuccessWithUser: (FirebaseUser) -> Unit = { onAuthSuccess() }
     ): Job? {
         val activity = findActivity(context)
-        if (activity == null) {
-            onAuthError("Unable to open Google Sign-In prompt from this context.")
+        if (activity == null || activity.isFinishing || activity.isDestroyed) {
+            onAuthError("Unable to open Google Sign-In prompt right now. Please try again.")
             return null
         }
         val auth = safeAuth(context)
@@ -171,10 +172,19 @@ object GoogleSignInHelper {
             try {
                 val credential = try {
                     credentialManager.getCredential(activity, primaryRequest).credential
-                } catch (_: NoCredentialException) {
-                    // Fallback for OEM ROMs / Play Services versions where GetSignInWithGoogleOption
-                    // fails to surface available device accounts.
-                    Log.w("Auth", "Primary Google sign-in returned NoCredentialException; trying GetGoogleIdOption fallback.")
+                } catch (firstNoCred: NoCredentialException) {
+                    // Cold Play Services / Credential Manager bind on some OEM ROMs returns
+                    // NoCredentialException on the very first tap. Wait briefly, then retry
+                    // with a separate single-option GetGoogleIdOption request.
+                    Log.w(
+                        "Auth",
+                        "Primary Google sign-in returned NoCredentialException (${firstNoCred.type}); retrying with GetGoogleIdOption fallback."
+                    )
+                    delay(300L)
+                    if (activity.isFinishing || activity.isDestroyed) {
+                        onAuthCancelled()
+                        return@launch
+                    }
                     val fallbackOption = GetGoogleIdOption.Builder()
                         .setFilterByAuthorizedAccounts(false)
                         .setServerClientId(clientId)
@@ -208,7 +218,8 @@ object GoogleSignInHelper {
                 val sha1 = getAppSigningSha1(activity)
                 when (val outcome = classifySignInError(e, sha1)) {
                     is SignInErrorOutcome.UserCancelled -> {
-                        Log.i("Auth", "Google Sign-In cancelled by user: ${e.message}")
+                        val typeName = (e as? GetCredentialException)?.type ?: e.javaClass.simpleName
+                        Log.i("Auth", "Google Sign-In did not complete ($typeName): ${e.message}")
                         onAuthCancelled()
                     }
                     is SignInErrorOutcome.Error -> {
@@ -251,6 +262,9 @@ object GoogleSignInHelper {
                 normalized.contains("code 10") ||
                 normalized.contains("status{statuscode=developer_error") ||
                 normalized.contains("client_id") ||
+                normalized.contains("invalid_client") ||
+                normalized.contains("oauth client") ||
+                normalized.contains("unregistered") ||
                 normalized.contains("no matching oauth") ||
                 normalized.contains("not authorized")
 
@@ -296,7 +310,7 @@ object GoogleSignInHelper {
 
         if (error is NoCredentialException) {
             return SignInErrorOutcome.Error(
-                "No Google account found on this device. Please sign in to Google Play / Accounts in Settings first."
+                "No Google account was returned by Play Services yet. Wait a second and tap Try Again, or check Settings → Accounts."
             )
         }
 

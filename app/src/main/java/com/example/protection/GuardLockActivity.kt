@@ -306,7 +306,7 @@ private fun GuardLockScreen(
             ) {
                 Image(
                     painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                    contentDescription = "Attar Prohori Brand Logo",
+                    contentDescription = "SOLDIER Brand Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
                 )

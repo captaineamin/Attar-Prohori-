@@ -908,7 +908,7 @@ fun EmotionalCheckInOverlay(
                     text = if (isBn) {
                         "এটি শুধু তোমার নিজের অনুভূতি জানার একটি শান্ত জায়গা। তোমার উত্তর সম্পূর্ণ ব্যক্তিগত।"
                     } else {
-                        "Attar Prohori never guesses your mood from phone usage. Choose what fits best right now — 100% private."
+                        "SOLDIER never guesses your mood from phone usage. Choose what fits best right now — 100% private."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = Color(0xFFA7BEC7)

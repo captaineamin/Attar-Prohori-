@@ -207,7 +207,7 @@ internal fun AdminQualityCenterSection(
                                     )
                                     val share = Intent(Intent.ACTION_SEND).apply {
                                         type = "text/markdown"
-                                        putExtra(Intent.EXTRA_SUBJECT, "Attar Prohori QA Report v${snapshot.appVersionName}")
+                                        putExtra(Intent.EXTRA_SUBJECT, "SOLDIER QA Report v${snapshot.appVersionName}")
                                         putExtra(Intent.EXTRA_STREAM, uri)
                                         addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                                     }

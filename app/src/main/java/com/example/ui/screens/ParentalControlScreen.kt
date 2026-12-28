@@ -342,7 +342,7 @@ private fun RoleSelectorContent(
                         color = InkPrimary
                     )
                     Text(
-                        text = "Install Attar Prohori on both phones: pick Parent Controller on the parent's phone, and Child Protected Mode on the kid's phone.",
+                        text = "Install SOLDIER on both phones: pick Parent Controller on the parent's phone, and Child Protected Mode on the kid's phone.",
                         style = MaterialTheme.typography.bodyMedium,
                         color = InkSecondary
                     )
@@ -732,7 +732,7 @@ private fun ParentControllerContent(
                         )
                     }
                     Text(
-                        text = "On your child's phone, open Attar Prohori → Parent & Kids Control → Child Mode to copy their 8-character Pairing Code.",
+                        text = "On your child's phone, open SOLDIER → Parent & Kids Control → Child Mode to copy their 8-character Pairing Code.",
                         style = MaterialTheme.typography.bodySmall,
                         color = InkSecondary
                     )

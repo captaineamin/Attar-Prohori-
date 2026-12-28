@@ -194,7 +194,7 @@ object PermissionHelper {
         } catch (_: Exception) {
             try {
                 context.startActivity(Intent(Settings.ACTION_SECURITY_SETTINGS).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
-                Toast.makeText(context, "Open Device admin apps and enable Attar Prohori", Toast.LENGTH_LONG).show()
+                Toast.makeText(context, "Open Device admin apps and enable SOLDIER", Toast.LENGTH_LONG).show()
             } catch (_: Exception) {
             }
         }

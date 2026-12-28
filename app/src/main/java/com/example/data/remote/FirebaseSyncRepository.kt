@@ -215,7 +215,7 @@ class FirebaseSyncRepository(
             docPath = docRef.path
 
             val safeName = (auth.currentUser?.displayName?.trim()?.takeIf { it.isNotEmpty() }
-                ?: "Attar Prohori User").take(100)
+                ?: "SOLDIER User").take(100)
             val safeEmail = (auth.currentUser?.email?.trim() ?: "").take(160)
             val safeLang = "en"
             val safeStreak = settings.dailyChallengeStreak.coerceIn(0, 100_000)

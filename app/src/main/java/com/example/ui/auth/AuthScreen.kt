@@ -1,9 +1,11 @@
 package com.example.ui.auth
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,10 +37,12 @@ import androidx.compose.material.icons.rounded.Shield
 import androidx.compose.material.icons.rounded.VerifiedUser
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.minimumInteractiveComponentSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -65,6 +69,8 @@ import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.ui.theme.AlertRed
 import com.example.ui.theme.AlertRedBg
+import com.example.ui.theme.AmberGold
+import com.example.ui.theme.AmberGoldSoft
 import com.example.ui.theme.BorderLight
 import com.example.ui.theme.DeepEmerald
 import com.example.ui.theme.EmeraldLightBg
@@ -80,6 +86,7 @@ import com.example.ui.theme.SurfaceWhite
 import com.google.firebase.auth.FirebaseUser
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 private data class ShowcaseSlide(
     val imageRes: Int,
@@ -106,6 +113,7 @@ fun AuthScreen(
     var isCheckingAuto by remember { mutableStateOf(true) }
     var isSigningIn by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var isSoftNotice by remember { mutableStateOf(false) }
     var autoSignInJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
@@ -126,7 +134,7 @@ fun AuthScreen(
             }
         )
         // Safety timeout so older, offline, or non-GMS devices never stay stuck on a loading gate.
-        delay(2_500L)
+        delay(1_800L)
         isCheckingAuto = false
     }
 
@@ -136,7 +144,7 @@ fun AuthScreen(
         }
     }
 
-    if (isCheckingAuto || isSigningIn) {
+    if (isCheckingAuto) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -148,17 +156,13 @@ fun AuthScreen(
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                androidx.compose.material3.CircularProgressIndicator(
+                CircularProgressIndicator(
                     color = GoldCrest,
                     strokeWidth = 3.dp,
                     modifier = Modifier.size(32.dp)
                 )
                 Text(
-                    text = if (isSigningIn) {
-                        com.example.i18n.LocalAppStrings.current.authSigningIn
-                    } else {
-                        com.example.i18n.LocalAppStrings.current.authPreparing
-                    },
+                    text = com.example.i18n.LocalAppStrings.current.authPreparing,
                     style = MaterialTheme.typography.bodySmall,
                     color = Color.White.copy(alpha = 0.8f)
                 )
@@ -197,11 +201,16 @@ fun AuthScreen(
     }
 
     val pagerState = rememberPagerState(pageCount = { slides.size })
-    LaunchedEffect(pagerState) {
+    // Pause auto-scroll during sign-in, when showing an error/notice, or while the user is swiping
+    LaunchedEffect(pagerState, isSigningIn, errorMessage) {
+        if (isSigningIn || errorMessage != null) return@LaunchedEffect
         while (true) {
-            delay(4200L)
+            delay(4600L)
             if (!pagerState.isScrollInProgress) {
-                pagerState.animateScrollToPage((pagerState.currentPage + 1) % slides.size)
+                pagerState.animateScrollToPage(
+                    page = (pagerState.currentPage + 1) % slides.size,
+                    animationSpec = tween(durationMillis = 480)
+                )
             }
         }
     }
@@ -220,7 +229,7 @@ fun AuthScreen(
                 .fillMaxWidth()
                 .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(14.dp)
+            verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             // Compact Brand Row
             Row(
@@ -261,6 +270,25 @@ fun AuthScreen(
                 }
             }
 
+            // Subtle Startup Contest Edition Pill
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = EmeraldLightBg,
+                border = BorderStroke(1.dp, GoldCrest.copy(alpha = 0.5f)),
+                modifier = Modifier.testTag("contest_edition_badge")
+            ) {
+                Text(
+                    text = "STARTUP CONTEST EDITION • ALL FEATURES UNLOCKED",
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 10.sp,
+                        letterSpacing = 0.8.sp
+                    ),
+                    color = DeepEmerald,
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+                )
+            }
+
             // World-Class Swipeable Visual Showcase Carousel
             Surface(
                 modifier = Modifier.fillMaxWidth(),
@@ -269,17 +297,23 @@ fun AuthScreen(
                 border = BorderStroke(1.dp, BorderLight),
                 shadowElevation = 4.dp
             ) {
-                Column(modifier = Modifier.fillMaxWidth()) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(26.dp))
+                ) {
                     HorizontalPager(
                         state = pagerState,
-                        modifier = Modifier.fillMaxWidth()
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
                     ) { page ->
                         val slide = slides[page]
                         Column(modifier = Modifier.fillMaxWidth()) {
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .height(216.dp)
+                                    .height(210.dp)
                             ) {
                                 Image(
                                     painter = painterResource(id = slide.imageRes),
@@ -371,11 +405,11 @@ fun AuthScreen(
                         }
                     }
 
-                    // Smooth Carousel Indicator Dots
+                    // Smooth Clickable Carousel Indicator Dots (48dp touch targets)
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .padding(bottom = 14.dp),
+                            .padding(bottom = 4.dp),
                         horizontalArrangement = Arrangement.Center,
                         verticalAlignment = Alignment.CenterVertically
                     ) {
@@ -383,13 +417,28 @@ fun AuthScreen(
                             val selected = pagerState.currentPage == index
                             Box(
                                 modifier = Modifier
-                                    .padding(horizontal = 4.dp)
-                                    .height(7.dp)
-                                    .width(if (selected) 24.dp else 7.dp)
-                                    .animateContentSize()
+                                    .minimumInteractiveComponentSize()
                                     .clip(CircleShape)
-                                    .background(if (selected) DeepEmerald else InkSecondary.copy(alpha = 0.3f))
-                            )
+                                    .clickable {
+                                        scope.launch {
+                                            pagerState.animateScrollToPage(
+                                                page = index,
+                                                animationSpec = tween(durationMillis = 360)
+                                            )
+                                        }
+                                    }
+                                    .padding(horizontal = 6.dp, vertical = 12.dp),
+                                contentAlignment = Alignment.Center
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .height(7.dp)
+                                        .width(if (selected) 24.dp else 7.dp)
+                                        .animateContentSize()
+                                        .clip(CircleShape)
+                                        .background(if (selected) DeepEmerald else InkSecondary.copy(alpha = 0.32f))
+                                )
+                            }
                         }
                     }
                 }
@@ -415,19 +464,22 @@ fun AuthScreen(
             }
 
             if (errorMessage != null) {
+                val bannerBg = if (isSoftNotice) AmberGoldSoft else AlertRedBg
+                val bannerBorder = if (isSoftNotice) AmberGold.copy(alpha = 0.45f) else AlertRed.copy(alpha = 0.35f)
+                val bannerText = if (isSoftNotice) InkPrimary else AlertRed
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
                         .testTag("auth_error_banner"),
                     shape = RoundedCornerShape(14.dp),
-                    color = AlertRedBg,
-                    border = BorderStroke(1.dp, AlertRed.copy(alpha = 0.35f))
+                    color = bannerBg,
+                    border = BorderStroke(1.dp, bannerBorder)
                 ) {
                     SelectionContainer {
                         Text(
                             text = errorMessage ?: "",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = AlertRed,
+                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
+                            color = bannerText,
                             modifier = Modifier.padding(12.dp),
                             textAlign = TextAlign.Center
                         )
@@ -435,12 +487,13 @@ fun AuthScreen(
                 }
             }
 
-            // High-Contrast Google Sign-In CTA
+            // High-Contrast Google Sign-In CTA (keeps screen mounted so Credential Manager never flashes black)
             Button(
                 onClick = {
                     autoSignInJob?.cancel()
                     autoSignInJob = null
                     errorMessage = null
+                    isSoftNotice = false
                     isSigningIn = true
                     GoogleSignInHelper.onGoogleSignInClicked(
                         context = context,
@@ -452,20 +505,28 @@ fun AuthScreen(
                         },
                         onAuthError = { msg ->
                             isSigningIn = false
+                            isSoftNotice = false
                             errorMessage = msg
                         },
                         onAuthCancelled = {
                             isSigningIn = false
+                            isSoftNotice = true
+                            errorMessage = "Sign-in was not completed. Please tap Continue with Google to try again."
                         },
                         onAuthSuccessWithUser = { user ->
                             isSigningIn = false
+                            isSoftNotice = false
+                            errorMessage = null
                             onAuthSuccessWithUser(user)
                         }
                     )
                 },
+                enabled = !isSigningIn,
                 colors = ButtonDefaults.buttonColors(
                     containerColor = DeepEmerald,
-                    contentColor = PureWhite
+                    contentColor = PureWhite,
+                    disabledContainerColor = DeepEmerald.copy(alpha = 0.72f),
+                    disabledContentColor = PureWhite
                 ),
                 shape = RoundedCornerShape(16.dp),
                 elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp),
@@ -474,18 +535,32 @@ fun AuthScreen(
                     .height(54.dp)
                     .testTag("google_sign_in_button")
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Lock,
-                    contentDescription = null,
-                    tint = GoldCrest,
-                    modifier = Modifier.size(19.dp)
-                )
-                Spacer(modifier = Modifier.width(10.dp))
-                Text(
-                    text = "Continue with Google",
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
+                if (isSigningIn) {
+                    CircularProgressIndicator(
+                        color = GoldCrest,
+                        strokeWidth = 2.4.dp,
+                        modifier = Modifier.size(18.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = com.example.i18n.LocalAppStrings.current.authSigningIn,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                } else {
+                    Icon(
+                        imageVector = Icons.Rounded.Lock,
+                        contentDescription = null,
+                        tint = GoldCrest,
+                        modifier = Modifier.size(19.dp)
+                    )
+                    Spacer(modifier = Modifier.width(10.dp))
+                    Text(
+                        text = if (errorMessage != null) "Try Google Sign-In Again" else "Continue with Google",
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
+                }
             }
 
             Text(

@@ -175,5 +175,26 @@ class SecurityAuditFixesTest {
         assertTrue(authScreen.contains("autoSignInJob?.cancel()"))
         assertTrue(authScreen.contains("SelectionContainer"))
         assertTrue(authScreen.contains("auth_error_banner"))
+        assertTrue(
+            "AuthScreen must not replace the entire screen with seamless_auth_gate during interactive isSigningIn",
+            !authScreen.contains("if (isCheckingAuto || isSigningIn)")
+        )
+        assertTrue(authScreen.contains("Sign-in was not completed"))
+        assertTrue(authScreen.contains("if (isSigningIn || errorMessage != null) return@LaunchedEffect"))
+        assertTrue(authScreen.contains("contest_edition_badge"))
+
+        val mainActivity = resolveProjectFile("src/main/java/com/example/MainActivity.kt").readText()
+        assertTrue(
+            "MainActivity must not silently drop a signed-in user back to AuthScreen when storageReady is false",
+            !mainActivity.contains("if (activeUser == null || !storageReady)")
+        )
+        assertTrue(mainActivity.contains("storage_unlock_retry_button"))
+
+        val invalidClient = GoogleSignInHelper.classifySignInError(
+            GetCredentialCancellationException("OAuth client invalid_client error"),
+            "AA:BB:CC:DD"
+        )
+        assertTrue(invalidClient is GoogleSignInHelper.SignInErrorOutcome.Error)
+        assertTrue((invalidClient as GoogleSignInHelper.SignInErrorOutcome.Error).message.contains("SHA-1"))
     }
 }

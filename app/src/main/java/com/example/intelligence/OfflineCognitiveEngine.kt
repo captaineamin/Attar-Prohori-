@@ -94,7 +94,7 @@ object OfflineCognitiveEngine {
         }
         val pkg = input.packageName.trim()
         if (pkg.isNotEmpty() && pkg == input.ownPackageName) {
-            return EaiResult(true, "Attar Prohori self-access")
+            return EaiResult(true, "SOLDIER self-access")
         }
         val lower = pkg.lowercase()
         val matched = emergencyTokens.firstOrNull { lower.contains(it) }

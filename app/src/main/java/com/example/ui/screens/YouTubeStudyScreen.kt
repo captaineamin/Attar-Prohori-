@@ -259,7 +259,7 @@ fun YouTubeStudyScreen(
                                 color = InkPrimary
                             )
                             Text(
-                                text = "Enable Accessibility so Attar Prohori can check clicked videos and silently step back without popups.",
+                                text = "Enable Accessibility so SOLDIER can check clicked videos and silently step back without popups.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkSecondary
                             )

@@ -60,7 +60,7 @@ object MilestoneEngine {
         BadgeSpec("iron_will", "Iron Will", "7 consecutive days clean & disciplined", 7),
         BadgeSpec("emerald_guardian", "Emerald Guardian", "30 days of steadfast focus", 30),
         BadgeSpec("golden_discipline", "Golden Discipline", "90 days free from distraction", 90),
-        BadgeSpec("steadfast_master", "Steadfast Master", "365 days of Attar Prohori mastery", 365)
+        BadgeSpec("steadfast_master", "Steadfast Master", "365 days of SOLDIER mastery", 365)
     )
 
     fun computeMilestones(effectiveStreakDays: Int): List<MilestoneBadge> {
@@ -229,7 +229,7 @@ object WeeklyReportManager {
         val shareIntent = Intent(Intent.ACTION_SEND).apply {
             type = mimeType
             putExtra(Intent.EXTRA_STREAM, uri)
-            putExtra(Intent.EXTRA_SUBJECT, "Attar Prohori — Weekly Focus & Protection Report")
+            putExtra(Intent.EXTRA_SUBJECT, "SOLDIER — Weekly Focus & Protection Report")
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
         val chooser = Intent.createChooser(shareIntent, chooserTitle).apply {
@@ -361,6 +361,6 @@ object WeeklyReportManager {
             color = Color.parseColor("#64748B")
             textSize = 10f
         }
-        canvas.drawText("Attar Prohori • Focus, Discipline & Digital Well-being", 28f, height - 24f, footerPaint)
+        canvas.drawText("SOLDIER • Focus, Discipline & Digital Well-being", 28f, height - 24f, footerPaint)
     }
 }

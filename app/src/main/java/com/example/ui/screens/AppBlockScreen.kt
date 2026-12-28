@@ -182,7 +182,7 @@ fun AppBlockSectionContent(
             item {
                 PermissionStatusRow(
                     title = "Accessibility Service Required",
-                    description = "Enable Accessibility so Attar Prohori can enforce App Block and focus timers.",
+                    description = "Enable Accessibility so SOLDIER can enforce App Block and focus timers.",
                     isGranted = false,
                     buttonLabel = "Enable",
                     onGrantClick = { PermissionHelper.openAccessibilitySettings(context) },

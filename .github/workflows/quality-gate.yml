@@ -487,6 +487,29 @@ jobs:
         run: |
           {
             echo "### ❌ Unit / KMP Tests Failed"
+            python3 - <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          found = False
+          for pattern in ("app/build/test-results/testDebugUnitTest/TEST-*.xml", "shared/build/test-results/jvmTest/TEST-*.xml"):
+              for path in sorted(glob.glob(pattern)):
+                  try:
+                      root = ET.parse(path).getroot()
+                  except Exception:
+                      continue
+                  for tc in root.findall("testcase"):
+                      fail = tc.find("failure")
+                      if fail is None:
+                          fail = tc.find("error")
+                      if fail is not None:
+                          found = True
+                          cls = tc.attrib.get("classname", "")
+                          name = tc.attrib.get("name", "")
+                          msg = (fail.attrib.get("message") or (fail.text or "").strip().splitlines()[0] if (fail.attrib.get("message") or (fail.text or "").strip()) else "Unknown failure")
+                          print(f"- **{cls} > {name}**")
+                          print(f"  - `{msg[:300]}`")
+          if not found:
+              print("No JUnit XML failure entries found; check raw Gradle log below.")
+          PY
             if [ -f quality-checks.log ]; then
               echo '```text'
               grep -nE "FAILED$|AssertionError|ComparisonFailure|FAILURE:|What went wrong:|Execution failed" quality-checks.log | tail -n 60 || tail -n 60 quality-checks.log
@@ -527,10 +550,10 @@ jobs:
           distribution: temurin
           java-version: "21"
 
-      - name: Set up Node.js 20
+      - name: Set up Node.js 22
         uses: actions/setup-node@v4
         with:
-          node-version: "20"
+          node-version: "22"
 
       - name: Install Firebase CLI & @firebase/rules-unit-testing
         shell: bash

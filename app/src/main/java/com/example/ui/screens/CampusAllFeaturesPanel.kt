@@ -89,7 +89,7 @@ internal fun CampusAllFeaturesPanel(
                         modifier = Modifier.size(22.dp)
                     )
                     Text(
-                        text = "All Attar Prohori Controls",
+                        text = "All SOLDIER Controls",
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
                         color = cs.onPrimaryContainer
@@ -99,7 +99,7 @@ internal fun CampusAllFeaturesPanel(
                     text = if (isAdmin) {
                         "Control every protection, focus, study, and discipline feature directly from Campus Control."
                     } else {
-                        "View active campus-enforced policies and open any Attar Prohori module directly."
+                        "View active campus-enforced policies and open any SOLDIER module directly."
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = cs.onPrimaryContainer.copy(alpha = 0.88f)

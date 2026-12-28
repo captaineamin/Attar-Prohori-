@@ -427,7 +427,7 @@ fun OnboardingScreen(
                     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                         if (activeStep == 2) {
                             Text(
-                                text = "Attar Prohori tailors scripture reminders, audio guidance, and faith routines to your belief. SOLDIER 5-Waqt Prayer Lock is exclusively enabled for Islam.",
+                                text = "SOLDIER tailors scripture reminders, audio guidance, and faith routines to your belief. SOLDIER 5-Waqt Prayer Lock is exclusively enabled for Islam.",
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = InkSecondary
                             )

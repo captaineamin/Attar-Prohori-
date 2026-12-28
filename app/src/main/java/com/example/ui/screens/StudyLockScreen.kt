@@ -842,7 +842,7 @@ fun StudyLockScreen(
                             )
                             Text(
                                 text = if (settings.studyBlockAllNonCommApps) {
-                                    "Strict: Only selected Communication apps, Keyboards & Attar Prohori stay open."
+                                    "Strict: Only selected Communication apps, Keyboards & SOLDIER stay open."
                                 } else {
                                     "Social Only: Blocks YouTube & Social Media apps while keeping utility apps open."
                                 },

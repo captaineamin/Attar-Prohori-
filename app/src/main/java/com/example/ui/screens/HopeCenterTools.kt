@@ -713,7 +713,7 @@ internal fun HopeHelpAndSettingsTab(
                             color = cs.onSurface
                         )
                         Text(
-                            text = "Send a message directly to the Attar Prohori Owner Support Inbox.",
+                            text = "Send a message directly to the SOLDIER Owner Support Inbox.",
                             style = MaterialTheme.typography.bodySmall,
                             color = cs.onSurfaceVariant
                         )

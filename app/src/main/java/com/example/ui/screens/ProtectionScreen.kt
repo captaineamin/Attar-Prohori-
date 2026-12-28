@@ -1387,7 +1387,7 @@ fun ProtectionScreen(
                                         ) {
                                             Column {
                                                 Text(lock.appName, style = MaterialTheme.typography.titleMedium, color = InkPrimary)
-                                                Text("Only this app is locked • Attar Prohori stays open", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
+                                                Text("Only this app is locked • SOLDIER stays open", style = MaterialTheme.typography.bodyMedium, color = InkSecondary)
                                             }
                                             Text(
                                                 text = String.format(Locale.US, "%02d:%02d:%02d", hh, mm, ss),

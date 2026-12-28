@@ -113,7 +113,7 @@ class AlarmService : Service() {
 
         val notification = NotificationCompat.Builder(this, HikmatixApp.CHANNEL_ALARM)
             .setSmallIcon(R.drawable.ic_stat_hikmatix)
-            .setContentTitle("Attar Prohori • Smart Alarm")
+            .setContentTitle("SOLDIER • Smart Alarm")
             .setContentText("Tap to open your Smart Alarm and dismiss.")
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_ALARM)
@@ -193,7 +193,7 @@ class AlarmService : Service() {
             runCatching {
                 val updatedNotif = NotificationCompat.Builder(this@AlarmService, HikmatixApp.CHANNEL_ALARM)
                     .setSmallIcon(R.drawable.ic_stat_hikmatix)
-                    .setContentTitle("Attar Prohori • Smart Alarm")
+                    .setContentTitle("SOLDIER • Smart Alarm")
                     .setContentText(updatedNotifText)
                     .setPriority(NotificationCompat.PRIORITY_MAX)
                     .setCategory(NotificationCompat.CATEGORY_ALARM)

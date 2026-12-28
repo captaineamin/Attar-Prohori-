@@ -157,7 +157,7 @@ object HopeCatalog {
             id = "offline_hope_1",
             title = "Start With One Quiet Step",
             message = "You do not need to see the whole staircase today. Just take the very next small step with patience and trust.",
-            source = "Attar Prohori • Daily Hope",
+            source = "SOLDIER • Daily Hope",
             category = "DAILY_HOPE",
             accentHex = "#10B981"
         ),
