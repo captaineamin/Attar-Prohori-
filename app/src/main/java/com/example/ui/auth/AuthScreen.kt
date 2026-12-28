@@ -60,6 +60,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.text.selection.SelectionContainer
 import androidx.credentials.CredentialManager
 import com.example.R
 import com.example.ui.theme.AlertRed
@@ -76,6 +77,8 @@ import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceSoft
 import com.example.ui.theme.SurfaceWhite
+import com.google.firebase.auth.FirebaseUser
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 
 private data class ShowcaseSlide(
@@ -90,10 +93,12 @@ private data class ShowcaseSlide(
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuthScreen(
-    onAuthSuccess: () -> Unit
+    onAuthSuccess: () -> Unit,
+    onAuthSuccessWithUser: (FirebaseUser) -> Unit = { onAuthSuccess() }
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    val scrollState = rememberScrollState()
     val credentialManager = remember(context) {
         runCatching { CredentialManager.create(context) }.getOrNull()
     }
@@ -101,9 +106,10 @@ fun AuthScreen(
     var isCheckingAuto by remember { mutableStateOf(true) }
     var isSigningIn by remember { mutableStateOf(false) }
     var errorMessage by remember { mutableStateOf<String?>(null) }
+    var autoSignInJob by remember { mutableStateOf<Job?>(null) }
 
     LaunchedEffect(Unit) {
-        GoogleSignInHelper.attemptAutoSignIn(
+        autoSignInJob = GoogleSignInHelper.attemptAutoSignIn(
             context = context,
             credentialManager = credentialManager,
             scope = scope,
@@ -113,11 +119,21 @@ fun AuthScreen(
             },
             onUnauthenticated = {
                 isCheckingAuto = false
+            },
+            onAuthSuccessWithUser = { user ->
+                isCheckingAuto = false
+                onAuthSuccessWithUser(user)
             }
         )
         // Safety timeout so older, offline, or non-GMS devices never stay stuck on a loading gate.
         delay(2_500L)
         isCheckingAuto = false
+    }
+
+    LaunchedEffect(errorMessage, isCheckingAuto, isSigningIn) {
+        if (errorMessage != null && !isCheckingAuto && !isSigningIn) {
+            scrollState.animateScrollTo(scrollState.maxValue)
+        }
     }
 
     if (isCheckingAuto || isSigningIn) {
@@ -202,7 +218,7 @@ fun AuthScreen(
             modifier = Modifier
                 .widthIn(max = 500.dp)
                 .fillMaxWidth()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(scrollState),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
@@ -400,24 +416,30 @@ fun AuthScreen(
 
             if (errorMessage != null) {
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("auth_error_banner"),
                     shape = RoundedCornerShape(14.dp),
                     color = AlertRedBg,
                     border = BorderStroke(1.dp, AlertRed.copy(alpha = 0.35f))
                 ) {
-                    Text(
-                        text = errorMessage ?: "",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = AlertRed,
-                        modifier = Modifier.padding(12.dp),
-                        textAlign = TextAlign.Center
-                    )
+                    SelectionContainer {
+                        Text(
+                            text = errorMessage ?: "",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = AlertRed,
+                            modifier = Modifier.padding(12.dp),
+                            textAlign = TextAlign.Center
+                        )
+                    }
                 }
             }
 
             // High-Contrast Google Sign-In CTA
             Button(
                 onClick = {
+                    autoSignInJob?.cancel()
+                    autoSignInJob = null
                     errorMessage = null
                     isSigningIn = true
                     GoogleSignInHelper.onGoogleSignInClicked(
@@ -434,6 +456,10 @@ fun AuthScreen(
                         },
                         onAuthCancelled = {
                             isSigningIn = false
+                        },
+                        onAuthSuccessWithUser = { user ->
+                            isSigningIn = false
+                            onAuthSuccessWithUser(user)
                         }
                     )
                 },

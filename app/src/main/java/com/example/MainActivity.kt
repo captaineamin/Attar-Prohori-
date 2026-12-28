@@ -340,7 +340,13 @@ fun HikmatixAuthRoot(
             AuthScreen(
                 onAuthSuccess = {
                     isSigningOut = false
-                    currentUser = runCatching { firebaseAuth?.currentUser }.getOrNull()
+                    currentUser = runCatching {
+                        (firebaseAuth ?: GoogleSignInHelper.safeAuth(context))?.currentUser
+                    }.getOrNull()
+                },
+                onAuthSuccessWithUser = { user ->
+                    isSigningOut = false
+                    currentUser = user
                 }
             )
         } else {

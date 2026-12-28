@@ -98,21 +98,29 @@ jobs:
         shell: bash
         env:
           REQUESTED_MODE: ${{ github.event.inputs.build_mode || 'auto' }}
+          DEBUG_KEYSTORE_BASE64: ${{ secrets.DEBUG_KEYSTORE_BASE64 }}
           RELEASE_KEYSTORE_BASE64: ${{ secrets.RELEASE_KEYSTORE_BASE64 }}
           STORE_PASSWORD: ${{ secrets.STORE_PASSWORD }}
           KEY_PASSWORD: ${{ secrets.KEY_PASSWORD }}
         run: |
           set -euo pipefail
-          # Restore debug keystore for debug builds & compatibility
-          if [ -f debug.keystore.base64 ]; then
+          # Restore debug keystore for debug builds & compatibility (secret first for public repos)
+          if [ -n "$DEBUG_KEYSTORE_BASE64" ]; then
+            printf '%s' "$DEBUG_KEYSTORE_BASE64" | tr -d ' \t\r\n' | base64 -d > debug.keystore
+            test -s debug.keystore
+            echo "debug_keystore_source=secret" >> "$GITHUB_OUTPUT"
+            echo "Restored debug.keystore from DEBUG_KEYSTORE_BASE64 secret"
+          elif [ -f debug.keystore.base64 ]; then
             tr -d ' \t\r\n' < debug.keystore.base64 | base64 -d > debug.keystore
             test -s debug.keystore
-            echo "Restored debug.keystore"
+            echo "debug_keystore_source=repo_file" >> "$GITHUB_OUTPUT"
+            echo "Restored debug.keystore from debug.keystore.base64"
           else
             keytool -genkeypair -noprompt -keystore debug.keystore -storepass android \
               -alias androiddebugkey -keypass android -keyalg RSA -keysize 2048 \
               -validity 10000 -dname "CN=Android Debug,O=Android,C=US"
-            echo "Generated ephemeral CI debug.keystore"
+            echo "debug_keystore_source=ephemeral" >> "$GITHUB_OUTPUT"
+            echo "::warning::Using ephemeral CI debug.keystore! Google Sign-In SHA-1 changes every build until DEBUG_KEYSTORE_BASE64 (or RELEASE_KEYSTORE_BASE64 + STORE_PASSWORD + KEY_PASSWORD) is configured."
           fi
 
           HAS_RELEASE_SECRETS="false"
@@ -256,8 +264,15 @@ jobs:
           "$BUILD_TOOLS_DIR/zipalign" -c -P 16 4 "$OUT_APK"
           echo "16 KB zipalign OK"
 
-          # 3. Verify APK signature
-          "$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$OUT_APK" | head -n 10
+          # 3. Verify APK signature & extract SHA-1 fingerprint
+          CERT_DUMP="$("$BUILD_TOOLS_DIR/apksigner" verify --print-certs "$OUT_APK")"
+          echo "$CERT_DUMP" | head -n 10
+          APK_CERT_SHA1_RAW="$(echo "$CERT_DUMP" | grep -m1 'SHA-1 digest:' | awk '{print tolower($NF)}' || true)"
+          APK_CERT_SHA1_FMT="$(python3 -c '
+          import sys
+          h = sys.argv[1].strip().upper()
+          print(":".join(h[i:i+2] for i in range(0, len(h), 2)) if len(h) == 40 else h)
+          ' "$APK_CERT_SHA1_RAW")"
 
           # 4. Verify package name, versionCode, versionName, and app label
           BADGING="$("$BUILD_TOOLS_DIR/aapt2" dump badging "$OUT_APK")"
@@ -284,12 +299,49 @@ jobs:
           fi
           rm -f "$RES_DUMP_FILE"
 
+          # 6. Verify APK signing SHA-1 matches an Android OAuth client in google-services.json
+          OAUTH_CHECK="$(python3 -c '
+          import json, os, sys
+          apk_sha1 = sys.argv[1].strip().lower()
+          path = "app/google-services.json"
+          if not os.path.exists(path):
+              print("missing|false|0")
+              sys.exit(0)
+          with open(path, "r", encoding="utf-8") as f:
+              data = json.load(f)
+          has_web = False
+          android_hashes = set()
+          for c in data.get("client", []):
+              pkg = c.get("client_info", {}).get("android_client_info", {}).get("package_name")
+              if pkg != "com.aistudio.hikmatixguard.hxqmpv":
+                  continue
+              for oc in c.get("oauth_client", []):
+                  ctype = oc.get("client_type")
+                  if ctype == 3:
+                      has_web = True
+                  elif ctype == 1:
+                      h = oc.get("android_info", {}).get("certificate_hash", "").strip().lower().replace(":", "")
+                      if h:
+                          android_hashes.add(h)
+          matched = "true" if (apk_sha1 and apk_sha1 in android_hashes) else "false"
+          web_str = "true" if has_web else "false"
+          print(f"{matched}|{web_str}|{len(android_hashes)}")
+          ' "$APK_CERT_SHA1_RAW")"
+          SHA1_MATCHED_FIREBASE="$(echo "$OAUTH_CHECK" | cut -d'|' -f1)"
+          HAS_WEB_OAUTH="$(echo "$OAUTH_CHECK" | cut -d'|' -f2)"
+          ANDROID_OAUTH_COUNT="$(echo "$OAUTH_CHECK" | cut -d'|' -f3)"
+          if [ "$APK_HAS_FIREBASE" = "true" ] && [ "$SHA1_MATCHED_FIREBASE" != "true" ]; then
+            echo "::warning::APK signing SHA-1 ($APK_CERT_SHA1_FMT) is NOT registered in google-services.json (found $ANDROID_OAUTH_COUNT Android OAuth client(s), web client=$HAS_WEB_OAUTH). Google Sign-In will fail after account selection!"
+          fi
+
           APK_SHA256="$(sha256sum "$OUT_APK" | awk '{print $1}')"
           APK_BYTES="$(wc -c < "$OUT_APK" | tr -d ' ')"
           ARTIFACT_NAME="SOLDIER-${{ steps.variant.outputs.build_type }}-vc${{ steps.meta.outputs.version_code }}-run${{ steps.meta.outputs.run_num }}-${{ steps.meta.outputs.short_sha }}"
 
           echo "out_apk=$OUT_APK" >> "$GITHUB_OUTPUT"
           echo "sha256=$APK_SHA256" >> "$GITHUB_OUTPUT"
+          echo "cert_sha1=$APK_CERT_SHA1_FMT" >> "$GITHUB_OUTPUT"
+          echo "sha1_matched=$SHA1_MATCHED_FIREBASE" >> "$GITHUB_OUTPUT"
           echo "artifact_name=$ARTIFACT_NAME" >> "$GITHUB_OUTPUT"
           echo "apk_has_firebase=$APK_HAS_FIREBASE" >> "$GITHUB_OUTPUT"
 
@@ -300,6 +352,8 @@ jobs:
             "buildType": "${{ steps.variant.outputs.build_type }}",
             "firebaseConfigured": $APK_HAS_FIREBASE,
             "firebaseSource": "${{ steps.firebase_cfg.outputs.source }}",
+            "signingCertSha1": "$APK_CERT_SHA1_FMT",
+            "signingSha1MatchedGoogleServices": $( [ "$SHA1_MATCHED_FIREBASE" = "true" ] && echo "true" || echo "false" ),
             "versionCode": ${{ steps.meta.outputs.version_code }},
             "versionName": "${{ steps.meta.outputs.version_name }}",
             "runNumber": ${{ steps.meta.outputs.run_num }},
@@ -322,13 +376,18 @@ jobs:
             echo "| APK File | \`$OUT_APK\` ($APK_BYTES bytes) |"
             echo "| Package ID | \`com.aistudio.hikmatixguard.hxqmpv\` |"
             echo "| Version | \`${{ steps.meta.outputs.version_name }}\` (versionCode \`${{ steps.meta.outputs.version_code }}\`) |"
-            echo "| Variant | \`${{ steps.variant.outputs.build_type }}\` |"
+            echo "| Variant | \`${{ steps.variant.outputs.build_type }}\` (keystore: \`${{ steps.variant.outputs.debug_keystore_source }}\`) |"
             echo "| Firebase / Google Sign-In | \`$APK_HAS_FIREBASE\` (source: \`${{ steps.firebase_cfg.outputs.source }}\`) |"
+            echo "| APK Signing SHA-1 | \`$APK_CERT_SHA1_FMT\` |"
+            echo "| SHA-1 Registered in google-services.json | \`$SHA1_MATCHED_FIREBASE\` (Android clients: \`$ANDROID_OAUTH_COUNT\`, Web client: \`$HAS_WEB_OAUTH\`) |"
             echo "| Commit | \`${{ steps.meta.outputs.short_sha }}\` on \`${{ steps.meta.outputs.branch }}\` |"
             echo "| SHA-256 | \`$APK_SHA256\` |"
             if [ "$APK_HAS_FIREBASE" != "true" ]; then
               echo ""
               echo "> ⚠️ **Google Sign-In is disabled in this APK** because \`app/google-services.json\` was missing. Paste the contents of \`app/google-services.json\` into a GitHub Secret named **\`GOOGLE_SERVICES_JSON\`** (or base64 into \`GOOGLE_SERVICES_JSON_BASE64\`) in **GitHub → Settings → Secrets and variables → Actions**, then re-run."
+            elif [ "$SHA1_MATCHED_FIREBASE" != "true" ]; then
+              echo ""
+              echo "> ⚠️ **Google Sign-In will fail after account selection!** This APK's signing SHA-1 (\`$APK_CERT_SHA1_FMT\`) is NOT in \`app/google-services.json\`. Add this SHA-1 in **Firebase Console → Project Settings → Your Android app (\`com.aistudio.hikmatixguard.hxqmpv\`)**, re-download \`google-services.json\` into secret \`GOOGLE_SERVICES_JSON\`, and store a persistent keystore in \`DEBUG_KEYSTORE_BASE64\` (or \`RELEASE_KEYSTORE_BASE64\` + \`STORE_PASSWORD\` + \`KEY_PASSWORD\`) so the SHA-1 never changes between builds."
             fi
           } >> "$GITHUB_STEP_SUMMARY"
 

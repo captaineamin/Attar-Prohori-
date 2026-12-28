@@ -1,19 +1,29 @@
 package com.example
 
+import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Resources
+import androidx.credentials.exceptions.GetCredentialCancellationException
+import androidx.credentials.exceptions.GetCredentialUnknownException
+import androidx.credentials.exceptions.GetCredentialUnsupportedException
+import androidx.credentials.exceptions.NoCredentialException
 import androidx.test.core.app.ApplicationProvider
 import com.example.alarm.BootReceiver
 import com.example.ui.auth.GoogleSignInHelper
 import com.example.widget.AttarFocusWidgetProvider
+import com.google.firebase.FirebaseNetworkException
+import com.google.firebase.auth.FirebaseAuthException
 import java.io.File
+import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 import org.junit.runner.RunWith
+import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 
@@ -44,6 +54,74 @@ class SecurityAuditFixesTest {
             override fun getResources(): Resources = missingResources
         }
         assertNull(GoogleSignInHelper.resolveDefaultWebClientId(contextWithoutClientId))
+    }
+
+    @Test
+    fun googleSignInHelperUnwrapsNestedContextWrapperToFindActivity() {
+        val activity = Robolectric.buildActivity(Activity::class.java).setup().get()
+        val wrapped = ContextWrapper(ContextWrapper(activity))
+        assertSame(activity, GoogleSignInHelper.findActivity(wrapped))
+        assertNull(GoogleSignInHelper.findActivity(ApplicationProvider.getApplicationContext()))
+        assertNull(GoogleSignInHelper.findActivity(null))
+    }
+
+    @Test
+    fun googleSignInErrorClassifierSurfacesSha1MismatchEvenWhenCancelled() {
+        val sha1 = "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD"
+
+        val devConsoleCancelled = GoogleSignInHelper.classifySignInError(
+            GetCredentialCancellationException("[28444] Developer console is not set up correctly."),
+            sha1
+        )
+        assertTrue(devConsoleCancelled is GoogleSignInHelper.SignInErrorOutcome.Error)
+        val devMsg = (devConsoleCancelled as GoogleSignInHelper.SignInErrorOutcome.Error).message
+        assertTrue(devMsg.contains("SHA-1"))
+        assertTrue(devMsg.contains(sha1))
+
+        val reauthCancelled = GoogleSignInHelper.classifySignInError(
+            GetCredentialCancellationException("[16] Account reauth failed."),
+            sha1
+        )
+        assertTrue(reauthCancelled is GoogleSignInHelper.SignInErrorOutcome.Error)
+        assertTrue((reauthCancelled as GoogleSignInHelper.SignInErrorOutcome.Error).message.contains(sha1))
+
+        val unknownDevError = GoogleSignInHelper.classifySignInError(
+            GetCredentialUnknownException("10: DEVELOPER_ERROR"),
+            sha1
+        )
+        assertTrue(unknownDevError is GoogleSignInHelper.SignInErrorOutcome.Error)
+        assertTrue((unknownDevError as GoogleSignInHelper.SignInErrorOutcome.Error).message.contains(sha1))
+
+        val userCancelled = GoogleSignInHelper.classifySignInError(
+            GetCredentialCancellationException("activity is cancelled by the user."),
+            sha1
+        )
+        assertEquals(GoogleSignInHelper.SignInErrorOutcome.UserCancelled, userCancelled)
+
+        val unsupported = GoogleSignInHelper.classifySignInError(
+            GetCredentialUnsupportedException("unsupported"),
+            sha1
+        )
+        assertTrue(unsupported is GoogleSignInHelper.SignInErrorOutcome.Error)
+
+        val noCred = GoogleSignInHelper.classifySignInError(
+            NoCredentialException("no credential"),
+            sha1
+        )
+        assertTrue(noCred is GoogleSignInHelper.SignInErrorOutcome.Error)
+
+        val networkErr = GoogleSignInHelper.classifySignInError(
+            FirebaseNetworkException("network error"),
+            sha1
+        )
+        assertTrue(networkErr is GoogleSignInHelper.SignInErrorOutcome.Error)
+
+        val disabledProvider = GoogleSignInHelper.classifySignInError(
+            FirebaseAuthException("ERROR_OPERATION_NOT_ALLOWED", "disabled"),
+            sha1
+        )
+        assertTrue(disabledProvider is GoogleSignInHelper.SignInErrorOutcome.Error)
+        assertTrue((disabledProvider as GoogleSignInHelper.SignInErrorOutcome.Error).message.contains("Firebase Authentication"))
     }
 
     @Test
@@ -92,5 +170,10 @@ class SecurityAuditFixesTest {
             "GoogleSignInHelper must not reference R.string.default_web_client_id at compile time",
             signInHelper.contains("R.string.default_web_client_id")
         )
+
+        val authScreen = resolveProjectFile("src/main/java/com/example/ui/auth/AuthScreen.kt").readText()
+        assertTrue(authScreen.contains("autoSignInJob?.cancel()"))
+        assertTrue(authScreen.contains("SelectionContainer"))
+        assertTrue(authScreen.contains("auth_error_banner"))
     }
 }
