@@ -194,6 +194,7 @@ fun HomeScreen(
     onOpenApHifHub: () -> Unit = {},
     onOpenVisualShield: () -> Unit = {},
     onOpenOmniShieldXdr: () -> Unit = {},
+    onOpenExamOs: () -> Unit = {},
     onClearBatchedNotifications: () -> Unit = {},
     onDismissFocusDigest: () -> Unit = {},
     onOpenUsageReport: () -> Unit = {},
@@ -476,6 +477,7 @@ fun HomeScreen(
                     DrawerItem("AI Visual Shield & Kids Safety", Icons.Rounded.VerifiedUser, "drawer_visual_shield") { closeAndNavigate(onOpenVisualShield) }
                     DrawerItem("Parent & Kids Control", Icons.Rounded.Person, "drawer_parental_control") { closeAndNavigate(onOpenParentalControl) }
                     DrawerItem("Campus Control (School/College)", Icons.Rounded.School, "drawer_campus_control") { closeAndNavigate(onOpenCampusControl) }
+                    DrawerItem("SOLDIER Exam OS (Offline)", Icons.Rounded.MenuBook, "drawer_exam_os") { closeAndNavigate(onOpenExamOs) }
                     DrawerItem("App Block", Icons.Rounded.Lock, "drawer_app_block") { closeAndNavigate(onOpenAppBlock) }
                     DrawerItem("Smart Alarm", Icons.Rounded.Alarm, "drawer_alarm") { closeAndNavigate(onOpenAlarm) }
                     if (settings.isSoldierAllowedForUser) {
@@ -1686,6 +1688,66 @@ fun HomeScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             StatusPill(text = campusBadgeText, color = campusAccent)
+                        }
+                    }
+
+                    // Flagship Offline SOLDIER Exam OS Spotlight Card
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(onClick = onOpenExamOs)
+                            .testTag("module_card_exam_os"),
+                        shape = RoundedCornerShape(22.dp),
+                        color = SurfaceCard,
+                        border = BorderStroke(1.dp, DeepEmerald.copy(alpha = 0.35f)),
+                        shadowElevation = 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SurfaceCard)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(DeepEmerald.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.MenuBook,
+                                        contentDescription = "SOLDIER Exam OS",
+                                        tint = DeepEmerald,
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "SOLDIER Exam OS",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = InkPrimary
+                                    )
+                                    Text(
+                                        text = "Offline Exam • AutoMap • ATLE Templates • Merit PDF",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = InkSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            StatusPill(text = "OFFLINE", color = DeepEmerald)
                         }
                     }
                     // Hope & Motivation Center Spotlight Card

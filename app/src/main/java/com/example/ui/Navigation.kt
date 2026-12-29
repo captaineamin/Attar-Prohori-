@@ -42,4 +42,7 @@ object Routes {
 
     // OmniShield XDR + Productivity OS Command Center
     const val OMNISHIELD_XDR = "omnishield_xdr"
+
+    // Offline SOLDIER Exam OS (Teacher Root, Student, Relay, AutoMap, ATLE)
+    const val EXAM_OS = "exam_os"
 }

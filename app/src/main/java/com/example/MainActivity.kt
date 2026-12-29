@@ -262,7 +262,8 @@ class MainActivity : ComponentActivity() {
             Routes.MINDFUL_LOOP,
             Routes.APIC_DASHBOARD,
             Routes.AP_HIF_HUB,
-            Routes.OMNISHIELD_XDR
+            Routes.OMNISHIELD_XDR,
+            Routes.EXAM_OS
         )
 
         internal fun sanitizeStartRoute(rawRoute: String?): String? {
@@ -833,6 +834,7 @@ fun HikmatixMainApp(
                             onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
                             onOpenVisualShield = { navController.navigate(Routes.VISUAL_SHIELD) },
                             onOpenOmniShieldXdr = { navController.navigate(Routes.OMNISHIELD_XDR) },
+                            onOpenExamOs = { navController.navigate(Routes.EXAM_OS) },
                             onClearBatchedNotifications = viewModel::clearBatchedNotifications,
                             onDismissFocusDigest = viewModel::dismissFocusDigest,
                             onOpenUsageReport = {
@@ -1532,6 +1534,12 @@ fun HikmatixMainApp(
                             onOpenStudyLock = { navController.navigate(Routes.STUDY_LOCK) },
                             onOpenProtection = { navController.navigate(Routes.PROTECTION) },
                             onOpenAppBlock = { navController.navigate(Routes.APP_BLOCK) },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.EXAM_OS) {
+                        com.example.examos.ui.ExamOsRoute(
                             onBack = { navController.popBackStack() }
                         )
                     }
