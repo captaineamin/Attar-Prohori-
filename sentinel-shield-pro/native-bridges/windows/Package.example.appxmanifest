@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Windows MSIX Package Manifest Template for SOLDIER Desktop (WinUI 3).
+  Copy to Package.appxmanifest inside your Visual Studio project and replace TODO values
+  after acquiring a Windows code-signing certificate / Microsoft Partner Center publisher ID.
+-->
+<Package
+    xmlns="http://schemas.microsoft.com/appx/manifest/foundation/windows10"
+    xmlns:uap="http://schemas.microsoft.com/appx/manifest/uap/windows10"
+    xmlns:rescap="http://schemas.microsoft.com/appx/manifest/foundation/windows10/restrictedcapabilities"
+    IgnorableNamespaces="uap rescap">
+
+  <Identity
+      Name="Hikmatix.SOLDIER"
+      Publisher="CN=TODO_WINDOWS_PUBLISHER_ID"
+      Version="1.0.0.0" />
+
+  <Properties>
+    <DisplayName>SOLDIER</DisplayName>
+    <PublisherDisplayName>Hikmatix</PublisherDisplayName>
+    <Description>Protect. Focus. Learn. — Offline &amp; Zero-Day Ready</Description>
+  </Properties>
+
+  <Dependencies>
+    <TargetDeviceFamily Name="Windows.Desktop" MinVersion="10.0.19041.0" MaxVersionTested="10.0.26100.0" />
+  </Dependencies>
+
+  <Capabilities>
+    <Capability Name="internetClient" />
+    <Capability Name="privateNetworkClientServer" />
+    <rescap:Capability Name="runFullTrust" />
+  </Capabilities>
+</Package>

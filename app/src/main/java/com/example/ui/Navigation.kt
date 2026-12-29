@@ -45,4 +45,7 @@ object Routes {
 
     // Offline SOLDIER Exam OS (Teacher Root, Student, Relay, AutoMap, ATLE)
     const val EXAM_OS = "exam_os"
+
+    // Sentinel Shield Pro (Blueprint v2: Zero-Day AI, Trie DNS, EXIF, Clipboard, LAN Guard)
+    const val SENTINEL_SHIELD_PRO = "sentinel_shield_pro"
 }

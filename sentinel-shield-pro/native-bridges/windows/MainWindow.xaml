@@ -1,0 +1,207 @@
+<Window
+    x:Class="SentinelShieldPro.MainWindow"
+    xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+    Title="SOLDIER — Sentinel Shield Pro &amp; Exam OS (Windows)">
+
+    <Grid Background="{ThemeResource ApplicationPageBackgroundThemeBrush}">
+
+        <!-- 1. DISTRACTION-FREE SPLASH OVERLAY (No Mic, No Skip, No Contest Badge) -->
+        <Grid x:Name="SplashOverlay" Background="#040D10" Visibility="Visible">
+            <StackPanel VerticalAlignment="Center" HorizontalAlignment="Center" Spacing="14">
+                <Border Width="96" Height="96" CornerRadius="24" Background="#072821" BorderBrush="#E7BC62" BorderThickness="2" HorizontalAlignment="Center">
+                    <FontIcon Glyph="&#xEA18;" FontSize="46" Foreground="#E7BC62" HorizontalAlignment="Center" VerticalAlignment="Center" />
+                </Border>
+                <TextBlock Text="CYBER SHIELD  •  OFFLINE EXAM OS  •  DEEP FOCUS" FontSize="11" FontWeight="Bold" Foreground="#2DD4BF" HorizontalAlignment="Center" CharacterSpacing="120" />
+                <TextBlock Text="SOLDIER" FontSize="42" FontWeight="Black" Foreground="#F8F5EB" HorizontalAlignment="Center" CharacterSpacing="360" />
+                <TextBlock Text="Protect. Focus. Learn. — Offline &amp; Zero-Day Ready" FontSize="14" FontWeight="Medium" Foreground="#E7BC62" HorizontalAlignment="Center" />
+                <ProgressBar x:Name="SplashProgressBar" Width="240" Height="4" Minimum="0" Maximum="100" Value="0" Foreground="#10B981" Margin="0,12,0,0" />
+                <TextBlock x:Name="SplashPhaseText" Text="ARMING ZERO-DAY SHIELD" FontSize="11" Foreground="#CBD5E1" HorizontalAlignment="Center" CharacterSpacing="140" />
+                <TextBlock Text="ANDROID  •  iOS  •  macOS  •  WINDOWS  •  LINUX" FontSize="10" Foreground="#64748B" HorizontalAlignment="Center" Margin="0,8,0,0" />
+            </StackPanel>
+        </Grid>
+
+        <!-- 2. RESPONSIVE WELCOME / LOGIN FEATURE SHOWCASE (All 5 Pillars) -->
+        <ScrollViewer x:Name="WelcomeOverlay" Visibility="Collapsed" Padding="32">
+            <Grid MaxWidth="1120" HorizontalAlignment="Center" ColumnSpacing="28" RowSpacing="20">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="340" />
+                    <ColumnDefinition Width="*" />
+                </Grid.ColumnDefinitions>
+
+                <Border Grid.Column="0" CornerRadius="22" Padding="24" Background="#071C18" BorderBrush="#10B981" BorderThickness="1" VerticalAlignment="Top">
+                    <StackPanel Spacing="14">
+                        <TextBlock Text="SOLDIER" FontSize="32" FontWeight="Black" Foreground="#F8F5EB" CharacterSpacing="180" />
+                        <TextBlock Text="Protect. Focus. Learn. — Offline &amp; Zero-Day Ready" FontSize="13" FontWeight="SemiBold" Foreground="#10B981" TextWrapping="Wrap" />
+                        <Border CornerRadius="999" Padding="10,4" Background="#123A30" HorizontalAlignment="Left">
+                            <TextBlock Text="ANDROID • iOS • macOS • WINDOWS • LINUX" FontSize="9" FontWeight="Bold" Foreground="#E7BC62" />
+                        </Border>
+                        <TextBlock Text="Sign in &amp; cloud sync connect automatically once your Developer/OAuth credentials are added in Package.appxmanifest." FontSize="12" Foreground="#CBD5E1" TextWrapping="Wrap" />
+                        <Button Content="Enter SOLDIER Workspace" Click="EnterWorkspaceButton_Click" Background="#065F46" Foreground="White" HorizontalAlignment="Stretch" Padding="0,12" CornerRadius="12" FontWeight="Bold" />
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="1" Spacing="12">
+                    <Border CornerRadius="16" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Sentinel Shield Pro &amp; XDR" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="On-device 7-day Welford behavioral AI, WFP DNS sinkhole, EXE/DLL/PDF sandbox scanner, EXIF scrubber, 30s clipboard wipe &amp; Wi-Fi LAN guard." TextWrapping="Wrap" Opacity="0.82" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="16" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="SOLDIER Exam OS (100% Offline B2B)" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="Run digital school, college &amp; coaching exams without internet — AutoMap, adaptive templates, AES-256 QR pairing &amp; instant Merit List PDF." TextWrapping="Wrap" Opacity="0.82" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="16" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Shield &amp; Self-Control" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="App Block, Reels/Shorts Guard, Visual Shield &amp; anti-uninstall protection engineered to stay reliable offline." TextWrapping="Wrap" Opacity="0.82" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="16" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Deep Focus &amp; Smart Alarm" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="Sanctuary timers, Math/QR wake-up alarms, YouTube Study Mode &amp; live productivity analytics." TextWrapping="Wrap" Opacity="0.82" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+                    <Border CornerRadius="16" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}" BorderBrush="#1E293B" BorderThickness="1">
+                        <StackPanel Spacing="4">
+                            <TextBlock Text="Campus, Family &amp; Wellness" FontSize="16" FontWeight="Bold" />
+                            <TextBlock Text="School/Madrasa admin policy lock, Parent Mode, Night Curfew, offline Hope &amp; Motivation library &amp; discipline streaks." TextWrapping="Wrap" Opacity="0.82" FontSize="12" />
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+
+        <!-- 3. MAIN ADAPTIVE DESKTOP WORKSPACE -->
+        <NavigationView
+            x:Name="MainNav"
+            Visibility="Collapsed"
+            PaneTitle="SOLDIER Desktop"
+            IsBackButtonVisible="Collapsed"
+            IsSettingsVisible="False"
+            SelectionChanged="MainNav_SelectionChanged">
+
+            <NavigationView.MenuItems>
+                <NavigationViewItem Content="Shield Pro Dashboard" Tag="dashboard" Icon="Permissions" IsSelected="True" />
+                <NavigationViewItem Content="SOLDIER Exam OS" Tag="examos" Icon="Library" />
+                <NavigationViewItem Content="WFP Firewall &amp; AI" Tag="firewall" Icon="Globe" />
+                <NavigationViewItem Content="EXE / PDF Scanner" Tag="scanner" Icon="Scan" />
+                <NavigationViewItem Content="Privacy &amp; Hardening" Tag="privacy" Icon="ProtectedDocument" />
+            </NavigationView.MenuItems>
+
+            <ScrollViewer Padding="24">
+                <StackPanel Spacing="18" MaxWidth="920">
+
+                    <!-- DASHBOARD PANEL -->
+                    <StackPanel x:Name="DashboardPanel" Spacing="16">
+                        <Border CornerRadius="20" Padding="22" Background="#0F1F2E" BorderBrush="#10B981" BorderThickness="1">
+                            <Grid ColumnSpacing="20">
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="Auto" />
+                                    <ColumnDefinition Width="*" />
+                                </Grid.ColumnDefinitions>
+                                <ProgressRing
+                                    x:Name="RiskGaugeRing"
+                                    Grid.Column="0"
+                                    Width="112"
+                                    Height="112"
+                                    IsIndeterminate="False"
+                                    Value="12"
+                                    Maximum="100"
+                                    Foreground="#10B981" />
+                                <StackPanel Grid.Column="1" VerticalAlignment="Center" Spacing="8">
+                                    <TextBlock x:Name="RiskScoreText" Text="AI Risk Score: 12 / 100" FontSize="24" FontWeight="Bold" Foreground="White" />
+                                    <TextBlock x:Name="StatusSubtitleText" Text="WFP DNS Sinkhole &amp; ETW Behavioral Monitor Ready" Foreground="#B7C9D9" />
+                                    <StackPanel Orientation="Horizontal" Spacing="12">
+                                        <ToggleButton
+                                            x:Name="LockdownToggle"
+                                            Content="ACTIVATE LOCKDOWN SHIELD"
+                                            Checked="LockdownToggle_Changed"
+                                            Unchecked="LockdownToggle_Changed" />
+                                        <TextBlock x:Name="BlockedCounterText" Text="Blocked: 0" VerticalAlignment="Center" FontWeight="SemiBold" Foreground="#10B981" />
+                                    </StackPanel>
+                                </StackPanel>
+                            </Grid>
+                        </Border>
+
+                        <Grid ColumnSpacing="12">
+                            <Grid.ColumnDefinitions>
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                                <ColumnDefinition Width="*" />
+                            </Grid.ColumnDefinitions>
+                            <Border Grid.Column="0" CornerRadius="14" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Zero-Day AI" FontWeight="Bold" />
+                                    <TextBlock Text="7-day Welford baseline watches ETW uploads &amp; PowerShell spawns." TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="1" CornerRadius="14" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="WFP Firewall" FontWeight="Bold" />
+                                    <TextBlock Text="Per-app outbound DNS block via sentinel_core.dll Rust FFI." TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+                                </StackPanel>
+                            </Border>
+                            <Border Grid.Column="2" CornerRadius="14" Padding="14" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                                <StackPanel Spacing="4">
+                                    <TextBlock Text="Ransomware Guard" FontWeight="Bold" />
+                                    <TextBlock Text="Pairs with Defender Controlled Folder Access &amp; Sandbox." TextWrapping="Wrap" Opacity="0.75" FontSize="12" />
+                                </StackPanel>
+                            </Border>
+                        </Grid>
+                    </StackPanel>
+
+                    <!-- EXAM OS PANEL -->
+                    <StackPanel x:Name="ExamOsPanel" Visibility="Collapsed" Spacing="12">
+                        <TextBlock Text="SOLDIER Exam OS — Offline B2B Studio" FontSize="20" FontWeight="Bold" />
+                        <TextBlock Text="Create question banks, map OMR/answer sheets via AutoMap, generate AES-256 encrypted LAN/QR exam packages, and export instant Merit List PDFs — zero internet required." TextWrapping="Wrap" Opacity="0.82" />
+                        <Border CornerRadius="14" Padding="16" Background="{ThemeResource CardBackgroundFillColorDefaultBrush}">
+                            <StackPanel Spacing="6">
+                                <TextBlock Text="Active Modules" FontWeight="Bold" />
+                                <TextBlock Text="• Teacher Exam Studio &amp; Adaptive Template Learning (ATLE)" />
+                                <TextBlock Text="• Local TCP Relay Station (Port 41890) for Classroom LAN" />
+                                <TextBlock Text="• AES-256-GCM + HMAC-SHA256 Signed Exam Packages" />
+                                <TextBlock Text="• Offline Merit List &amp; Analytics PDF Export" />
+                            </StackPanel>
+                        </Border>
+                    </StackPanel>
+
+                    <!-- FIREWALL & AI PANEL -->
+                    <StackPanel x:Name="FirewallPanel" Visibility="Collapsed" Spacing="12">
+                        <TextBlock Text="Trie DNS Sinkhole Check (WFP Bridge)" FontSize="20" FontWeight="Bold" />
+                        <StackPanel Orientation="Horizontal" Spacing="8">
+                            <TextBox x:Name="DomainInputBox" Width="380" PlaceholderText="e.g. beacon.doubleclick.net" />
+                            <Button Content="Check Domain" Click="CheckDomainButton_Click" />
+                        </StackPanel>
+                        <TextBlock x:Name="DomainVerdictText" FontWeight="SemiBold" />
+                    </StackPanel>
+
+                    <!-- SCANNER PANEL -->
+                    <StackPanel x:Name="ScannerPanel" Visibility="Collapsed" Spacing="12">
+                        <TextBlock Text="EXE / DLL / PDF Heuristic Scanner" FontSize="20" FontWeight="Bold" />
+                        <TextBlock Text="Computes SHA-256 hash, detects PE/ELF/DEX masquerading, and flags suspicious PowerShell/VBS patterns locally." TextWrapping="Wrap" Opacity="0.8" />
+                        <Button Content="Pick File to Scan" Click="PickFileButton_Click" />
+                        <TextBlock x:Name="FileScanResultText" TextWrapping="Wrap" />
+                    </StackPanel>
+
+                    <!-- PRIVACY & HARDENING PANEL -->
+                    <StackPanel x:Name="PrivacyPanel" Visibility="Collapsed" Spacing="12">
+                        <TextBlock Text="Windows 5-Layer Hardening Checklist" FontSize="20" FontWeight="Bold" />
+                        <CheckBox Content="Use Standard User account daily (not Administrator)" />
+                        <CheckBox Content="Enable Windows Defender Controlled Folder Access (Ransomware Guard)" />
+                        <CheckBox Content="Enable BitLocker full-disk encryption &amp; Secure Boot" />
+                        <CheckBox Content="Open untrusted .exe / .pdf inside Windows Sandbox or VM" />
+                        <CheckBox Content="Block unsigned PowerShell / VBS scripts via AppLocker / GPO" />
+                        <CheckBox Content="Set Encrypted DNS (DoH) to Cloudflare Security (1.1.1.2)" />
+                        <Button Content="Clear Clipboard Now" Click="ClearClipboardButton_Click" />
+                    </StackPanel>
+
+                </StackPanel>
+            </ScrollViewer>
+        </NavigationView>
+    </Grid>
+</Window>

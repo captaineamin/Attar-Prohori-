@@ -181,7 +181,13 @@ class SecurityAuditFixesTest {
         )
         assertTrue(authScreen.contains("Sign-in was not completed"))
         assertTrue(authScreen.contains("if (isSigningIn || errorMessage != null) return@LaunchedEffect"))
-        assertTrue(authScreen.contains("contest_edition_badge"))
+        assertTrue(authScreen.contains("soldier_platform_badge"))
+        assertFalse(authScreen.contains("STARTUP CONTEST EDITION"))
+
+        val launchIntro = resolveProjectFile("src/main/java/com/example/ui/components/WarriorLaunchIntro.kt").readText()
+        assertFalse(launchIntro.contains("intro_skip_button"))
+        assertFalse(launchIntro.contains("intro_sound_toggle"))
+        assertTrue(launchIntro.contains("Protect. Focus. Learn."))
 
         val mainActivity = resolveProjectFile("src/main/java/com/example/MainActivity.kt").readText()
         assertTrue(

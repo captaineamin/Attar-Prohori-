@@ -1,0 +1,13 @@
+[package]
+name = "sentinel-core"
+version = "1.0.0"
+edition = "2021"
+description = "Shared cross-platform Rust security core for Sentinel Shield Pro (DNS Sinkhole, SHA-256 Heuristic Scanner, Zero-Day Behavioral AI)."
+
+[lib]
+name = "sentinel_core"
+crate-type = ["cdylib", "staticlib", "rlib"]
+
+[dependencies]
+sha2 = "0.10"
+hex = "0.4"

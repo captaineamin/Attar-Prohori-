@@ -195,6 +195,7 @@ fun HomeScreen(
     onOpenVisualShield: () -> Unit = {},
     onOpenOmniShieldXdr: () -> Unit = {},
     onOpenExamOs: () -> Unit = {},
+    onOpenSentinelShieldPro: () -> Unit = {},
     onClearBatchedNotifications: () -> Unit = {},
     onDismissFocusDigest: () -> Unit = {},
     onOpenUsageReport: () -> Unit = {},
@@ -474,6 +475,7 @@ fun HomeScreen(
                     DrawerSectionLabel("PROTECTION & DISCIPLINE")
                     DrawerItem("Protection Hub & Reels", Icons.Rounded.Shield, "drawer_protection") { closeAndNavigate(onOpenProtection) }
                     DrawerItem("OmniShield XDR & Command Center", Icons.Rounded.Security, "drawer_omnishield_xdr") { closeAndNavigate(onOpenOmniShieldXdr) }
+                    DrawerItem("Sentinel Shield Pro (Zero-Day AI)", Icons.Rounded.Shield, "drawer_sentinel_shield_pro") { closeAndNavigate(onOpenSentinelShieldPro) }
                     DrawerItem("AI Visual Shield & Kids Safety", Icons.Rounded.VerifiedUser, "drawer_visual_shield") { closeAndNavigate(onOpenVisualShield) }
                     DrawerItem("Parent & Kids Control", Icons.Rounded.Person, "drawer_parental_control") { closeAndNavigate(onOpenParentalControl) }
                     DrawerItem("Campus Control (School/College)", Icons.Rounded.School, "drawer_campus_control") { closeAndNavigate(onOpenCampusControl) }
@@ -1748,6 +1750,66 @@ fun HomeScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             StatusPill(text = "OFFLINE", color = DeepEmerald)
+                        }
+                    }
+
+                    // Sentinel Shield Pro (Blueprint v2) Spotlight Card
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(onClick = onOpenSentinelShieldPro)
+                            .testTag("module_card_sentinel_shield_pro"),
+                        shape = RoundedCornerShape(22.dp),
+                        color = SurfaceCard,
+                        border = BorderStroke(1.dp, NeonBlueSoft.copy(alpha = 0.35f)),
+                        shadowElevation = 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SurfaceCard)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(NeonBlueSoft.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Shield,
+                                        contentDescription = "Sentinel Shield Pro",
+                                        tint = NeonBlueSoft,
+                                        modifier = Modifier.size(23.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Sentinel Shield Pro",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = InkPrimary
+                                    )
+                                    Text(
+                                        text = "Zero-Day AI • Trie DNS • EXIF Scrubber • LAN Guard",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = InkSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            StatusPill(text = "AI GUARD", color = NeonBlueSoft)
                         }
                     }
                     // Hope & Motivation Center Spotlight Card

@@ -1,0 +1,47 @@
+name: Sentinel Shield Pro Cross-Platform Core
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "sentinel-shield-pro/**"
+      - ".github/workflows/build-sentinel-platforms.yml"
+
+jobs:
+  build-rust-core:
+    name: Build Rust Core (${{ matrix.os }})
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      # Optional developer signing placeholders — add in GitHub Repository Secrets later
+      APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
+      WINDOWS_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - name: Compile sentinel-core release library
+        working-directory: sentinel-shield-pro/core-engine-rust
+        run: cargo build --release
+      - name: Upload artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sentinel-core-${{ matrix.os }}
+          path: sentinel-shield-pro/core-engine-rust/target/release/
+          if-no-files-found: warn
+
+  verify-linux-ui:
+    name: Verify Linux GTK UI & Manifests
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Syntax-check Linux GTK4 UI
+        run: python3 -m py_compile sentinel-shield-pro/native-bridges/linux/sentinel_gtk_ui.py
+      - name: Validate XML templates
+        run: |
+          python3 -c "import xml.etree.ElementTree as ET; [ET.parse(p) for p in ['sentinel-shield-pro/native-bridges/windows/MainWindow.xaml', 'sentinel-shield-pro/native-bridges/windows/Package.example.appxmanifest', 'sentinel-shield-pro/native-bridges/ios/Entitlements.example.plist']]; print('ALL_XML_OK')"

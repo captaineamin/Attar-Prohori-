@@ -263,7 +263,8 @@ class MainActivity : ComponentActivity() {
             Routes.APIC_DASHBOARD,
             Routes.AP_HIF_HUB,
             Routes.OMNISHIELD_XDR,
-            Routes.EXAM_OS
+            Routes.EXAM_OS,
+            Routes.SENTINEL_SHIELD_PRO
         )
 
         internal fun sanitizeStartRoute(rawRoute: String?): String? {
@@ -835,6 +836,7 @@ fun HikmatixMainApp(
                             onOpenVisualShield = { navController.navigate(Routes.VISUAL_SHIELD) },
                             onOpenOmniShieldXdr = { navController.navigate(Routes.OMNISHIELD_XDR) },
                             onOpenExamOs = { navController.navigate(Routes.EXAM_OS) },
+                            onOpenSentinelShieldPro = { navController.navigate(Routes.SENTINEL_SHIELD_PRO) },
                             onClearBatchedNotifications = viewModel::clearBatchedNotifications,
                             onDismissFocusDigest = viewModel::dismissFocusDigest,
                             onOpenUsageReport = {
@@ -1540,6 +1542,13 @@ fun HikmatixMainApp(
 
                     composable(Routes.EXAM_OS) {
                         com.example.examos.ui.ExamOsRoute(
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.SENTINEL_SHIELD_PRO) {
+                        com.example.sentinel.ui.SentinelShieldProScreen(
+                            customBlockedDomains = settings.globalBlockedDomains + settings.expandedBlockedCategoryDomains,
                             onBack = { navController.popBackStack() }
                         )
                     }

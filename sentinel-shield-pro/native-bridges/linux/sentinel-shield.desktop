@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=SOLDIER
+Comment=Protect. Focus. Learn. — Offline & Zero-Day Ready
+Exec=python3 sentinel_gtk_ui.py
+Icon=security-high
+Terminal=false
+Categories=Utility;Security;Education;
+Keywords=cybersecurity;firewall;exam;focus;offline;
