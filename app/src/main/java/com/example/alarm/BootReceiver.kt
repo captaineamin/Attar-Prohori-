@@ -40,7 +40,7 @@ class BootReceiver : BroadcastReceiver() {
                     currentUser?.email,
                     currentUser?.isEmailVerified == true
                 )
-                val hasAccess = isAdmin || settings.hasActivePro() || settings.isChildShieldEnforced
+                val hasAccess = isAdmin || settings.hasUnlockedFeatureAccess() || settings.isChildShieldEnforced
 
                 if (hasAccess) {
                     val enabled = app.repository.getEnabledAlarms()

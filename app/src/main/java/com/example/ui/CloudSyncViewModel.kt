@@ -214,8 +214,15 @@ class CloudSyncViewModel(
                     val key = "${rule.ruleType}:${rule.pattern}"
                     currentKeys.add(key)
                     if (syncedRuleStates[key] != rule.isEnabled) {
-                        syncedRuleStates[key] = rule.isEnabled
                         cloudRepo.upsertCustomFilterRule(rule)
+                            .onSuccess {
+                                syncedRuleStates[key] = rule.isEnabled
+                                _lastSyncError.value = null
+                            }
+                            .onFailure { err ->
+                                syncedRuleStates.remove(key)
+                                _lastSyncError.value = err.message ?: "Failed to sync filter rule"
+                            }
                     }
                 }
                 val removedKeys = syncedRuleStates.keys - currentKeys
@@ -223,8 +230,16 @@ class CloudSyncViewModel(
                     val parts = removed.split(":", limit = 2)
                     if (parts.size == 2) {
                         cloudRepo.deleteCustomFilterRule(parts[0], parts[1])
+                            .onSuccess {
+                                syncedRuleStates.remove(removed)
+                                _lastSyncError.value = null
+                            }
+                            .onFailure { err ->
+                                _lastSyncError.value = err.message ?: "Failed to delete cloud filter rule"
+                            }
+                    } else {
+                        syncedRuleStates.remove(removed)
                     }
-                    syncedRuleStates.remove(removed)
                 }
             }
         }
@@ -268,17 +283,35 @@ class CloudSyncViewModel(
                 val now = System.currentTimeMillis()
                 val active = localLocks.filter { it.unlockAtMillis > now }
                 val activeMap = active.associate { it.packageName to it.unlockAtMillis }
+                val nextSyncedLocks = mutableMapOf<String, Long>()
                 for (lock in active) {
                     if (lastSyncedLocks[lock.packageName] != lock.unlockAtMillis) {
                         cloudRepo.upsertFiveHourLock(lock)
+                            .onSuccess {
+                                nextSyncedLocks[lock.packageName] = lock.unlockAtMillis
+                                _lastSyncError.value = null
+                            }
+                            .onFailure { err ->
+                                lastSyncedLocks[lock.packageName]?.let { prev ->
+                                    nextSyncedLocks[lock.packageName] = prev
+                                }
+                                _lastSyncError.value = err.message ?: "Failed to sync lock timer"
+                            }
+                    } else {
+                        nextSyncedLocks[lock.packageName] = lock.unlockAtMillis
                     }
                 }
-                for ((pkg, _) in lastSyncedLocks) {
+                for ((pkg, prevUnlock) in lastSyncedLocks) {
                     if (pkg !in activeMap) {
                         cloudRepo.deleteFiveHourLock(pkg)
+                            .onSuccess { _lastSyncError.value = null }
+                            .onFailure { err ->
+                                nextSyncedLocks[pkg] = prevUnlock
+                                _lastSyncError.value = err.message ?: "Failed to clear cloud lock timer"
+                            }
                     }
                 }
-                lastSyncedLocks = activeMap
+                lastSyncedLocks = nextSyncedLocks
             }
         }
 
@@ -311,6 +344,11 @@ class CloudSyncViewModel(
                     val key = FirebaseSyncRepository.eventDocId(event)
                     if (syncedEventKeys.add(key)) {
                         cloudRepo.recordProtectionEventIfNew(event)
+                            .onSuccess { _lastSyncError.value = null }
+                            .onFailure { err ->
+                                syncedEventKeys.remove(key)
+                                _lastSyncError.value = err.message ?: "Failed to sync protection event"
+                            }
                     }
                 }
             }

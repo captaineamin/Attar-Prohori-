@@ -10,6 +10,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.Room
 import androidx.room.RoomDatabase
+import androidx.room.Transaction
 import kotlinx.coroutines.flow.Flow
 
 @Entity(tableName = "exam_definitions")
@@ -141,6 +142,35 @@ interface ExamOsDao {
 
     @Query("DELETE FROM exam_definitions WHERE id = :examId")
     suspend fun deleteExam(examId: String)
+
+    @Query("DELETE FROM exam_pages WHERE examId = :examId")
+    suspend fun deletePagesForExam(examId: String)
+
+    @Query("DELETE FROM exam_question_regions WHERE examId = :examId")
+    suspend fun deleteRegionsForExam(examId: String)
+
+    @Query("DELETE FROM exam_submissions WHERE examId = :examId")
+    suspend fun deleteSubmissionsForExam(examId: String)
+
+    @Query("DELETE FROM exam_answers WHERE examId = :examId")
+    suspend fun deleteAnswersForExam(examId: String)
+
+    @Query("DELETE FROM exam_audit_logs WHERE examId = :examId")
+    suspend fun deleteAuditLogsForExam(examId: String)
+
+    @Query("DELETE FROM exam_relay_queue WHERE examId = :examId")
+    suspend fun deleteRelayItemsForExam(examId: String)
+
+    @Transaction
+    suspend fun deleteExamCascade(examId: String) {
+        deletePagesForExam(examId)
+        deleteRegionsForExam(examId)
+        deleteSubmissionsForExam(examId)
+        deleteAnswersForExam(examId)
+        deleteAuditLogsForExam(examId)
+        deleteRelayItemsForExam(examId)
+        deleteExam(examId)
+    }
 
     @Query("SELECT * FROM exam_pages WHERE examId = :examId ORDER BY pageIndex ASC")
     fun observePages(examId: String): Flow<List<ExamPageEntity>>

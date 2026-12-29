@@ -568,31 +568,34 @@ fun MotivationPopupOverlay(
                             },
                             modifier = Modifier.fillMaxSize()
                         )
-                    } else if (loadedBitmap != null) {
-                        Image(
-                            bitmap = loadedBitmap!!.asImageBitmap(),
-                            contentDescription = motivation.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent, Color(0xFF0E171D))
-                                    )
-                                )
-                        )
                     } else {
-                        Icon(
-                            imageVector = Icons.Rounded.AutoAwesome,
-                            contentDescription = null,
-                            tint = accent.copy(alpha = 0.95f),
-                            modifier = Modifier
-                                .size(54.dp)
-                                .align(Alignment.Center)
-                        )
+                        val bmp = loadedBitmap
+                        if (bmp != null) {
+                            Image(
+                                bitmap = bmp.asImageBitmap(),
+                                contentDescription = motivation.title,
+                                contentScale = ContentScale.Crop,
+                                modifier = Modifier.fillMaxSize()
+                            )
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.verticalGradient(
+                                            listOf(Color.Black.copy(alpha = 0.35f), Color.Transparent, Color(0xFF0E171D))
+                                        )
+                                    )
+                            )
+                        } else {
+                            Icon(
+                                imageVector = Icons.Rounded.AutoAwesome,
+                                contentDescription = null,
+                                tint = accent.copy(alpha = 0.95f),
+                                modifier = Modifier
+                                    .size(54.dp)
+                                    .align(Alignment.Center)
+                            )
+                        }
                     }
 
                     // Top bar badges + Mute + Save + Countdown Ring

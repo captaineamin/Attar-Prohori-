@@ -217,7 +217,7 @@ class FirebaseSyncRepository(
             val safeName = (auth.currentUser?.displayName?.trim()?.takeIf { it.isNotEmpty() }
                 ?: "SOLDIER User").take(100)
             val safeEmail = (auth.currentUser?.email?.trim() ?: "").take(160)
-            val safeLang = "en"
+            val safeLang = if (settings.language.startsWith("bn", ignoreCase = true)) "bn" else "en"
             val safeStreak = settings.dailyChallengeStreak.coerceIn(0, 100_000)
             val safeReligion = settings.resolvedReligion.name
             val safeCountryCode = settings.countryCode.trim().uppercase().ifEmpty { "BD" }.take(10)

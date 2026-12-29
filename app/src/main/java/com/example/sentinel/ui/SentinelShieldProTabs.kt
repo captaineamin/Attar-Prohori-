@@ -70,6 +70,7 @@ internal fun SentinelFirewallAiTab(
     installedApps: List<SensitiveAppPermissionInfo>,
     quarantinedSet: Set<String>,
     onCheckDomain: () -> Unit,
+    onAddBlockedDomain: (String) -> Unit = {},
     onToggleQuarantine: (String, Boolean) -> Unit,
     recentAlerts: List<AnomalyVerdict>
 ) {
@@ -106,6 +107,7 @@ internal fun SentinelFirewallAiTab(
                     OutlinedButton(
                         onClick = {
                             firewall.addBlockedDomain(domainInput, "USER_BLOCK")
+                            onAddBlockedDomain(domainInput)
                             lastVerdict = firewall.checkDomain(domainInput, lockdownActive = lockdownActive)
                             onCheckDomain()
                         },
@@ -210,7 +212,11 @@ internal fun SentinelScanAndExifTab(onStatus: (String) -> Unit) {
                 }
                 fileHashReport = hashRes.getOrNull()
                 fileHeuristic = heurRes
-                onStatus("Zero-permission file scan completed.")
+                hashRes.onSuccess {
+                    onStatus("Zero-permission file scan completed.")
+                }.onFailure { err ->
+                    onStatus("File scan failed: ${err.message ?: "Unable to read file."}")
+                }
             }
         }
     }
@@ -247,6 +253,7 @@ internal fun SentinelScanAndExifTab(onStatus: (String) -> Unit) {
                 )
                 Button(
                     onClick = { urlReport = SentinelFileHeuristicScanner.scanUrl(urlInput) },
+                    enabled = urlInput.isNotBlank(),
                     modifier = Modifier.fillMaxWidth().testTag("sentinel_scan_url_button")
                 ) {
                     Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))

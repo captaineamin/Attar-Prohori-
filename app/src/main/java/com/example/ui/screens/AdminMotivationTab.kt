@@ -673,9 +673,9 @@ internal fun AdminMotivationTabContent(
                         if (localPhotoStatus != null) {
                             Text(localPhotoStatus.orEmpty(), style = MaterialTheme.typography.bodySmall, color = GuardGreenSoft)
                         }
-                        if (previewBmp != null) {
+                        previewBmp?.let { bmp ->
                             Image(
-                                bitmap = previewBmp!!.asImageBitmap(),
+                                bitmap = bmp.asImageBitmap(),
                                 contentDescription = "Popup preview",
                                 contentScale = ContentScale.Crop,
                                 modifier = Modifier.fillMaxWidth().height(132.dp).clip(RoundedCornerShape(14.dp))

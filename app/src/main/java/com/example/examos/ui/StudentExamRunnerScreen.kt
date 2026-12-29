@@ -23,10 +23,10 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.Send
 import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -63,6 +63,7 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.example.examos.ExamDisplayMode
 import com.example.examos.ExamQuestionRegion
+import com.example.ui.auth.GoogleSignInHelper
 import com.example.examos.ExamQuestionType
 import java.util.Locale
 
@@ -126,7 +127,7 @@ fun StudentExamRunnerScreen(
                     if (state.studentSessionActive) {
                         IconButton(
                             onClick = {
-                                val act = context as? Activity
+                                val act = GoogleSignInHelper.findActivity(context)
                                 if (act != null) {
                                     runCatching {
                                         if (!lockPinned) {
@@ -336,12 +337,15 @@ fun StudentExamRunnerScreen(
                         }
                     }
 
-                    // Digital Answer Grid (with cropped question preview in Individual/Mixed mode)
+                    // Digital Answer Grid (with cached cropped question preview in Individual mode)
                     items(state.regions.sortedWith(compareBy({ it.pageIndex }, { it.questionNumber })), key = { it.id }) { q ->
                         val pagePath = state.pages.firstOrNull { it.pageIndex == q.pageIndex }?.imagePath
-                        val cropBmp = remember(q.id, pagePath, state.studentDisplayMode) {
-                            if (state.studentDisplayMode == ExamDisplayMode.INDIVIDUAL && pagePath != null) {
-                                cropRegionBitmap(vm.loadBitmapForPath(pagePath), q)
+                        val pageBitmap = remember(pagePath) {
+                            pagePath?.let { vm.loadBitmapForPath(it) }
+                        }
+                        val cropBmp = remember(q.id, pageBitmap, state.studentDisplayMode) {
+                            if (state.studentDisplayMode == ExamDisplayMode.INDIVIDUAL) {
+                                cropRegionBitmap(pageBitmap, q)
                             } else null
                         }
                         StudentAnswerCard(
@@ -359,7 +363,7 @@ fun StudentExamRunnerScreen(
                                 .fillMaxWidth()
                                 .testTag("student_submit_exam_button")
                         ) {
-                            Icon(Icons.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.AutoMirrored.Rounded.Send, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text("Submit Answers Offline")
                         }
@@ -457,14 +461,12 @@ private fun StudentAnswerCard(
 }
 
 private fun cropRegionBitmap(full: Bitmap?, q: ExamQuestionRegion): Bitmap? {
-    if (full == null) return null
+    if (full == null || full.isRecycled) return null
     return runCatching {
         val x = (q.left * full.width).toInt().coerceIn(0, full.width - 1)
         val y = (q.top * full.height).toInt().coerceIn(0, full.height - 1)
         val w = ((q.right - q.left) * full.width).toInt().coerceIn(1, full.width - x)
         val h = ((q.bottom - q.top) * full.height).toInt().coerceIn(1, full.height - y)
-        val crop = Bitmap.createBitmap(full, x, y, w, h)
-        if (crop !== full) full.recycle()
-        crop
+        Bitmap.createBitmap(full, x, y, w, h)
     }.getOrNull()
 }

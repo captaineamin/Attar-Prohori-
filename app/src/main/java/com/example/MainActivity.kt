@@ -1580,7 +1580,7 @@ fun HikmatixMainApp(
                 onDismiss = { showEmotionalCheckIn = false }
             )
         } else if (manualMotivationToShow != null) {
-            val mot = manualMotivationToShow!!
+            manualMotivationToShow?.let { mot ->
             LaunchedEffect(mot.id) {
                 if (!mot.id.startsWith("mood_") && viewedMetricSentIds.add(mot.id)) {
                     activeMotivationsRepo.incrementMotivationMetric(mot.id, "viewCount")
@@ -1614,6 +1614,7 @@ fun HikmatixMainApp(
                     manualMotivationToShow = null
                 }
             )
+            }
         } else if (settings.onboardingCompleted && !isAdmin && hopePrefs.interventionDisplayMode != "OFF") {
             val todayPrefix = remember {
                 java.text.SimpleDateFormat("yyyy-MM-dd", java.util.Locale.US).format(java.util.Date())

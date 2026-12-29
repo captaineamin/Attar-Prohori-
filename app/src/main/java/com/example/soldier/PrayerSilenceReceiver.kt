@@ -3,7 +3,9 @@ package com.example.soldier
 import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
+import android.util.Log
 import com.example.HikmatixApp
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -40,6 +42,10 @@ class PrayerSilenceReceiver : BroadcastReceiver() {
                     }
                 }
                 PrayerSilenceScheduler.scheduleNext(context)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (t: Throwable) {
+                Log.w("PrayerSilenceReceiver", "Prayer silence update skipped: ${t.javaClass.simpleName}", t)
             } finally {
                 pendingResult.finish()
             }

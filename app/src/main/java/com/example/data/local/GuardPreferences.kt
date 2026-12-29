@@ -417,6 +417,12 @@ data class GuardSettingsState(
         return subscriptionExpiresAtMillis > nowMillis
     }
 
+    /**
+     * All features are unlocked in the current edition unless the account is suspended.
+     * Kept separate from [hasActivePro] so subscription-tier checks remain testable.
+     */
+    fun hasUnlockedFeatureAccess(): Boolean = !accountSuspended
+
     fun isWakeUpVerificationActive(): Boolean {
         return pendingWakeUpStage == WAKEUP_STAGE_MATH ||
             pendingWakeUpStage == WAKEUP_STAGE_QR ||

@@ -647,7 +647,7 @@ class GuardAccessibilityService : AccessibilityService() {
         // Synchronous fast-path interception on Settings / Installer / Private DNS so user cannot beat lock with rapid taps
         if (isTamperWatch) {
             val settings = cachedSettings
-            val hasAuthority = settings.hasActivePro(now) || cachedIsAdmin || settings.isChildModeActive ||
+            val hasAuthority = settings.hasUnlockedFeatureAccess() || cachedIsAdmin || settings.isChildModeActive ||
                 settings.isCampusStudentActive || settings.isStrictModeActive(now)
             val tamperGuardActive = settings.effectiveAntiTamperEnabled || settings.isStrictUninstallLocked(now)
             val privateDnsLocked = settings.isStrictPrivateDnsLocked(now)
@@ -707,7 +707,7 @@ class GuardAccessibilityService : AccessibilityService() {
             val prevScan = lastContentScanByPkg[pkg] ?: 0L
             if (now - prevScan < 220L) {
                 val activeLock = cachedFiveHourLocks[pkg]
-                if ((cachedSettings.hasActivePro(now) || cachedIsAdmin) && activeLock != null && activeLock.unlockAtMillis > now) {
+                if ((cachedSettings.hasUnlockedFeatureAccess() || cachedIsAdmin) && activeLock != null && activeLock.unlockAtMillis > now) {
                     serviceScope.launch {
                         enforcementMutex.withLock {
                             if (!overlayManager.hasActiveOverlay()) {
@@ -967,7 +967,7 @@ class GuardAccessibilityService : AccessibilityService() {
         }
 
         val hasChildAuthority = settings.isChildModeActive || settings.isCampusStudentActive
-        val hasAuthority = settings.hasActivePro(now) || cachedIsAdmin || hasChildAuthority ||
+        val hasAuthority = settings.hasUnlockedFeatureAccess() || cachedIsAdmin || hasChildAuthority ||
             settings.isStrictModeActive(now)
 
         if (hasAuthority) {
@@ -1236,7 +1236,7 @@ class GuardAccessibilityService : AccessibilityService() {
 
         // 3f. Dedicated Reels & Shorts Blocker (Instagram Reels, Facebook Reels, YouTube Shorts, TikTok)
         if (settings.effectiveReelsBlockEnabled &&
-            (settings.hasActivePro(now) || cachedIsAdmin || settings.isChildModeActive || settings.isCampusStudentActive || settings.isStrictModeActive(now)) &&
+            (settings.hasUnlockedFeatureAccess() || cachedIsAdmin || settings.isChildModeActive || settings.isCampusStudentActive || settings.isStrictModeActive(now)) &&
             AdultFilterEngine.isReelsHostPackage(pkg)
         ) {
             if (AdultFilterEngine.isYouTubePackage(pkg)) {
@@ -1690,7 +1690,7 @@ class GuardAccessibilityService : AccessibilityService() {
 
     private fun isStudyLockBlocking(pkg: String, settings: GuardSettingsState, nowMillis: Long): Boolean {
         if (!settings.studyLockEnabled) return false
-        if (!settings.hasActivePro(nowMillis) && !cachedIsAdmin) return false
+        if (!settings.hasUnlockedFeatureAccess() && !cachedIsAdmin) return false
         if (isKeyboardOrSystemPackage(pkg) || pkg in tamperWatchPackages) return false
         if (pkg in coreCommunicationAlwaysOpen || pkg in settings.allowedCommPackages) return false
 
@@ -1725,7 +1725,7 @@ class GuardAccessibilityService : AccessibilityService() {
         nowMillis: Long
     ): Boolean {
         if (!settings.nightCurfewEnabled) return false
-        if (!settings.hasActivePro(nowMillis) && !cachedIsAdmin) return false
+        if (!settings.hasUnlockedFeatureAccess() && !cachedIsAdmin) return false
         if (isKeyboardOrSystemPackage(pkg) || pkg in wakeUpPermissionControllerPackages) return false
         if (
             AdultFilterEngine.isNightCurfewAllowedPackage(
@@ -1962,7 +1962,7 @@ class GuardAccessibilityService : AccessibilityService() {
     ): SoldierEvaluation? {
         if (!settings.isSoldierAllowedForUser) return null
         if (!settings.isEffectiveSoldierEnabled(nowMillis)) return null
-        if (!settings.hasActivePro(nowMillis) && !cachedIsAdmin) return null
+        if (!settings.hasUnlockedFeatureAccess() && !cachedIsAdmin) return null
         if (isKeyboardOrSystemPackage(pkg) || pkg in wakeUpPermissionControllerPackages) return null
         if (
             AdultFilterEngine.isSoldierAllowedPackage(
@@ -2008,7 +2008,7 @@ class GuardAccessibilityService : AccessibilityService() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
         val settings = cachedSettings
         val now = System.currentTimeMillis()
-        if (!settings.hasActivePro(now) && !cachedIsAdmin && !settings.isChildShieldEnforced &&
+        if (!settings.hasUnlockedFeatureAccess() && !cachedIsAdmin && !settings.isChildShieldEnforced &&
             !settings.isCampusShieldEnforced && !settings.isStrictModeActive(now)
         ) return
         if (!settings.effectiveProtectionEnabled || !settings.effectiveVisualDetectionEnabled) return

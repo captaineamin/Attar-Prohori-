@@ -116,7 +116,7 @@ class LocalShieldVpnService : VpnService() {
 
         val notification: Notification = NotificationCompat.Builder(this, HikmatixApp.CHANNEL_GUARD)
             .setSmallIcon(R.drawable.ic_stat_hikmatix)
-            .setContentTitle("Attar Local DNS Shield Active")
+            .setContentTitle("SOLDIER Local DNS Shield Active")
             .setContentText("On-device adult & gambling DNS filter running offline.")
             .setContentIntent(openIntent)
             .addAction(0, "Pause Filter", stopIntent)
@@ -135,7 +135,7 @@ class LocalShieldVpnService : VpnService() {
     private fun startTunnelIfNeeded() {
         if (vpnInterface != null && tunnelJob?.isActive == true) return
         val builder = Builder()
-            .setSession("Attar Local DNS Shield")
+            .setSession("SOLDIER Local DNS Shield")
             .setMtu(1500)
             .addAddress(LOCAL_TUN_IP, 32)
             .addDnsServer(LOCAL_DNS_IP)
@@ -159,6 +159,9 @@ class LocalShieldVpnService : VpnService() {
             val output = FileOutputStream(fd)
             val writeLock = Any()
             val buf = ByteArray(2048)
+            val xdrBridge = OmniShieldAndroidBridge(applicationContext)
+            var cachedXdrState = xdrBridge.loadState()
+            var lastXdrRefreshMs = System.currentTimeMillis()
 
             while (isActive && isRunningFlag.get()) {
                 val len = try {
@@ -179,8 +182,13 @@ class LocalShieldVpnService : VpnService() {
                     if (settings.isChildModeActive) settings.childBlockedDomains else emptySet()
 
                 OmniShieldFeedSyncManager.recordDnsEvaluated()
-                val queryDomain = parsed.queryDomain
-                val xdrState = OmniShieldAndroidBridge(applicationContext).loadState()
+                val queryDomain = parsed.queryDomain.lowercase()
+                val nowMs = System.currentTimeMillis()
+                if (nowMs - lastXdrRefreshMs >= 5_000L) {
+                    cachedXdrState = xdrBridge.loadState()
+                    lastXdrRefreshMs = nowMs
+                }
+                val xdrState = cachedXdrState
 
                 val blockedByCoreFilter = LocalDnsPacketParser.shouldBlockDomain(
                     domain = queryDomain,
@@ -193,10 +201,9 @@ class LocalShieldVpnService : VpnService() {
                 val blockedByFeed = !blockedByCoreFilter &&
                     OmniShieldFeedSyncManager.isBlockedByThreatFeed(queryDomain)
 
-                val isControlPlaneDomain = queryDomain.endsWith("googleapis.com") ||
-                    queryDomain.endsWith("firebaseio.com") ||
-                    queryDomain.endsWith("google.com") ||
-                    queryDomain.endsWith("gstatic.com")
+                val isControlPlaneDomain = CONTROL_PLANE_DOMAINS.any { d ->
+                    queryDomain == d || queryDomain.endsWith(".$d")
+                }
                 val blockedByKillSwitch = xdrState.networkKillSwitch && !isControlPlaneDomain
 
                 val xdrEval = if (!blockedByCoreFilter && !blockedByFeed && !blockedByKillSwitch) {
@@ -330,6 +337,12 @@ class LocalShieldVpnService : VpnService() {
         private const val NOTIFICATION_ID = 4208
         private const val LOCAL_TUN_IP = "10.8.8.1"
         private const val LOCAL_DNS_IP = "10.8.8.2"
+        private val CONTROL_PLANE_DOMAINS = listOf(
+            "googleapis.com",
+            "firebaseio.com",
+            "google.com",
+            "gstatic.com"
+        )
 
         @Volatile
         var isServiceRunning: Boolean = false

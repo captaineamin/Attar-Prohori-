@@ -42,6 +42,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -112,6 +113,7 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
     val uiState: StateFlow<ExamOsUiState> = _uiState.asStateFlow()
 
     private var examDetailJobs: List<Job> = emptyList()
+    private var lastObservedExamId: String? = null
     private var timerJob: Job? = null
     private var serverJob: Job? = null
 
@@ -123,7 +125,16 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
                         ?: exams.firstOrNull()?.id
                     cur.copy(exams = exams, selectedExamId = nextSelected)
                 }
-                _uiState.value.selectedExamId?.let { observeExamDetails(it) }
+                val selectedId = _uiState.value.selectedExamId
+                if (selectedId != lastObservedExamId) {
+                    if (selectedId != null) {
+                        observeExamDetails(selectedId)
+                    } else {
+                        examDetailJobs.forEach { it.cancel() }
+                        examDetailJobs = emptyList()
+                        lastObservedExamId = null
+                    }
+                }
             }
         }
         viewModelScope.launch {
@@ -174,6 +185,7 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     private fun observeExamDetails(examId: String) {
+        lastObservedExamId = examId
         examDetailJobs.forEach { it.cancel() }
         examDetailJobs = listOf(
             viewModelScope.launch {
@@ -642,8 +654,11 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
             if (kind == "PING") {
                 JSONObject().put("ack", true).put("kind", "PONG").put("ts", System.currentTimeMillis()).toString()
             } else if (kind == "SUBMISSION") {
-                val examId = obj.getString("examId")
-                val studentId = obj.getString("studentId")
+                val examId = obj.optString("examId").trim()
+                val studentId = obj.optString("studentId").trim()
+                if (examId.isBlank() || studentId.isBlank() || _uiState.value.exams.none { it.id == examId }) {
+                    return@runCatching JSONObject().put("ack", false).put("error", "unknown_or_invalid_exam").toString()
+                }
                 val sub = ExamSubmission(
                     id = obj.optString("id", "sub_${UUID.randomUUID().toString().take(8)}"),
                     examId = examId,
@@ -719,7 +734,17 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
         }
         val startedAt = System.currentTimeMillis()
         val durationSec = exam.durationMinutes.coerceAtLeast(1) * 60L
+        val studentId = studentKey()
         viewModelScope.launch {
+            val savedDrafts = runCatching {
+                repo.observeStudentAnswers(exam.id, studentId).first()
+            }.getOrDefault(emptyMap())
+            if (savedDrafts.isNotEmpty()) {
+                _uiState.update { cur ->
+                    val restored = savedDrafts.mapValues { it.value.response }
+                    cur.copy(studentAnswers = restored + cur.studentAnswers)
+                }
+            }
             repo.logAudit(
                 exam.id,
                 DeviceExamRole.STUDENT,
@@ -929,16 +954,23 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
         return "${st.studentName.trim().lowercase()}_${st.studentRoll.trim().lowercase()}".ifBlank { "student_local" }
     }
 
+    private val bitmapCache = android.util.LruCache<String, Bitmap>(6)
+
     fun loadBitmapForPath(path: String): Bitmap? {
+        bitmapCache.get(path)?.let { cached ->
+            if (!cached.isRecycled) return cached
+            bitmapCache.remove(path)
+        }
         return runCatching {
             val f = File(path)
-            if (f.exists()) BitmapFactory.decodeFile(path) else null
+            if (f.exists()) BitmapFactory.decodeFile(path)?.also { bitmapCache.put(path, it) } else null
         }.getOrNull()
     }
 
     override fun onCleared() {
         timerJob?.cancel()
         serverJob?.cancel()
+        bitmapCache.evictAll()
         transport.shutdown()
         super.onCleared()
     }

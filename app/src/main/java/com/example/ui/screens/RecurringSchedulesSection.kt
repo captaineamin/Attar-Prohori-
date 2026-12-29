@@ -186,9 +186,10 @@ fun RecurringSchedulesSection(
         }
     }
 
-    if (showDialog && editingSchedule != null) {
+    val currentEditing = editingSchedule
+    if (showDialog && currentEditing != null) {
         RecurringScheduleEditorDialog(
-            initial = editingSchedule!!,
+            initial = currentEditing,
             onDismiss = { showDialog = false },
             onSave = { updated ->
                 onSaveSchedule(updated)

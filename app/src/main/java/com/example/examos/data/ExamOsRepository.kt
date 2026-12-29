@@ -28,7 +28,7 @@ class ExamOsRepository(private val dao: ExamOsDao) {
     }
 
     suspend fun deleteExam(examId: String) {
-        dao.deleteExam(examId)
+        dao.deleteExamCascade(examId)
     }
 
     fun observePages(examId: String): Flow<List<ExamPage>> =

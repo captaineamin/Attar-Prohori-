@@ -42,6 +42,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -90,6 +91,11 @@ fun SafeBrowserScreen(
             mosaicPixelate = config.mosaicPixelateEnabled
         )
     }
+    val currentConfig by rememberUpdatedState(config)
+    val currentCustomBlocked by rememberUpdatedState(customBlockedDomains)
+    val currentBlurScript by rememberUpdatedState(blurScript)
+    val currentOnSiteBlocked by rememberUpdatedState(onSiteBlocked)
+    val currentOnVisualBlurApplied by rememberUpdatedState(onVisualBlurApplied)
 
     fun navigateSafe(rawInput: String) {
         val trimmed = rawInput.trim()
@@ -281,24 +287,25 @@ fun SafeBrowserScreen(
                                     }
                                     if (scheme != "https") {
                                         blockedReason = "Blocked unsupported or unsafe link scheme ($scheme)."
-                                        onSiteBlocked()
+                                        currentOnSiteBlocked()
                                         return true
                                     }
+                                    val liveConfig = currentConfig
                                     val host = VisualShieldEngine.extractHost(url)
                                     val blocked = LocalDnsPacketParser.shouldBlockDomain(
                                         domain = host,
-                                        blockAdult = config.effectiveExplicitBlur,
-                                        blockGambling = config.effectiveGamblingAdDns,
-                                        customDomains = customBlockedDomains,
+                                        blockAdult = liveConfig.effectiveExplicitBlur,
+                                        blockGambling = liveConfig.effectiveGamblingAdDns,
+                                        customDomains = currentCustomBlocked,
                                         allowlistMode = false,
                                         allowedWebsites = emptySet()
-                                    ) || (config.effectiveGamblingAdDns && LocalDnsPacketParser.isTrackerOrPredatoryAd(host))
+                                    ) || (liveConfig.effectiveGamblingAdDns && LocalDnsPacketParser.isTrackerOrPredatoryAd(host))
                                     if (blocked) {
                                         blockedReason = "Blocked navigation to $host"
-                                        onSiteBlocked()
+                                        currentOnSiteBlocked()
                                         return true
                                     }
-                                    if (config.effectiveShortVideoHiding && url.contains("/shorts/")) {
+                                    if (liveConfig.effectiveShortVideoHiding && url.contains("/shorts/")) {
                                         blockedReason = "Short-video feed blocked by Visual Shield."
                                         return true
                                     }
@@ -307,9 +314,9 @@ fun SafeBrowserScreen(
 
                                 override fun onPageFinished(view: WebView?, url: String?) {
                                     if (!url.isNullOrBlank() && url != "about:blank") addressText = url
-                                    view?.evaluateJavascript(blurScript, null)
-                                    if (config.shouldBlurAllBrowserImages) {
-                                        onVisualBlurApplied()
+                                    view?.evaluateJavascript(currentBlurScript, null)
+                                    if (currentConfig.shouldBlurAllBrowserImages) {
+                                        currentOnVisualBlurApplied()
                                     }
                                 }
                             }

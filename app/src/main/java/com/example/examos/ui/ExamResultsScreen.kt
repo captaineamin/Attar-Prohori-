@@ -50,7 +50,7 @@ fun ExamResultsScreen(
 ) {
     val cs = MaterialTheme.colorScheme
     val exam = state.selectedExam
-    val timeFmt = SimpleDateFormat("HH:mm:ss", Locale.getDefault())
+    val timeFmt = androidx.compose.runtime.remember { SimpleDateFormat("HH:mm:ss", Locale.getDefault()) }
 
     Scaffold(
         topBar = {

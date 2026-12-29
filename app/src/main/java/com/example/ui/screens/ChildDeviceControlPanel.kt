@@ -541,7 +541,7 @@ fun ChildDeviceControlPanel(
                         Text(
                             text = redeemStatus.orEmpty(),
                             style = MaterialTheme.typography.bodySmall,
-                            color = if (redeemStatus!!.startsWith("Invalid")) cs.error else cs.primary
+                            color = if (redeemStatus?.startsWith("Invalid") == true) cs.error else cs.primary
                         )
                     }
                 }

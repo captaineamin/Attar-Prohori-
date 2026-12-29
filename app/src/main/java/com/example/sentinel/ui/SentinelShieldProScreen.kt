@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.net.VpnService
 import android.net.TrafficStats
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
@@ -96,6 +97,16 @@ private enum class SentinelTab(val label: String) {
     PRIVACY_LAN("Privacy & LAN")
 }
 
+private data class SentinelAuditRefreshResult(
+    val audit: SpywareAuditSnapshot,
+    val lan: LanAuditReport,
+    val apps: List<SensitiveAppPermissionInfo>,
+    val verdict: AnomalyVerdict,
+    val riskScore: Int,
+    val txBytes: Long,
+    val rxBytes: Long
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SentinelShieldProScreen(
@@ -106,8 +117,11 @@ fun SentinelShieldProScreen(
     val scope = rememberCoroutineScope()
     val prefs = remember(context) { context.getSharedPreferences("sentinel_shield_pro", Context.MODE_PRIVATE) }
     val bridge = remember(context) { OmniShieldAndroidBridge(context.applicationContext) }
-    val firewall = remember(customBlockedDomains) {
-        SentinelDnsFirewall(SentinelDnsFirewall.DEFAULT_BLOCKED_DOMAINS + customBlockedDomains)
+    val userBlockedDomains = remember(prefs) {
+        prefs.getStringSet("user_blocked_domains", emptySet()).orEmpty().toSet()
+    }
+    val firewall = remember(customBlockedDomains, userBlockedDomains) {
+        SentinelDnsFirewall(SentinelDnsFirewall.DEFAULT_BLOCKED_DOMAINS + customBlockedDomains + userBlockedDomains)
     }
     val behavioralAi = remember { SentinelBehavioralAi() }
 
@@ -120,7 +134,11 @@ fun SentinelShieldProScreen(
     var spywareAudit by remember { mutableStateOf<SpywareAuditSnapshot?>(null) }
     var lanReport by remember { mutableStateOf<LanAuditReport?>(null) }
     var installedApps by remember { mutableStateOf<List<SensitiveAppPermissionInfo>>(emptyList()) }
-    var quarantinedSet by remember { mutableStateOf<Set<String>>(emptySet()) }
+    var quarantinedSet by remember {
+        val persisted = prefs.getStringSet("quarantined_packages", emptySet()).orEmpty()
+        persisted.forEach { firewall.setAppQuarantined(it, true) }
+        mutableStateOf(firewall.quarantinedPackages())
+    }
     var blockedCount by remember { mutableStateOf(0L) }
     var liveRiskScore by remember { mutableIntStateOf(12) }
     var latestAiVerdict by remember { mutableStateOf<AnomalyVerdict?>(null) }
@@ -128,6 +146,12 @@ fun SentinelShieldProScreen(
         mutableStateOf(prefs.getStringSet("manual_hardening_ids", emptySet()).orEmpty())
     }
     var statusBanner by remember { mutableStateOf<String?>(null) }
+    var prevTxBytes by remember { mutableStateOf(-1L) }
+    var prevRxBytes by remember { mutableStateOf(-1L) }
+
+    BackHandler(enabled = activeTab != SentinelTab.DASHBOARD) {
+        activeTab = SentinelTab.DASHBOARD
+    }
 
     val vpnRunning by LocalShieldVpnService.isRunningFlow.collectAsStateWithLifecycle()
     val vpnLauncher = rememberLauncherForActivityResult(
@@ -141,15 +165,19 @@ fun SentinelShieldProScreen(
     val toggleLockdown: (Boolean) -> Unit = { enable ->
         lockdownActive = enable
         prefs.edit().putBoolean("lockdown_shield", enable).apply()
-        if (enable && !vpnRunning) {
-            val prep = VpnService.prepare(context)
-            if (prep != null) vpnLauncher.launch(prep)
-            else LocalShieldVpnService.start(context.applicationContext)
+        if (enable) {
+            if (!vpnRunning) {
+                val prep = VpnService.prepare(context)
+                if (prep != null) vpnLauncher.launch(prep)
+                else LocalShieldVpnService.start(context.applicationContext)
+            }
+        } else if (vpnRunning) {
+            LocalShieldVpnService.stop(context.applicationContext)
         }
         statusBanner = if (enable) {
             "LOCKDOWN SHIELD engaged — strict DNS & high-risk TLD blocking active."
         } else {
-            "Lockdown Shield returned to balanced protection."
+            "Lockdown Shield disengaged — local DNS VPN stopped."
         }
     }
 
@@ -167,33 +195,48 @@ fun SentinelShieldProScreen(
     }
 
     LaunchedEffect(refreshNonce) {
-        withContext(Dispatchers.IO) {
+        val lastTx = prevTxBytes
+        val lastRx = prevRxBytes
+        val snapshot = withContext(Dispatchers.IO) {
             val audit = SentinelPermissionAuditor.runAndroidAudit(context.applicationContext)
             val lan = SentinelLanGuard.auditCurrentNetwork(context.applicationContext)
             val apps = bridge.auditSensitivePermissionApps(limit = 16)
-            val txBytes = TrafficStats.getTotalTxBytes().coerceAtLeast(0L)
-            val rxBytes = TrafficStats.getTotalRxBytes().coerceAtLeast(0L)
+            val currentTx = TrafficStats.getTotalTxBytes().coerceAtLeast(0L)
+            val currentRx = TrafficStats.getTotalRxBytes().coerceAtLeast(0L)
+            val deltaTx = if (lastTx >= 0L && currentTx >= lastTx) currentTx - lastTx else 0L
+            val deltaRx = if (lastRx >= 0L && currentRx >= lastRx) currentRx - lastRx else 0L
             val verdict = behavioralAi.evaluateAndLearn(
                 TelemetryEvent(
                     appId = context.packageName,
                     timestampMillis = System.currentTimeMillis(),
-                    bytesUploaded = (txBytes % 500_000L),
-                    bytesDownloaded = (rxBytes % 2_000_000L),
+                    bytesUploaded = deltaTx,
+                    bytesDownloaded = deltaRx,
                     destinationIpEntropy = if (lan.isCaptivePortal) 4.4 else 1.8,
                     isBackground = false,
                     sensitiveApiFlag = if (audit.enabledAccessibilityCount > 1) SentinelBehavioralAi.FLAG_ACCESSIBILITY else 0
                 )
             )
-            spywareAudit = audit
-            lanReport = lan
-            installedApps = apps
-            latestAiVerdict = verdict
             var baseRisk = verdict.riskScore
             if (audit.adbEnabled) baseRisk += 14
             if (lan.isCaptivePortal) baseRisk += 20
             if (lan.duplicateMacIps.isNotEmpty()) baseRisk += 35
-            liveRiskScore = baseRisk.coerceIn(0, 100)
+            SentinelAuditRefreshResult(
+                audit = audit,
+                lan = lan,
+                apps = apps,
+                verdict = verdict,
+                riskScore = baseRisk.coerceIn(0, 100),
+                txBytes = currentTx,
+                rxBytes = currentRx
+            )
         }
+        prevTxBytes = snapshot.txBytes
+        prevRxBytes = snapshot.rxBytes
+        spywareAudit = snapshot.audit
+        lanReport = snapshot.lan
+        installedApps = snapshot.apps
+        latestAiVerdict = snapshot.verdict
+        liveRiskScore = snapshot.riskScore
     }
 
     Scaffold(
@@ -330,6 +373,7 @@ fun SentinelShieldProScreen(
                                                     if (testSpike.riskScore >= 80) {
                                                         firewall.setAppQuarantined(testSpike.appId, true)
                                                         quarantinedSet = firewall.quarantinedPackages()
+                                                        prefs.edit().putStringSet("quarantined_packages", quarantinedSet).apply()
                                                     }
                                                     statusBanner = "Self-test triggered: ${testSpike.action.name} (${testSpike.riskScore}/100)"
                                                 },
@@ -367,9 +411,18 @@ fun SentinelShieldProScreen(
                                 installedApps = installedApps,
                                 quarantinedSet = quarantinedSet,
                                 onCheckDomain = { blockedCount = firewall.blockedCount() },
+                                onAddBlockedDomain = { rawDomain ->
+                                    val normalized = rawDomain.trim().lowercase()
+                                    if (normalized.contains('.')) {
+                                        val nextSet = prefs.getStringSet("user_blocked_domains", emptySet()).orEmpty() + normalized
+                                        prefs.edit().putStringSet("user_blocked_domains", nextSet).apply()
+                                        statusBanner = "Saved block rule for $normalized"
+                                    }
+                                },
                                 onToggleQuarantine = { pkg, q ->
                                     firewall.setAppQuarantined(pkg, q)
                                     quarantinedSet = firewall.quarantinedPackages()
+                                    prefs.edit().putStringSet("quarantined_packages", quarantinedSet).apply()
                                     blockedCount = firewall.blockedCount()
                                     statusBanner = if (q) "Quarantined network rule armed for $pkg" else "Removed quarantine for $pkg"
                                 },
