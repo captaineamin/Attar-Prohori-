@@ -7,13 +7,13 @@ import java.net.URL
 
 /**
  * Security helper for validating user- or remote-supplied URLs, phone numbers,
- * and hex colors across Attar Prohori.
+ * and hex colors across SOLDIER.
  * Blocks cleartext HTTP, embedded credentials, loopback, private LAN, and
  * cloud-metadata addresses (preventing SSRF / unsafe redirect downgrades).
  */
 object SafeUrlValidator {
 
-    private const val MAX_REDIRECTS = 3
+    private const val MAX_REDIRECTS = 5
 
     fun isSafeHttpsUrl(rawUrl: String): Boolean {
         val clean = rawUrl.trim()
@@ -61,7 +61,8 @@ object SafeUrlValidator {
     fun openSafeHttpsConnection(
         rawUrl: String,
         connectTimeoutMs: Int = 7000,
-        readTimeoutMs: Int = 15000
+        readTimeoutMs: Int = 15000,
+        headers: Map<String, String> = emptyMap()
     ): HttpURLConnection? {
         var current = rawUrl.trim()
         repeat(MAX_REDIRECTS + 1) {
@@ -76,7 +77,8 @@ object SafeUrlValidator {
                 connectTimeout = connectTimeoutMs
                 readTimeout = readTimeoutMs
                 instanceFollowRedirects = false
-                setRequestProperty("User-Agent", "AttarProhori-Android/1.0")
+                setRequestProperty("User-Agent", "SOLDIER-Android/1.0")
+                headers.forEach { (k, v) -> setRequestProperty(k, v) }
             }
             val code = conn.responseCode
             if (code in 301..308 && code != 304) {

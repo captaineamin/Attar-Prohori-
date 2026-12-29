@@ -54,6 +54,7 @@ import com.example.data.local.MotivationMediaCacheManager
 import com.example.data.remote.AdminActivityLogDoc
 import com.example.data.remote.AdminConfig
 import com.example.data.remote.GlobalAppConfigDoc
+import com.example.data.remote.GitHubReleasesMediaHelper
 import com.example.data.remote.MotivationDoc
 import com.example.data.remote.SubscriptionTier
 import com.example.data.remote.SupportTicketDoc
@@ -296,12 +297,24 @@ internal fun AdminMediaAssetSection(
             "IMAGE" -> mediaItems.filter { it.imageUrl.isNotBlank() }
             "AUDIO" -> mediaItems.filter { it.audioUrl.isNotBlank() }
             "VIDEO" -> mediaItems.filter { it.videoUrl.isNotBlank() }
+            "GITHUB" -> mediaItems.filter { m ->
+                GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.imageUrl) ||
+                    GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.audioUrl) ||
+                    GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.videoUrl)
+            }
             "UNSAFE" -> mediaItems.filter { m ->
                 (m.imageUrl.isNotBlank() && !m.imageUrl.startsWith("data:image") && !SafeUrlValidator.isSafeHttpsUrl(m.imageUrl)) ||
                     (m.audioUrl.isNotBlank() && !SafeUrlValidator.isSafeHttpsUrl(m.audioUrl)) ||
                     (m.videoUrl.isNotBlank() && !SafeUrlValidator.isSafeHttpsUrl(m.videoUrl))
             }
             else -> mediaItems
+        }
+    }
+    val githubHostedCount = remember(mediaItems) {
+        mediaItems.count { m ->
+            GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.imageUrl) ||
+                GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.audioUrl) ||
+                GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.videoUrl)
         }
     }
 
@@ -345,6 +358,7 @@ internal fun AdminMediaAssetSection(
             Row(modifier = Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 listOf(
                     "ALL" to "All (${mediaItems.size})",
+                    "GITHUB" to "GitHub 0-Cost ($githubHostedCount)",
                     "IMAGE" to "Images",
                     "AUDIO" to "Audio",
                     "VIDEO" to "Video",
@@ -362,7 +376,15 @@ internal fun AdminMediaAssetSection(
                 Column(modifier = Modifier.padding(14.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                         Text(m.title, style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold), color = cs.onSurface, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        StatusPill(text = if (m.autoDownload) "AUTO-CACHE" else "STREAM", color = if (m.autoDownload) GuardGreen else NeonBlue)
+                        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                            if (GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.imageUrl) ||
+                                GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.audioUrl) ||
+                                GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(m.videoUrl)
+                            ) {
+                                StatusPill(text = "GH 0-COST", color = GuardGreen)
+                            }
+                            StatusPill(text = if (m.autoDownload) "AUTO-CACHE" else "STREAM", color = if (m.autoDownload) GuardGreen else NeonBlue)
+                        }
                     }
                     if (m.imageUrl.isNotBlank()) {
                         val isInline = m.imageUrl.startsWith("data:image")

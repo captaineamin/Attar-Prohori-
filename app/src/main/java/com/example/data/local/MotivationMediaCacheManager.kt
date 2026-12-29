@@ -11,9 +11,10 @@ import java.net.URL
 import java.security.MessageDigest
 
 /**
- * Offline-first local media cache for Attar Prohori Hope & Motivation Center.
- * Downloads HTTPS images, audio, and videos from Firebase-hosted URLs into
- * app-private storage so previously fetched content works seamlessly offline.
+ * Offline-first local media cache for SOLDIER Hope & Motivation Center.
+ * Downloads safe HTTPS images, audio, and videos (including zero-cost
+ * GitHub Releases assets) into app-private storage so previously fetched
+ * content works seamlessly offline. Never downloads executable files.
  */
 object MotivationMediaCacheManager {
     private const val CACHE_DIR_NAME = "hope_media_cache"
@@ -21,8 +22,17 @@ object MotivationMediaCacheManager {
     private const val MAX_VIDEO_BYTES = 30L * 1024L * 1024L // 30 MB
     private const val MAX_TOTAL_CACHE_BYTES = 120L * 1024L * 1024L // 120 MB
 
+    private val blockedExtensions = setOf(
+        ".apk", ".aab", ".dex", ".jar", ".so", ".exe", ".sh", ".bat", ".js", ".html"
+    )
+
     private fun cacheDir(context: Context): File =
         File(context.filesDir, CACHE_DIR_NAME).apply { if (!exists()) mkdirs() }
+
+    private fun isBlockedExecutableUrl(url: String): Boolean {
+        val path = runCatching { URL(url).path.lowercase() }.getOrDefault("")
+        return blockedExtensions.any { path.endsWith(it) }
+    }
 
     private fun safeExtension(url: String, isVideo: Boolean): String {
         val path = runCatching { URL(url).path.lowercase() }.getOrDefault("")
@@ -52,6 +62,7 @@ object MotivationMediaCacheManager {
     fun getCachedFile(context: Context, rawUrl: String, isVideo: Boolean = false): File? {
         val clean = rawUrl.trim()
         if (!clean.startsWith("https://", ignoreCase = true)) return null
+        if (isBlockedExecutableUrl(clean)) return null
         val target = File(cacheDir(context), fileNameFor(clean, isVideo))
         return if (target.exists() && target.length() > 0L) target else null
     }
@@ -65,8 +76,8 @@ object MotivationMediaCacheManager {
         isVideo: Boolean = false
     ): Result<File> = withContext(Dispatchers.IO) {
         val clean = rawUrl.trim()
-        if (!com.example.security.SafeUrlValidator.isSafeHttpsUrl(clean)) {
-            return@withContext Result.failure(IllegalArgumentException("Only safe public HTTPS URLs can be cached."))
+        if (!com.example.security.SafeUrlValidator.isSafeHttpsUrl(clean) || isBlockedExecutableUrl(clean)) {
+            return@withContext Result.failure(IllegalArgumentException("Only safe public HTTPS media URLs can be cached."))
         }
         val dir = cacheDir(context)
         val target = File(dir, fileNameFor(clean, isVideo))

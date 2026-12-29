@@ -72,6 +72,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import com.example.data.remote.GitHubReleasesMediaHelper
 import com.example.data.remote.MotivationDoc
 import com.example.hope.HopeCatalog
 import com.example.hope.MotivationTrigger
@@ -624,6 +625,35 @@ internal fun AdminMotivationTabContent(
                                 Spacer(modifier = Modifier.width(6.dp))
                                 Text("Pick Photo")
                             }
+                        }
+
+                        GitHubReleasesMediaPickerCard(
+                            onAssetSelected = { asset ->
+                                when (asset.kind) {
+                                    GitHubReleasesMediaHelper.AssetKind.IMAGE -> {
+                                        imageUrl = asset.downloadUrl
+                                        localPhotoStatus = "Attached from GitHub Releases (0 cost): ${asset.name}"
+                                        if (contentType == "QUOTE") contentType = "POSTER"
+                                    }
+                                    GitHubReleasesMediaHelper.AssetKind.AUDIO -> {
+                                        audioUrl = asset.downloadUrl
+                                        contentType = "AUDIO"
+                                    }
+                                    GitHubReleasesMediaHelper.AssetKind.VIDEO -> {
+                                        videoUrl = asset.downloadUrl
+                                        contentType = "VIDEO"
+                                    }
+                                    else -> Unit
+                                }
+                                autoDownload = true
+                            }
+                        )
+
+                        if (GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(imageUrl) ||
+                            GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(audioUrl) ||
+                            GitHubReleasesMediaHelper.isGitHubHostedMediaUrl(videoUrl)
+                        ) {
+                            StatusPill(text = "GITHUB RELEASES • 0 COST", color = GuardGreen)
                         }
 
                         OutlinedTextField(

@@ -634,8 +634,9 @@ class AdminRepository(
         draft: MotivationDoc,
         existingId: String? = null
     ): Result<String> {
-        val isEdit = !existingId.isNullOrBlank()
-        val id = if (isEdit) existingId!!.trim() else "mot_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(6)}"
+        val trimmedExistingId = existingId?.trim().orEmpty()
+        val isEdit = trimmedExistingId.isNotEmpty()
+        val id = if (isEdit) trimmedExistingId else "mot_${System.currentTimeMillis()}_${java.util.UUID.randomUUID().toString().take(6)}"
         val path = "motivations/$id"
         return try {
             val adminUid = requireVerifiedAdmin()
@@ -673,6 +674,11 @@ class AdminRepository(
                     require(com.example.security.SafeUrlValidator.isSafeHttpsUrl(it)) {
                         "Image URL must be a valid public HTTPS link."
                     }
+                    val lowerPath = runCatching { java.net.URI(it).path.orEmpty().lowercase() }.getOrDefault(it.lowercase())
+                    val forbidden = listOf(".apk", ".aab", ".dex", ".jar", ".so", ".exe", ".sh", ".bat", ".js", ".html", ".php", ".zip", ".mp3", ".mp4")
+                    require(forbidden.none { ext -> lowerPath.endsWith(ext) }) {
+                        "Image URL must point to a safe image file (.jpg, .png, .webp) — executables and non-images are blocked."
+                    }
                 }
             }
             val cleanAudio = draft.audioUrl.trim().take(500).also {
@@ -680,12 +686,18 @@ class AdminRepository(
                     require(com.example.security.SafeUrlValidator.isSafeHttpsUrl(it)) {
                         "Audio URL must be a valid public HTTPS link."
                     }
+                    require(GitHubReleasesMediaHelper.classifyAssetKind(it) == GitHubReleasesMediaHelper.AssetKind.AUDIO) {
+                        "Audio URL must point to an audio file (.mp3, .m4a, .ogg, .wav)."
+                    }
                 }
             }
             val cleanVideo = draft.videoUrl.trim().take(500).also {
                 if (it.isNotEmpty()) {
                     require(com.example.security.SafeUrlValidator.isSafeHttpsUrl(it)) {
                         "Video URL must be a valid public HTTPS link."
+                    }
+                    require(GitHubReleasesMediaHelper.classifyAssetKind(it) == GitHubReleasesMediaHelper.AssetKind.VIDEO) {
+                        "Video URL must point to a video file (.mp4, .webm)."
                     }
                 }
             }
