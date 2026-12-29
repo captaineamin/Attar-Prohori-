@@ -10,6 +10,7 @@ import com.example.examos.AdaptiveTemplateEngine
 import com.example.examos.AutoMapEngine
 import com.example.examos.AutoMapResult
 import com.example.examos.DeviceExamRole
+import com.example.examos.ExamAuditChain
 import com.example.examos.ExamAuditEvent
 import com.example.examos.ExamDefinition
 import com.example.examos.ExamDisplayMode
@@ -31,6 +32,7 @@ import com.example.examos.RelayTelemetry
 import com.example.examos.data.ExamOsDatabase
 import com.example.examos.data.ExamOsRepository
 import com.example.examos.transport.DEFAULT_SOCKET_PORT
+import com.example.examos.transport.DiscoveredPeer
 import com.example.examos.transport.ExamLocalTransport
 import com.example.examos.transport.TransportStatus
 import kotlinx.coroutines.Dispatchers
@@ -66,6 +68,9 @@ data class ExamOsUiState(
     val templates: List<ExamTemplateProfile> = emptyList(),
     val submissions: List<ExamSubmission> = emptyList(),
     val auditLogs: List<ExamAuditEvent> = emptyList(),
+    val auditChainValid: Boolean = true,
+    val auditChainRoot: String = "GENESIS",
+    val auditChainStatus: String = "Empty log (genesis)",
     val meritList: List<MeritEntry> = emptyList(),
     val lastAutoMap: AutoMapResult? = null,
     val qrBitmap: Bitmap? = null,
@@ -194,7 +199,16 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
             },
             viewModelScope.launch {
                 repo.observeAuditLogs(examId).collectLatest { logs ->
-                    _uiState.update { it.copy(auditLogs = logs) }
+                    val chain = ExamAuditChain.buildChain(logs)
+                    val verification = ExamAuditChain.verifyChain(chain)
+                    _uiState.update {
+                        it.copy(
+                            auditLogs = logs,
+                            auditChainValid = verification.isValid,
+                            auditChainRoot = verification.rootFingerprint,
+                            auditChainStatus = verification.reason
+                        )
+                    }
                 }
             }
         )
@@ -485,7 +499,19 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
     fun prepareEncryptedDistribution() {
         val exam = _uiState.value.selectedExam ?: return
         viewModelScope.launch {
-            val qrPayload = ExamPackageCrypto.buildQrPairingPayload(exam)
+            val baseQr = ExamPackageCrypto.buildQrPairingPayload(exam)
+            val qrPayload = runCatching {
+                val st = transport.status.value
+                val obj = JSONObject(baseQr)
+                val hostIp = st.localIpAddress.ifBlank { st.wifiDirectGroupIp }
+                if (hostIp.isNotBlank()) obj.put("ip", hostIp)
+                obj.put("port", st.serverPort)
+                if (st.hotspotActive && st.hotspotSsid.isNotBlank()) {
+                    obj.put("ssid", st.hotspotSsid)
+                    obj.put("psk", st.hotspotPassphrase)
+                }
+                obj.toString()
+            }.getOrDefault(baseQr)
             val qrBmp = withContext(Dispatchers.Default) {
                 ExamPdfHelper.generateQrBitmap(qrPayload, 520)
             }
@@ -515,8 +541,10 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
     }
 
     fun startTeacherDistributionServer() {
-        val exam = _uiState.value.selectedExam ?: return
-        transport.startBleBeacon(exam.joinCode)
+        val exam = _uiState.value.selectedExam
+        val joinCode = exam?.joinCode ?: "EXAM"
+        transport.startBleBeacon(joinCode)
+        transport.registerNsdService(joinCode, DEFAULT_SOCKET_PORT)
         if (serverJob?.isActive == true) return
         serverJob = viewModelScope.launch {
             transport.startLocalSocketServer(DEFAULT_SOCKET_PORT) { rawPayload ->
@@ -525,23 +553,95 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
+    fun startLocalHotspotHost() {
+        transport.startLocalOnlyHotspot()
+        startTeacherDistributionServer()
+    }
+
+    fun stopLocalHotspotHost() {
+        transport.stopLocalOnlyHotspot()
+    }
+
+    fun startWifiDirectGroup() {
+        transport.createWifiDirectGroup()
+        startTeacherDistributionServer()
+    }
+
+    fun stopWifiDirectGroup() {
+        transport.removeWifiDirectGroup()
+    }
+
     fun stopTeacherDistributionServer() {
         transport.stopBleBeacon()
+        transport.unregisterNsdService()
         transport.stopLocalSocketServer()
+        transport.stopLocalOnlyHotspot()
+        transport.removeWifiDirectGroup()
         serverJob?.cancel()
         serverJob = null
     }
 
     fun startNearbyDiscovery() {
+        transport.startNsdDiscovery()
         transport.startBleDiscovery()
         transport.discoverWifiDirectPeers()
+    }
+
+    fun connectToPeer(peer: DiscoveredPeer) {
+        when {
+            peer.channel == "Wi-Fi Direct" && peer.address.isNotBlank() -> {
+                transport.connectToWifiDirectPeer(peer.address)
+                _uiState.update {
+                    it.copy(
+                        studentHostIp = it.studentHostIp.ifBlank { "192.168.49.1" },
+                        statusMessage = "Connecting to ${peer.name} via Wi-Fi Direct..."
+                    )
+                }
+            }
+
+            peer.address.isNotBlank() && peer.channel.contains("mDNS") -> {
+                _uiState.update {
+                    it.copy(
+                        studentHostIp = peer.address,
+                        statusMessage = "Paired Teacher host ${peer.name} (${peer.address}:${peer.port})"
+                    )
+                }
+                pingConnectedHost(peer.address, peer.port)
+            }
+
+            else -> {
+                _uiState.update {
+                    it.copy(statusMessage = "Found ${peer.name} (${peer.channel}) — scan QR or start mDNS")
+                }
+            }
+        }
+    }
+
+    fun pingConnectedHost(
+        hostIp: String = _uiState.value.studentHostIp,
+        port: Int = DEFAULT_SOCKET_PORT
+    ) {
+        viewModelScope.launch {
+            val res = transport.pingHost(hostIp, port)
+            res.onSuccess { rtt ->
+                _uiState.update {
+                    it.copy(statusMessage = "Connected to host (${rtt}ms RTT)")
+                }
+            }.onFailure { err ->
+                _uiState.update {
+                    it.copy(errorMessage = "Ping failed: ${err.message ?: "host unreachable"}")
+                }
+            }
+        }
     }
 
     private suspend fun handleIncomingSocketPacket(raw: String): String {
         return runCatching {
             val obj = JSONObject(raw)
             val kind = obj.optString("kind")
-            if (kind == "SUBMISSION") {
+            if (kind == "PING") {
+                JSONObject().put("ack", true).put("kind", "PONG").put("ts", System.currentTimeMillis()).toString()
+            } else if (kind == "SUBMISSION") {
                 val examId = obj.getString("examId")
                 val studentId = obj.getString("studentId")
                 val sub = ExamSubmission(
@@ -584,6 +684,7 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
 
     fun joinExamFromQrPayload(rawJson: String) {
         val parsed = ExamPackageCrypto.parseQrPairingPayload(rawJson)
+        val embeddedHostIp = runCatching { JSONObject(rawJson).optString("ip").trim() }.getOrDefault("")
         parsed.onSuccess { imported ->
             viewModelScope.launch {
                 repo.saveExam(imported)
@@ -591,8 +692,13 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
                 _uiState.update {
                     it.copy(
                         selectedExamId = imported.id,
+                        studentHostIp = embeddedHostIp.ifBlank { it.studentHostIp },
                         subScreen = ExamOsSubScreen.STUDENT_RUNNER,
-                        statusMessage = "Paired with '${imported.title}' offline!"
+                        statusMessage = if (embeddedHostIp.isNotBlank()) {
+                            "Paired '${imported.title}' • Host $embeddedHostIp ready!"
+                        } else {
+                            "Paired with '${imported.title}' offline!"
+                        }
                     )
                 }
                 observeExamDetails(imported.id)
@@ -730,7 +836,7 @@ class ExamOsViewModel(application: Application) : AndroidViewModel(application) 
             val packet = relayProtocol.createPacket(exam.id, RelayPacketType.ANSWER_SUBMISSION, "TEACHER_ROOT", payload)
             repo.queuePendingRelay(packet.messageId, exam.id, packet.type.name, packet.targetId, payload)
 
-            val host = st.studentHostIp.trim()
+            val host = st.studentHostIp.trim().ifBlank { transport.resolveBestHostIpFallback() }
             if (host.isNotEmpty()) {
                 val res = transport.sendPayloadOverSocket(host, DEFAULT_SOCKET_PORT, payload)
                 if (res.isSuccess) {

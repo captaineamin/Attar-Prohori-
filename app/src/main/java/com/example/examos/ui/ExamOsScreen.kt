@@ -1,6 +1,8 @@
 package com.example.examos.ui
 
 import androidx.activity.compose.BackHandler
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Star
+import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Checkbox
@@ -66,6 +69,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.example.examos.DeviceExamRole
 import com.example.examos.ExamDefinition
+import com.example.examos.transport.DiscoveredPeer
+import com.example.examos.transport.TransportStatus
 
 @Composable
 fun ExamOsRoute(
@@ -73,6 +78,22 @@ fun ExamOsRoute(
     vm: ExamOsViewModel = viewModel()
 ) {
     val state by vm.uiState.collectAsStateWithLifecycle()
+    var pendingAction by remember { mutableStateOf<(() -> Unit)?>(null) }
+    val permLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) {
+        pendingAction?.invoke()
+        pendingAction = null
+    }
+
+    val runWithTransportPermissions: (() -> Unit) -> Unit = { action ->
+        if (vm.transport.hasRequiredPermissions()) {
+            action()
+        } else {
+            pendingAction = action
+            permLauncher.launch(vm.transport.requiredRuntimePermissions())
+        }
+    }
 
     BackHandler(enabled = state.subScreen != ExamOsSubScreen.HUB) {
         vm.openSubScreen(ExamOsSubScreen.HUB)
@@ -95,7 +116,13 @@ fun ExamOsRoute(
                 vm.openSubScreen(ExamOsSubScreen.RESULTS)
             },
             onCreateExam = vm::createExam,
-            onDiscoverPeers = vm::startNearbyDiscovery,
+            onDiscoverPeers = { runWithTransportPermissions { vm.startNearbyDiscovery() } },
+            onStartHotspot = { runWithTransportPermissions { vm.startLocalHotspotHost() } },
+            onStartWifiDirectGo = { runWithTransportPermissions { vm.startWifiDirectGroup() } },
+            onStopHost = vm::stopTeacherDistributionServer,
+            onConnectPeer = { peer ->
+                runWithTransportPermissions { vm.connectToPeer(peer) }
+            },
             onClearMessages = vm::clearMessages,
             onBack = onBack
         )
@@ -130,6 +157,10 @@ private fun ExamOsHubScreen(
     onOpenResults: (String?) -> Unit,
     onCreateExam: (String, String, String, Int, Double, Double, Boolean) -> Unit,
     onDiscoverPeers: () -> Unit,
+    onStartHotspot: () -> Unit,
+    onStartWifiDirectGo: () -> Unit,
+    onStopHost: () -> Unit,
+    onConnectPeer: (DiscoveredPeer) -> Unit,
     onClearMessages: () -> Unit,
     onBack: () -> Unit
 ) {
@@ -343,38 +374,199 @@ private fun ExamOsHubScreen(
                 }
 
                 item {
+                    val ts = state.transportStatus
+                    val hostActive = ts.serverRunning || ts.hotspotActive || ts.wifiDirectGroupOwner
                     Surface(
                         shape = RoundedCornerShape(18.dp),
                         color = cs.surfaceVariant.copy(alpha = 0.5f),
-                        border = BorderStroke(1.dp, cs.outlineVariant),
-                        modifier = Modifier.fillMaxWidth()
+                        border = BorderStroke(1.dp, if (hostActive) cs.primary.copy(alpha = 0.45f) else cs.outlineVariant),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("examos_transport_card")
                     ) {
                         Column(
                             modifier = Modifier.padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
+                            verticalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.SpaceBetween,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Text(
+                                    text = "Multi-Layer P2P Transport",
+                                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
+                                )
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = if (hostActive) cs.primaryContainer else cs.surface
+                                ) {
+                                    Text(
+                                        text = when (ts.activeMode) {
+                                            TransportStatus.MODE_HOTSPOT -> "HOTSPOT HOST"
+                                            TransportStatus.MODE_WIFI_DIRECT_GO -> "WI-FI DIRECT GO"
+                                            TransportStatus.MODE_LAN -> "LAN SERVER"
+                                            else -> "IDLE"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                        color = if (hostActive) cs.primary else cs.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
                             Text(
-                                text = "Local Transport & Relay Status",
-                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold)
-                            )
-                            Text(
-                                text = state.transportStatus.lastStatusNote,
+                                text = ts.lastStatusNote,
                                 style = MaterialTheme.typography.bodySmall,
                                 color = cs.onSurfaceVariant
                             )
-                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text("Seen: ${state.relayTelemetry.seenMessageCount}", style = MaterialTheme.typography.labelSmall)
-                                Text("Dedup: ${state.relayTelemetry.deduplicatedCount}", style = MaterialTheme.typography.labelSmall)
-                                Text("Fwd: ${state.relayTelemetry.forwardedCount}", style = MaterialTheme.typography.labelSmall)
-                                Text("Peers: ${state.transportStatus.discoveredPeers.size}", style = MaterialTheme.typography.labelSmall)
+                            val displayIp = ts.localIpAddress.ifBlank { ts.wifiDirectGroupIp }.ifBlank { "Auto" }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(10.dp)
+                            ) {
+                                Text("IP: $displayIp:${ts.serverPort}", style = MaterialTheme.typography.labelSmall, color = cs.onSurface)
+                                Text("Clients: ${ts.activeClients}", style = MaterialTheme.typography.labelSmall)
+                                ts.lastPingRttMs?.let { rtt ->
+                                    Text("RTT: ${rtt}ms", style = MaterialTheme.typography.labelSmall, color = cs.primary)
+                                }
                             }
-                            if (state.transportStatus.discoveredPeers.isNotEmpty()) {
-                                state.transportStatus.discoveredPeers.take(4).forEach { peer ->
-                                    Text(
-                                        text = "• ${peer.name} (${peer.channel})",
-                                        style = MaterialTheme.typography.labelSmall,
-                                        color = cs.primary
+                            if (ts.hotspotActive && ts.hotspotSsid.isNotBlank()) {
+                                Surface(
+                                    shape = RoundedCornerShape(12.dp),
+                                    color = cs.primaryContainer.copy(alpha = 0.65f),
+                                    modifier = Modifier.fillMaxWidth()
+                                ) {
+                                    Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                        Text(
+                                            text = "Classroom Hotspot • SSID: ${ts.hotspotSsid}",
+                                            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.Bold),
+                                            color = cs.onPrimaryContainer
+                                        )
+                                        if (ts.hotspotPassphrase.isNotBlank()) {
+                                            Text(
+                                                text = "WPA2 Passphrase: ${ts.hotspotPassphrase}",
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = cs.onPrimaryContainer
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                OutlinedButton(
+                                    onClick = onStartHotspot,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("examos_start_hotspot_button")
+                                ) {
+                                    Text("Hotspot Host", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                OutlinedButton(
+                                    onClick = onStartWifiDirectGo,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("examos_start_p2p_button")
+                                ) {
+                                    Text("Wi-Fi Direct GO", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Button(
+                                    onClick = onDiscoverPeers,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .testTag("examos_scan_all_button")
+                                ) {
+                                    Text("Scan P2P + mDNS + BLE", maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                if (hostActive) {
+                                    OutlinedButton(
+                                        onClick = onStopHost,
+                                        modifier = Modifier.testTag("examos_stop_host_button")
+                                    ) {
+                                        Text("Stop")
+                                    }
+                                }
+                            }
+                            Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text("mDNS: ${if (ts.nsdRegistered) "TX" else if (ts.nsdDiscovering) "RX" else "Off"}", style = MaterialTheme.typography.labelSmall)
+                                Text("BLE: ${if (ts.bleAdvertising) "TX" else if (ts.bleScanning) "RX" else "Off"}", style = MaterialTheme.typography.labelSmall)
+                                Text("Seen: ${state.relayTelemetry.seenMessageCount}", style = MaterialTheme.typography.labelSmall)
+                                Text("Peers: ${ts.discoveredPeers.size}", style = MaterialTheme.typography.labelSmall)
+                            }
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (state.auditChainValid) cs.secondaryContainer else cs.errorContainer,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .testTag("examos_audit_chain_badge")
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = if (state.auditChainValid) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
+                                        contentDescription = if (state.auditChainValid) "Audit chain verified" else "Audit chain tampered",
+                                        tint = if (state.auditChainValid) cs.onSecondaryContainer else cs.onErrorContainer,
+                                        modifier = Modifier.size(16.dp)
                                     )
+                                    Text(
+                                        text = if (state.auditChainValid) {
+                                            "SHA-256 Audit Chain Verified • ${state.auditChainRoot}"
+                                        } else {
+                                            "TAMPER ALERT: ${state.auditChainStatus}"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+                                        color = if (state.auditChainValid) cs.onSecondaryContainer else cs.onErrorContainer,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            if (ts.discoveredPeers.isNotEmpty()) {
+                                ts.discoveredPeers.take(5).forEachIndexed { idx, peer ->
+                                    Surface(
+                                        shape = RoundedCornerShape(12.dp),
+                                        color = cs.surface,
+                                        border = BorderStroke(1.dp, cs.outlineVariant),
+                                        modifier = Modifier.fillMaxWidth()
+                                    ) {
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .padding(horizontal = 10.dp, vertical = 6.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Column(modifier = Modifier.weight(1f)) {
+                                                Text(
+                                                    text = peer.name,
+                                                    style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                                Text(
+                                                    text = "${peer.channel}${if (peer.address.isNotBlank()) " • ${peer.address}" else ""}",
+                                                    style = MaterialTheme.typography.labelSmall,
+                                                    color = cs.onSurfaceVariant
+                                                )
+                                            }
+                                            TextButton(
+                                                onClick = { onConnectPeer(peer) },
+                                                modifier = Modifier.testTag("examos_connect_peer_button_$idx")
+                                            ) {
+                                                Text("Connect")
+                                            }
+                                        }
+                                    }
                                 }
                             }
                         }
