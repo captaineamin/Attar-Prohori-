@@ -384,11 +384,13 @@ private fun AuthBrandHeader(
                 .testTag("auth_shield_logo"),
             contentAlignment = Alignment.Center
         ) {
-            Icon(
-                imageVector = Icons.Rounded.Shield,
-                contentDescription = "SOLDIER emblem",
-                tint = GoldCrest,
-                modifier = Modifier.size(if (compact) 28.dp else 34.dp)
+            Image(
+                painter = painterResource(id = R.drawable.img_soldier_logo_gold),
+                contentDescription = "SOLDIER Golden Era logo",
+                contentScale = ContentScale.Crop,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(if (compact) 16.dp else 19.dp))
             )
         }
         Text(

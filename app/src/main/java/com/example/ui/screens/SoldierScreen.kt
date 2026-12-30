@@ -281,7 +281,7 @@ fun SoldierScreen(
                 .fillMaxSize()
         ) {
             ModuleTopBar(
-                title = "SOLDIER Command",
+                title = "Musalla Command",
                 subtitle = when {
                     prayerEval.isLocked -> "PRAYER LOCK ACTIVE • Scan QR to unlock"
                     isStrictLocked -> "STRICT LOCK ACTIVE • Cannot turn off"

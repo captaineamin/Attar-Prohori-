@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import android.app.DatePickerDialog
 import android.app.TimePickerDialog
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -31,6 +33,7 @@ import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.Schedule
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
@@ -105,10 +108,13 @@ import com.example.ui.theme.ProtectionCardBorder
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceSoft
 import com.example.ui.theme.SurfaceWhite
+import com.example.widget.CountdownWidgetProvider
 import kotlinx.coroutines.delay
 import java.text.SimpleDateFormat
+import java.util.Calendar
 import java.util.Date
 import java.util.Locale
+import kotlin.math.ceil
 
 private val knownCommDisplayNames: Map<String, String> = mapOf(
     "com.android.dialer" to "Phone / Dialer",
@@ -182,8 +188,9 @@ fun StudyLockScreen(
     var showCustomTargetDialog by remember { mutableStateOf(false) }
     var showAddExamDialog by remember { mutableStateOf(false) }
     var examTitleInput by remember { mutableStateOf("") }
-    var examSubjectInput by remember { mutableStateOf("") }
+    var examSubjectInput by remember { mutableStateOf("Goal") }
     var examDaysInput by remember { mutableIntStateOf(14) }
+    var pinnedWidgetId by remember { mutableIntStateOf(CountdownWidgetProvider.getPinnedId(context)) }
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -334,12 +341,7 @@ fun StudyLockScreen(
                 Column(
                     modifier = Modifier
                         .background(
-                            Brush.linearGradient(
-                                listOf(
-                                    if (goalCompleted) ProtectionCardBg else AlarmCardBg,
-                                    SurfaceWhite
-                                )
-                            )
+                            if (goalCompleted) ProtectionCardBg else SurfaceCard
                         )
                         .padding(18.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -428,9 +430,10 @@ fun StudyLockScreen(
                 onVolumeChange = onSoundscapeVolumeChange
             )
 
-            // Exam Countdowns Banner
+            // Custom Countdowns & Home-Screen Widget Card
+            val countdownDateFmt = remember { SimpleDateFormat("MMM d, yyyy", Locale.US) }
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = RoundedCornerShape(22.dp),
                 color = SurfaceCard,
                 border = BorderStroke(1.dp, BorderLight),
                 modifier = Modifier
@@ -439,7 +442,7 @@ fun StudyLockScreen(
             ) {
                 Column(
                     modifier = Modifier.padding(16.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -448,68 +451,157 @@ fun StudyLockScreen(
                     ) {
                         Column(modifier = Modifier.weight(1f)) {
                             Text(
-                                text = "Exam Countdowns",
+                                text = "Countdowns & Home Widget",
                                 style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                 color = InkPrimary
                             )
                             Text(
-                                text = "Keep target exam dates visible every study session.",
+                                text = "Track any exam, goal, project, or event — pin live to your phone home screen.",
                                 style = MaterialTheme.typography.bodySmall,
                                 color = InkSecondary
                             )
                         }
+                        Spacer(modifier = Modifier.size(8.dp))
                         OutlinedButton(
                             onClick = { showAddExamDialog = true },
                             border = BorderStroke(1.dp, DeepEmerald),
-                            modifier = Modifier.testTag("add_exam_button")
+                            shape = RoundedCornerShape(12.dp),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("add_exam_button")
                         ) {
                             Icon(Icons.Rounded.Add, contentDescription = null, tint = DeepEmerald, modifier = Modifier.size(16.dp))
                             Spacer(modifier = Modifier.size(4.dp))
-                            Text("Add Exam", color = DeepEmerald)
+                            Text("Add", color = DeepEmerald, fontWeight = FontWeight.SemiBold)
                         }
                     }
 
                     if (exams.isEmpty()) {
-                        Text(
-                            text = "No exams added yet. Tap Add Exam to pin your next test date.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = InkSecondary
-                        )
+                        Surface(
+                            shape = RoundedCornerShape(14.dp),
+                            color = SurfaceSoft,
+                            border = BorderStroke(1.dp, BorderLight),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Text(
+                                text = "No countdowns yet. Tap Add to create one for an Exam, Goal, Ramadan, Project, or Launch — then tap Pin Widget to show it on your home screen.",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = InkSecondary,
+                                modifier = Modifier.padding(12.dp)
+                            )
+                        }
                     } else {
                         exams.forEach { exam ->
-                            val daysLeft = ((exam.examDateMillis - nowMillis) / 86_400_000L).toInt().coerceAtLeast(0)
+                            val diffMs = (exam.examDateMillis - nowMillis).coerceAtLeast(0L)
+                            val daysLeft = ceil(diffMs / 86_400_000.0).toInt().coerceAtLeast(0)
+                            val isPinned = pinnedWidgetId == exam.id
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
-                                color = EmeraldLightBg,
-                                border = BorderStroke(1.dp, DeepEmerald.copy(alpha = 0.25f)),
+                                shape = RoundedCornerShape(16.dp),
+                                color = if (isPinned) EmeraldLightBg else SurfaceSoft,
+                                border = BorderStroke(
+                                    1.dp,
+                                    if (isPinned) DeepEmerald.copy(alpha = 0.65f) else BorderLight
+                                ),
                                 modifier = Modifier.fillMaxWidth()
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                Column(
+                                    modifier = Modifier.padding(12.dp),
+                                    verticalArrangement = Arrangement.spacedBy(8.dp)
                                 ) {
-                                    Surface(
-                                        shape = RoundedCornerShape(8.dp),
-                                        color = DeepEmerald
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                    ) {
+                                        Surface(
+                                            shape = RoundedCornerShape(10.dp),
+                                            color = DeepEmerald
+                                        ) {
+                                            Text(
+                                                text = if (diffMs <= 0L) "TODAY" else "${daysLeft}d",
+                                                style = MaterialTheme.typography.labelLarge.copy(
+                                                    fontFamily = MonoFontFamily,
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = PureWhite,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 6.dp)
+                                            )
+                                        }
+                                        Column(modifier = Modifier.weight(1f)) {
+                                            Text(
+                                                text = exam.title,
+                                                style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+                                                color = InkPrimary,
+                                                maxLines = 1
+                                            )
+                                            Text(
+                                                text = "${exam.subject} • ${countdownDateFmt.format(Date(exam.examDateMillis))}",
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = InkSecondary,
+                                                maxLines = 1
+                                            )
+                                        }
+                                        IconButton(
+                                            onClick = {
+                                                onDeleteExam(exam.id)
+                                                if (pinnedWidgetId == exam.id) pinnedWidgetId = -1
+                                            },
+                                            modifier = Modifier
+                                                .minimumInteractiveComponentSize()
+                                                .testTag("delete_exam_${exam.id}")
+                                        ) {
+                                            Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete countdown", tint = AlertRed)
+                                        }
+                                    }
+
+                                    Row(
+                                        modifier = Modifier.fillMaxWidth(),
+                                        horizontalArrangement = Arrangement.SpaceBetween,
+                                        verticalAlignment = Alignment.CenterVertically
                                     ) {
                                         Text(
-                                            text = "${daysLeft}d",
-                                            style = MaterialTheme.typography.labelLarge.copy(fontFamily = MonoFontFamily),
-                                            color = GoldCrest,
-                                            fontWeight = FontWeight.Bold,
-                                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            text = if (isPinned) "Shown on Home Screen Widget" else "Ready to pin on home screen",
+                                            style = MaterialTheme.typography.labelSmall,
+                                            color = if (isPinned) DeepEmerald else InkSecondary,
+                                            fontWeight = if (isPinned) FontWeight.Bold else FontWeight.Normal,
+                                            modifier = Modifier.weight(1f)
                                         )
-                                    }
-                                    Column(modifier = Modifier.weight(1f)) {
-                                        Text(exam.title, style = MaterialTheme.typography.titleSmall, color = InkPrimary, fontWeight = FontWeight.Bold)
-                                        Text(exam.subject, style = MaterialTheme.typography.bodySmall, color = InkSecondary)
-                                    }
-                                    IconButton(
-                                        onClick = { onDeleteExam(exam.id) },
-                                        modifier = Modifier.testTag("delete_exam_${exam.id}")
-                                    ) {
-                                        Icon(Icons.Rounded.DeleteOutline, contentDescription = "Delete exam", tint = AlertRed)
+                                        OutlinedButton(
+                                            onClick = {
+                                                val requested = CountdownWidgetProvider.pinCountdownToHome(
+                                                    context = context,
+                                                    id = exam.id,
+                                                    title = exam.title,
+                                                    category = exam.subject,
+                                                    targetMillis = exam.examDateMillis
+                                                )
+                                                pinnedWidgetId = exam.id
+                                                val msg = if (requested) {
+                                                    "Widget updated! Confirm placement on your home screen."
+                                                } else {
+                                                    "Active widget updated! Long-press home screen → Widgets → SOLDIER Countdown."
+                                                }
+                                                Toast.makeText(context, msg, Toast.LENGTH_LONG).show()
+                                            },
+                                            border = BorderStroke(1.dp, if (isPinned) GoldCrest else DeepEmerald),
+                                            shape = RoundedCornerShape(10.dp),
+                                            modifier = Modifier
+                                                .height(48.dp)
+                                                .testTag("pin_countdown_widget_${exam.id}")
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.Star,
+                                                contentDescription = null,
+                                                tint = if (isPinned) AmberGoldSoft else DeepEmerald,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                            Spacer(modifier = Modifier.size(4.dp))
+                                            Text(
+                                                text = if (isPinned) "Pinned" else "Pin Widget",
+                                                color = if (isPinned) AmberGoldSoft else DeepEmerald,
+                                                fontWeight = FontWeight.Bold,
+                                                style = MaterialTheme.typography.labelMedium
+                                            )
+                                        }
                                     }
                                 }
                             }
@@ -519,36 +611,67 @@ fun StudyLockScreen(
             }
 
             if (showAddExamDialog) {
+                val presetCategories = listOf("Exam", "Goal", "Project", "Ramadan", "Event", "Custom")
+                val targetPreviewMillis = nowMillis + examDaysInput * 86_400_000L
                 AlertDialog(
                     onDismissRequest = { showAddExamDialog = false },
                     containerColor = SurfaceWhite,
-                    title = { Text("Add Exam Countdown", color = InkPrimary) },
+                    title = {
+                        Text(
+                            "New Custom Countdown",
+                            color = InkPrimary,
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
                     text = {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                             OutlinedTextField(
                                 value = examTitleInput,
                                 onValueChange = { examTitleInput = it },
-                                label = { Text("Exam Title (e.g. Physics Final)") },
+                                label = { Text("Title (Exam, Launch, Trip, Goal…)") },
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("exam_title_input")
                             )
+                            Text(
+                                "Category",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = InkSecondary,
+                                fontWeight = FontWeight.SemiBold
+                            )
+                            Row(
+                                modifier = Modifier.horizontalScroll(rememberScrollState()),
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                            ) {
+                                presetCategories.forEach { cat ->
+                                    FilterChip(
+                                        selected = examSubjectInput.equals(cat, ignoreCase = true),
+                                        onClick = { examSubjectInput = cat },
+                                        label = { Text(cat) }
+                                    )
+                                }
+                            }
                             OutlinedTextField(
                                 value = examSubjectInput,
                                 onValueChange = { examSubjectInput = it },
-                                label = { Text("Subject (e.g. Science)") },
+                                label = { Text("Category Label") },
                                 singleLine = true,
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .testTag("exam_subject_input")
                             )
-                            Text("Days until exam: $examDaysInput days", style = MaterialTheme.typography.labelMedium, color = DeepEmerald)
+                            Text(
+                                "Target: ${countdownDateFmt.format(Date(targetPreviewMillis))} ($examDaysInput days)",
+                                style = MaterialTheme.typography.labelMedium,
+                                color = DeepEmerald,
+                                fontWeight = FontWeight.Bold
+                            )
                             Row(
                                 modifier = Modifier.horizontalScroll(rememberScrollState()),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                listOf(3, 7, 14, 30, 60).forEach { days ->
+                                listOf(1, 3, 7, 14, 30, 60, 90, 365).forEach { days ->
                                     FilterChip(
                                         selected = examDaysInput == days,
                                         onClick = { examDaysInput = days },
@@ -556,26 +679,78 @@ fun StudyLockScreen(
                                     )
                                 }
                             }
+                            OutlinedButton(
+                                onClick = {
+                                    val cal = Calendar.getInstance().apply {
+                                        timeInMillis = targetPreviewMillis
+                                    }
+                                    DatePickerDialog(
+                                        context,
+                                        { _, year, month, dayOfMonth ->
+                                            val chosen = Calendar.getInstance().apply {
+                                                set(year, month, dayOfMonth, 23, 59, 0)
+                                                set(Calendar.MILLISECOND, 0)
+                                            }.timeInMillis
+                                            val diffDays = ceil((chosen - System.currentTimeMillis()) / 86_400_000.0)
+                                                .toInt()
+                                                .coerceIn(1, 3650)
+                                            examDaysInput = diffDays
+                                        },
+                                        cal.get(Calendar.YEAR),
+                                        cal.get(Calendar.MONTH),
+                                        cal.get(Calendar.DAY_OF_MONTH)
+                                    ).apply {
+                                        datePicker.minDate = System.currentTimeMillis() + 86_400_000L
+                                    }.show()
+                                },
+                                border = BorderStroke(1.dp, DeepEmerald),
+                                shape = RoundedCornerShape(12.dp),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("pick_countdown_date_button")
+                            ) {
+                                Icon(Icons.Rounded.Schedule, contentDescription = null, tint = DeepEmerald, modifier = Modifier.size(18.dp))
+                                Spacer(modifier = Modifier.size(6.dp))
+                                Text("Pick Exact Date", color = DeepEmerald, fontWeight = FontWeight.SemiBold)
+                            }
                         }
                     },
                     confirmButton = {
                         Button(
                             onClick = {
-                                val cleanTitle = examTitleInput.trim().ifBlank { "Upcoming Exam" }
-                                val cleanSubj = examSubjectInput.trim().ifBlank { "General" }
+                                val cleanTitle = examTitleInput.trim().ifBlank { "My Target" }
+                                val cleanSubj = examSubjectInput.trim().ifBlank { "Goal" }
+                                val targetMillis = System.currentTimeMillis() + examDaysInput * 86_400_000L
                                 onAddExam(cleanTitle, cleanSubj, examDaysInput)
+                                CountdownWidgetProvider.saveAndRefresh(
+                                    context = context,
+                                    id = 0,
+                                    title = cleanTitle,
+                                    category = cleanSubj,
+                                    targetMillis = targetMillis
+                                )
                                 examTitleInput = ""
-                                examSubjectInput = ""
+                                examSubjectInput = "Goal"
                                 showAddExamDialog = false
+                                Toast.makeText(context, "Countdown saved & ready to pin!", Toast.LENGTH_SHORT).show()
                             },
-                            colors = ButtonDefaults.buttonColors(containerColor = DeepEmerald),
-                            modifier = Modifier.testTag("confirm_add_exam_button")
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = DeepEmerald,
+                                contentColor = PureWhite
+                            ),
+                            modifier = Modifier
+                                .height(48.dp)
+                                .testTag("confirm_add_exam_button")
                         ) {
-                            Text("Save Exam", color = PureWhite)
+                            Text("Save", color = PureWhite, fontWeight = FontWeight.Bold)
                         }
                     },
                     dismissButton = {
-                        TextButton(onClick = { showAddExamDialog = false }) {
+                        TextButton(
+                            onClick = { showAddExamDialog = false },
+                            modifier = Modifier.height(48.dp)
+                        ) {
                             Text("Cancel", color = InkSecondary)
                         }
                     }

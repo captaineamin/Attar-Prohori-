@@ -1,8 +1,6 @@
 package com.example.ui.theme
 
 import android.content.Context
-import android.content.res.Configuration
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Shapes
@@ -85,26 +83,20 @@ val HikmatixShapes = Shapes(
 )
 
 /**
- * Lightweight synchronous theme store so cold launches read the saved Light/Dark/System
- * mode on frame 0 without flashing the wrong background.
+ * Lightweight synchronous theme store so cold launches read the saved Light (default)
+ * or Dark (optional) mode on frame 0 without flashing the wrong background.
  */
 object HikmatixThemePreferences {
     private const val PREFS_NAME = "hikmatix_theme_prefs"
     private const val KEY_MODE = "theme_mode"
 
-    private val _modeFlow = MutableStateFlow(HikmatixThemeMode.SYSTEM)
+    private val _modeFlow = MutableStateFlow(HikmatixThemeMode.LIGHT)
     val modeFlow: StateFlow<HikmatixThemeMode> = _modeFlow.asStateFlow()
 
     fun init(context: Context): HikmatixThemeMode {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val saved = HikmatixThemeMode.fromCode(prefs.getString(KEY_MODE, HikmatixThemeMode.SYSTEM.code))
-        val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val resolvedDark = when (saved) {
-            HikmatixThemeMode.SYSTEM -> systemDark
-            HikmatixThemeMode.LIGHT -> false
-            HikmatixThemeMode.DARK -> true
-        }
+        val saved = HikmatixThemeMode.fromCode(prefs.getString(KEY_MODE, HikmatixThemeMode.LIGHT.code))
+        val resolvedDark = saved == HikmatixThemeMode.DARK
         _modeFlow.value = saved
         HikmatixThemeState.apply(saved, resolvedDark)
         return saved
@@ -113,13 +105,7 @@ object HikmatixThemePreferences {
     fun setMode(context: Context, mode: HikmatixThemeMode) {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
         prefs.edit().putString(KEY_MODE, mode.code).apply()
-        val systemDark = (context.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
-            Configuration.UI_MODE_NIGHT_YES
-        val resolvedDark = when (mode) {
-            HikmatixThemeMode.SYSTEM -> systemDark
-            HikmatixThemeMode.LIGHT -> false
-            HikmatixThemeMode.DARK -> true
-        }
+        val resolvedDark = mode == HikmatixThemeMode.DARK
         _modeFlow.value = mode
         HikmatixThemeState.apply(mode, resolvedDark)
     }
@@ -131,12 +117,7 @@ fun HikmatixGuardTheme(
     typography: androidx.compose.material3.Typography = HikmatixTypography,
     content: @Composable () -> Unit
 ) {
-    val systemDark = isSystemInDarkTheme()
-    val useDark = when (themeMode) {
-        HikmatixThemeMode.SYSTEM -> systemDark
-        HikmatixThemeMode.LIGHT -> false
-        HikmatixThemeMode.DARK -> true
-    }
+    val useDark = themeMode == HikmatixThemeMode.DARK
     HikmatixThemeState.apply(themeMode, useDark)
     val activePalette = if (useDark) HikmatixOledDarkPalette else HikmatixLightPalette
     val activeScheme = if (useDark) HikmatixOledDarkColorScheme else HikmatixLightColorScheme

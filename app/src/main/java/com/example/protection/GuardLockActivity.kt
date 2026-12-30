@@ -305,7 +305,7 @@ private fun GuardLockScreen(
                 shadowElevation = 3.dp
             ) {
                 Image(
-                    painter = painterResource(id = R.drawable.img_attar_logo_v2),
+                    painter = painterResource(id = R.drawable.img_soldier_logo_gold),
                     contentDescription = "SOLDIER Brand Logo",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize()
@@ -322,7 +322,7 @@ private fun GuardLockScreen(
                         isExplicitShield -> "SAFE WEB SHIELD • 20s RESET"
                         mode == GuardLockActivity.MODE_ADULT_BLUR -> "PRIVACY VEIL ACTIVE"
                         mode == GuardLockActivity.MODE_ANTI_REMOVAL -> "UNINSTALL & SYSTEM LOCK"
-                        mode == GuardLockActivity.MODE_SOLDIER_PRAYER -> "SOLDIER PRAYER LOCK"
+                        mode == GuardLockActivity.MODE_SOLDIER_PRAYER -> "MUSALLA PRAYER LOCK"
                         mode == GuardLockActivity.MODE_REELS_BLOCK -> "SHORT-VIDEO GUARD"
                         mode == GuardLockActivity.MODE_STUDY_LOCK -> "STUDY LOCK ACTIVE"
                         mode == GuardLockActivity.MODE_NIGHT_CURFEW -> "NIGHT CURFEW"

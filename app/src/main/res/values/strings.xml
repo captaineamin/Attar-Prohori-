@@ -9,4 +9,6 @@
     <string name="notification_listener_label">SOLDIER Focus Notification Batcher</string>
     <string name="widget_name">SOLDIER Focus &amp; Streak</string>
     <string name="widget_description">Track your Clean Streak, Study Progress, and launch Focus Mode in one tap.</string>
+    <string name="countdown_widget_name">SOLDIER Countdown</string>
+    <string name="countdown_widget_description">Pin any Exam, Goal, Project, or Event countdown directly onto your home screen.</string>
 </resources>

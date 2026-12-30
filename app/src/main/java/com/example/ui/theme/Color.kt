@@ -8,13 +8,12 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.graphics.Color
 
 enum class HikmatixThemeMode(val code: String, val label: String) {
-    SYSTEM("SYSTEM", "System"),
     LIGHT("LIGHT", "Light"),
     DARK("DARK", "Dark");
 
     companion object {
         fun fromCode(code: String?): HikmatixThemeMode {
-            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: SYSTEM
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: LIGHT
         }
     }
 }
@@ -135,13 +134,13 @@ val HikmatixOledDarkPalette = HikmatixPalette(
 
 /**
  * Snapshot-backed theme holder so every existing token reference—including inside
- * DrawScope/Canvas lambdas—updates reactively when the user switches Light/Dark/System.
+ * DrawScope/Canvas lambdas—updates reactively when the user switches Light or Dark.
  */
 object HikmatixThemeState {
-    var mode by mutableStateOf(HikmatixThemeMode.SYSTEM)
+    var mode by mutableStateOf(HikmatixThemeMode.LIGHT)
         private set
 
-    var isDark by mutableStateOf(true)
+    var isDark by mutableStateOf(false)
         private set
 
     val palette: HikmatixPalette
@@ -154,7 +153,7 @@ object HikmatixThemeState {
 }
 
 val LocalHikmatixPalette = staticCompositionLocalOf<HikmatixPalette> {
-    HikmatixOledDarkPalette
+    HikmatixLightPalette
 }
 
 // Reactive semantic tokens (automatically adapt between Light & OLED Dark)

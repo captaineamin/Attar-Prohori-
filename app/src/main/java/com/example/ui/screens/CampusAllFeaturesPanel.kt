@@ -123,7 +123,7 @@ internal fun CampusAllFeaturesPanel(
                 ) {
                     Icon(Icons.Rounded.Info, contentDescription = null, tint = cs.primary, modifier = Modifier.size(18.dp))
                     Text(
-                        text = "Tablet / Desktop layout active — Phone-only modules (Smart Alarm, SOLDIER Prayer Guard, Prayer Silence) are reserved for handheld phones.",
+                        text = "Tablet / Desktop layout active — Phone-only modules (Smart Alarm, Musalla Prayer Guard, Prayer Silence) are reserved for handheld phones.",
                         style = MaterialTheme.typography.bodySmall,
                         color = cs.onSurfaceVariant
                     )
@@ -261,8 +261,8 @@ internal fun CampusAllFeaturesPanel(
                         ExtendedSwitchRow("Enforce Smart Math / QR Alarm", ext.smartAlarmForced, isAdmin, "campus_pol_alarm") {
                             updateExt("Smart Alarm Policy") { p -> p.copy(smartAlarmForced = it) }
                         }
-                        ExtendedSwitchRow("Enforce SOLDIER Prayer Guard (Islam)", ext.soldierPrayerForced, isAdmin, "campus_pol_soldier") {
-                            updateExt("SOLDIER Prayer Policy") { p -> p.copy(soldierPrayerForced = it) }
+                        ExtendedSwitchRow("Enforce Musalla Prayer Guard (Islam)", ext.soldierPrayerForced, isAdmin, "campus_pol_soldier") {
+                            updateExt("Musalla Prayer Policy") { p -> p.copy(soldierPrayerForced = it) }
                         }
                     }
                 }

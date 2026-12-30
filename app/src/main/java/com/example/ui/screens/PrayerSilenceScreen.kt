@@ -97,6 +97,7 @@ import com.example.ui.theme.GuardGreenSoft
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.MonoFontFamily
+import com.example.ui.theme.ProtectionCardBg
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceMuted
@@ -490,7 +491,7 @@ fun PrayerSilenceScreen(
                             .fillMaxWidth()
                             .testTag("prayer_silence_card_${win.waqt.name.lowercase(Locale.US)}"),
                         shape = RoundedCornerShape(18.dp),
-                        color = if (enabledForWaqt) PureWhite else SurfaceCard,
+                        color = if (enabledForWaqt) ProtectionCardBg else SurfaceCard,
                         border = BorderStroke(
                             1.dp,
                             if (enabledForWaqt) DeepEmerald.copy(alpha = 0.45f) else BorderLight

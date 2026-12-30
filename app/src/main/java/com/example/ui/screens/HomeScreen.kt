@@ -284,16 +284,16 @@ fun HomeScreen(
                     HomeAlertItem(
                         id = "soldier_status",
                         title = if (settings.soldierEnabled) {
-                            "SOLDIER Prayer Shield Active"
+                            "Musalla Prayer Shield Active"
                         } else {
-                            "SOLDIER Prayer Accountability"
+                            "Musalla Prayer Accountability"
                         },
                         message = if (settings.soldierEnabled) {
                             "${settings.soldierCity} • ${settings.soldierCompletedPrayers.size}/5 Waqt verified today."
                         } else {
                             "Enable 5-Waqt Prayer QR accountability for ${settings.soldierCity}."
                         },
-                        category = "SOLDIER",
+                        category = "MUSALLA",
                         accent = if (settings.soldierEnabled) GuardGreenSoft else NeonBlueSoft,
                         icon = Icons.Rounded.VerifiedUser,
                         onAction = {
@@ -396,7 +396,7 @@ fun HomeScreen(
                                 modifier = Modifier.size(48.dp)
                             ) {
                                 Image(
-                                    painter = painterResource(id = R.drawable.img_attar_logo_v2),
+                                    painter = painterResource(id = R.drawable.img_soldier_logo_gold),
                                     contentDescription = "SOLDIER Brand Logo",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier
@@ -486,7 +486,7 @@ fun HomeScreen(
                     DrawerItem("Smart Alarm", Icons.Rounded.Alarm, "drawer_alarm") { closeAndNavigate(onOpenAlarm) }
                     if (settings.isSoldierAllowedForUser) {
                         DrawerItem("Prayer Silence", Icons.Rounded.Schedule, "drawer_prayer_silence") { closeAndNavigate(onOpenPrayerSilence) }
-                        DrawerItem("SOLDIER Prayer Guard", Icons.Rounded.VerifiedUser, "drawer_soldier") { closeAndNavigate(onOpenSoldier) }
+                        DrawerItem("Musalla Prayer Guard", Icons.Rounded.VerifiedUser, "drawer_soldier") { closeAndNavigate(onOpenSoldier) }
                     }
                     DrawerItem("Night Curfew Lock", Icons.Rounded.Schedule, "drawer_night_curfew") { closeAndNavigate(onOpenNightCurfew) }
 
@@ -569,7 +569,7 @@ fun HomeScreen(
         ) {
             Column(
                 modifier = Modifier
-                    .widthIn(max = 720.dp)
+                    .widthIn(max = 840.dp)
                     .fillMaxSize()
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -654,7 +654,7 @@ fun HomeScreen(
                                         modifier = Modifier.size(34.dp)
                                     ) {
                                         Image(
-                                            painter = painterResource(id = R.drawable.img_attar_logo_v2),
+                                            painter = painterResource(id = R.drawable.img_soldier_logo_gold),
                                             contentDescription = "SOLDIER Emblem",
                                             contentScale = ContentScale.Crop,
                                             modifier = Modifier
@@ -968,69 +968,95 @@ fun HomeScreen(
                         ghostChecks = settings.mindfulLoopDailyGhostChecks
                     )
                 }
+                val heroEmeraldDeep = Color(0xFF03231B)
+                val heroEmeraldMid = Color(0xFF073A2C)
+                val heroGold = Color(0xFFE7BC62)
+                val heroGoldSoft = Color(0xFFF6DF9F)
                 Surface(
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(22.dp),
-                    color = SurfaceCard,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .testTag("home_golden_hero_card"),
+                    shape = RoundedCornerShape(24.dp),
+                    color = heroEmeraldDeep,
                     border = BorderStroke(
-                        1.dp,
-                        if (strictActive) GoldCrest.copy(alpha = 0.72f) else DeepEmerald.copy(alpha = 0.32f)
+                        if (strictActive) 1.5.dp else 1.2.dp,
+                        heroGold.copy(alpha = if (strictActive) 0.92f else 0.62f)
                     ),
-                    shadowElevation = 2.dp
+                    shadowElevation = 5.dp
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .background(SurfaceCard)
-                            .drawBehind {
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(EmeraldLightBg.copy(alpha = 0.75f), Color.Transparent),
-                                        center = Offset(size.width * 0.14f, size.height * 0.20f),
-                                        radius = size.width * 0.65f
-                                    )
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(heroEmeraldDeep, heroEmeraldMid, heroEmeraldDeep)
                                 )
-                                drawCircle(
-                                    brush = Brush.radialGradient(
-                                        colors = listOf(GoldSoftBg.copy(alpha = 0.58f), Color.Transparent),
-                                        center = Offset(size.width * 0.88f, size.height * 0.82f),
-                                        radius = size.width * 0.52f
-                                    )
-                                )
-                            }
-                            .padding(horizontal = 16.dp, vertical = 14.dp)
+                            )
                     ) {
-                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                        Image(
+                            painter = painterResource(id = R.drawable.img_setup_calligraphy_banner),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            alpha = 0.20f,
+                            modifier = Modifier.matchParentSize()
+                        )
+                        Box(
+                            modifier = Modifier
+                                .matchParentSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        colors = listOf(
+                                            heroEmeraldDeep.copy(alpha = 0.62f),
+                                            heroEmeraldDeep.copy(alpha = 0.84f),
+                                            heroEmeraldDeep.copy(alpha = 0.96f)
+                                        )
+                                    )
+                                )
+                        )
+                        Column(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 16.dp, vertical = 16.dp),
+                            verticalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.SpaceBetween,
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$greetingText • PERSONALIZED GUARD".uppercase(Locale.US),
+                                    text = "$greetingText • GOLDEN ERA".uppercase(Locale.US),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        letterSpacing = 0.7.sp,
+                                        letterSpacing = 1.2.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = DeepEmerald,
+                                    color = heroGoldSoft,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
                                 )
                                 Spacer(modifier = Modifier.width(8.dp))
-                                StatusPill(
-                                    text = when {
-                                        !isProOrAdmin -> "PRO"
-                                        strictActive -> "STRICT ON"
-                                        settings.effectiveAntiTamperEnabled -> "TAMPER LOCK"
-                                        else -> "READY"
-                                    },
-                                    color = when {
-                                        !isProOrAdmin -> AmberGoldSoft
-                                        strictActive -> GoldWarm
-                                        else -> DeepEmerald
-                                    }
-                                )
+                                Surface(
+                                    shape = RoundedCornerShape(999.dp),
+                                    color = heroGold.copy(alpha = if (strictActive) 1f else 0.18f),
+                                    border = BorderStroke(1.dp, heroGold.copy(alpha = 0.72f))
+                                ) {
+                                    Text(
+                                        text = when {
+                                            !isProOrAdmin -> "PRO"
+                                            strictActive -> "STRICT ON"
+                                            settings.effectiveAntiTamperEnabled -> "TAMPER LOCK"
+                                            else -> "SHIELD READY"
+                                        },
+                                        style = MaterialTheme.typography.labelSmall.copy(
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = 0.5.sp
+                                        ),
+                                        color = if (strictActive) heroEmeraldDeep else heroGoldSoft,
+                                        maxLines = 1,
+                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                    )
+                                }
                             }
 
                             Row(
@@ -1040,46 +1066,49 @@ fun HomeScreen(
                             ) {
                                 Column(
                                     modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
+                                    verticalArrangement = Arrangement.spacedBy(4.dp)
                                 ) {
                                     Text(
                                         text = when {
                                             strictActive -> "Disciplined Focus."
                                             focusRemainingMs > 0 -> "Deep Focus Active."
-                                            else -> "Stay Intentional."
+                                            else -> "Unstoppable Soul."
                                         },
-                                        style = MaterialTheme.typography.headlineLarge,
-                                        color = InkPrimary,
+                                        style = MaterialTheme.typography.headlineMedium.copy(
+                                            fontWeight = FontWeight.ExtraBold,
+                                            letterSpacing = (-0.3).sp
+                                        ),
+                                        color = PureWhite,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                     Text(
                                         text = if (settings.mindfulLoopEnabled) {
-                                            "SIC Self-Control Score: $sicScore/100 • ${settings.cleanStreakDays}d clean streak"
+                                            "SIC Score $sicScore/100 • ${settings.cleanStreakDays}d clean streak"
                                         } else {
-                                            "Protect your focus. Master every unlock."
+                                            "Guard your mind. Master every unlock."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary,
+                                        color = PureWhite.copy(alpha = 0.84f),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(10.dp))
+                                Spacer(modifier = Modifier.width(12.dp))
                                 Surface(
-                                    modifier = Modifier.size(54.dp),
-                                    shape = RoundedCornerShape(15.dp),
-                                    color = Color(0xFF072A23),
-                                    border = BorderStroke(1.3.dp, Color(0xFFE6B95C).copy(alpha = 0.78f)),
-                                    shadowElevation = 3.dp
+                                    modifier = Modifier.size(62.dp),
+                                    shape = RoundedCornerShape(18.dp),
+                                    color = Color(0xFF032B20),
+                                    border = BorderStroke(1.6.dp, heroGold),
+                                    shadowElevation = 6.dp
                                 ) {
                                     Image(
-                                        painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                                        contentDescription = "SOLDIER Brand Emblem",
+                                        painter = painterResource(id = R.drawable.img_soldier_logo_gold),
+                                        contentDescription = "SOLDIER Golden Era Brand Emblem",
                                         contentScale = ContentScale.Crop,
                                         modifier = Modifier
                                             .fillMaxSize()
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(RoundedCornerShape(16.dp))
                                     )
                                 }
                             }
@@ -1088,44 +1117,121 @@ fun HomeScreen(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
-                                MiniStatusBadge(
-                                    label = when {
+                                val chipItems = listOf(
+                                    when {
                                         !isProOrAdmin -> "Locked"
                                         strictActive -> "Strict ON"
                                         settings.effectiveProtectionEnabled -> "Shield ON"
                                         else -> "Shield OFF"
                                     },
-                                    color = when {
-                                        !isProOrAdmin -> AmberGoldSoft
-                                        strictActive -> GoldWarm
-                                        settings.effectiveProtectionEnabled -> DeepEmerald
-                                        else -> InkMuted
-                                    },
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MiniStatusBadge(
-                                    label = "SIC $sicScore",
-                                    color = if (settings.mindfulLoopEnabled) DeepEmerald else GoldWarm,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MiniStatusBadge(
-                                    label = if (nextAlarm != null) {
+                                    "SIC $sicScore",
+                                    if (nextAlarm != null) {
                                         String.format(Locale.US, "%02d:%02d", nextAlarm.hour, nextAlarm.minute)
-                                    } else {
-                                        "No Alarm"
-                                    },
-                                    color = NeonBlueSoft,
-                                    modifier = Modifier.weight(1f)
-                                )
-                                MiniStatusBadge(
-                                    label = when {
+                                    } else "No Alarm",
+                                    when {
                                         focusRemainingMin > 0 -> "${focusRemainingMin}m"
                                         focusRemainingMs > 0 -> "<1m"
                                         else -> "${settings.cleanStreakDays}d"
-                                    },
-                                    color = if (focusRemainingMs > 0) EmeraldRich else NeonPurpleSoft,
-                                    modifier = Modifier.weight(1f)
+                                    }
                                 )
+                                chipItems.forEach { label ->
+                                    Surface(
+                                        modifier = Modifier.weight(1f),
+                                        shape = RoundedCornerShape(10.dp),
+                                        color = PureWhite.copy(alpha = 0.10f),
+                                        border = BorderStroke(0.8.dp, heroGold.copy(alpha = 0.28f))
+                                    ) {
+                                        Box(
+                                            modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
+                                            contentAlignment = Alignment.Center
+                                        ) {
+                                            Text(
+                                                text = label,
+                                                style = MaterialTheme.typography.labelSmall.copy(
+                                                    fontWeight = FontWeight.Bold
+                                                ),
+                                                color = PureWhite,
+                                                maxLines = 1,
+                                                softWrap = false,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+
+                            // Primary Golden Era Hero Action Buttons
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                            ) {
+                                Surface(
+                                    onClick = onOpenFocusMode,
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = heroGold,
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("hero_primary_focus_cta")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.Timer,
+                                            contentDescription = null,
+                                            tint = heroEmeraldDeep,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = if (focusRemainingMs > 0) "Active Focus" else "Start Focus",
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.ExtraBold
+                                            ),
+                                            color = heroEmeraldDeep,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
+                                Surface(
+                                    onClick = onOpenUnstoppableSoul,
+                                    shape = RoundedCornerShape(14.dp),
+                                    color = PureWhite.copy(alpha = 0.12f),
+                                    border = BorderStroke(1.dp, heroGold.copy(alpha = 0.55f)),
+                                    modifier = Modifier
+                                        .weight(1f)
+                                        .height(48.dp)
+                                        .minimumInteractiveComponentSize()
+                                        .testTag("hero_secondary_soul_cta")
+                                ) {
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 12.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.Center
+                                    ) {
+                                        Icon(
+                                            imageVector = Icons.Rounded.AutoAwesome,
+                                            contentDescription = null,
+                                            tint = heroGoldSoft,
+                                            modifier = Modifier.size(18.dp)
+                                        )
+                                        Spacer(modifier = Modifier.width(6.dp))
+                                        Text(
+                                            text = "Soul Hub",
+                                            style = MaterialTheme.typography.labelLarge.copy(
+                                                fontWeight = FontWeight.Bold
+                                            ),
+                                            color = PureWhite,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                    }
+                                }
                             }
                         }
                     }
@@ -1172,7 +1278,7 @@ fun HomeScreen(
                                     ) {
                                         Icon(
                                             imageVector = if (settings.soldierEnabled) Icons.Rounded.VerifiedUser else Icons.Rounded.Shield,
-                                            contentDescription = "SOLDIER Prayer Shield",
+                                            contentDescription = "Musalla Prayer Shield",
                                             tint = soldierAccent,
                                             modifier = Modifier.size(25.dp)
                                         )
@@ -1182,7 +1288,7 @@ fun HomeScreen(
                                         verticalArrangement = Arrangement.spacedBy(3.dp)
                                     ) {
                                         Text(
-                                            text = "SOLDIER",
+                                            text = "Musalla",
                                             style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                                             color = InkPrimary,
                                             maxLines = 1
@@ -1281,12 +1387,12 @@ fun HomeScreen(
                             title = "OmniShield XDR",
                             subtitle = "Dual-ring Command Center, audit & ZTNA profiles",
                             icon = Icons.Rounded.Security,
-                            bgStart = Color(0xFF0E1B2A),
-                            bgEnd = Color(0xFF0A0E17),
-                            borderColor = Color(0xFF10B981).copy(alpha = 0.55f),
-                            accentColor = Color(0xFF10B981),
+                            bgStart = ProtectionCardBg,
+                            bgEnd = SurfaceCard,
+                            borderColor = GuardGreen.copy(alpha = 0.45f),
+                            accentColor = DeepEmerald,
                             badgeText = "XDR OS",
-                            badgeColor = Color(0xFF6366F1),
+                            badgeColor = NeonPurpleSoft,
                             onClick = onOpenOmniShieldXdr,
                             testTag = "module_card_omnishield_xdr",
                             modifier = Modifier.fillMaxWidth()

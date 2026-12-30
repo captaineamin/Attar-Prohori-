@@ -3,6 +3,6 @@
     <item
         android:width="66dp"
         android:height="66dp"
-        android:drawable="@drawable/img_attar_logo_v2"
-        android:gravity="center" />
+        android:gravity="center"
+        android:drawable="@drawable/img_soldier_logo_gold" />
 </layer-list>

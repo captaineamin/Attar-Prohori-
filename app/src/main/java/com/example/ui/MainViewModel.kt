@@ -765,15 +765,23 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun addExamCountdown(title: String, subject: String, daysFromNow: Int) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
-        val cleanSubject = subject.trim().ifEmpty { "General Study" }
+        val cleanSubject = subject.trim().ifEmpty { "General" }
         val safeDays = daysFromNow.coerceIn(1, 3650)
         val examMillis = System.currentTimeMillis() + safeDays * 86_400_000L
+        addCountdownAtDate(cleanTitle, cleanSubject, examMillis)
+    }
+
+    fun addCountdownAtDate(title: String, category: String, targetMillis: Long) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        val cleanCategory = category.trim().ifEmpty { "Goal" }
+        val safeMillis = targetMillis.coerceAtLeast(System.currentTimeMillis() + 3_600_000L)
         viewModelScope.launch(Dispatchers.IO) {
             repo.upsertExamCountdown(
                 ExamCountdownEntity(
                     title = cleanTitle.take(60),
-                    subject = cleanSubject.take(40),
-                    examDateMillis = examMillis
+                    subject = cleanCategory.take(40),
+                    examDateMillis = safeMillis
                 )
             )
         }
@@ -782,6 +790,7 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     fun deleteExamCountdown(id: Int) {
         viewModelScope.launch(Dispatchers.IO) {
             repo.deleteExamCountdown(id)
+            com.example.widget.CountdownWidgetProvider.refreshIfMatchesDeleted(app, id)
         }
     }
 

@@ -176,7 +176,7 @@ class MainActivity : ComponentActivity() {
         }
         runCatching { (application as? HikmatixApp)?.ensureUnlockedStorageInitialized() }
         val initialMode = runCatching { HikmatixThemePreferences.init(this) }
-            .getOrDefault(HikmatixThemeMode.SYSTEM)
+            .getOrDefault(HikmatixThemeMode.LIGHT)
         val initialLang = runCatching { AppLanguagePreferences.init(this) }
             .getOrDefault("en")
         pendingSubRouteState = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
@@ -190,12 +190,7 @@ class MainActivity : ComponentActivity() {
             val isRtl = remember(activeLanguage) { LocalizationEngine.isRtl(activeLanguage) }
             val scriptTypography = remember(activeLanguage) { LocalizationEngine.typographyForLanguage(activeLanguage) }
             val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
-            val systemDark = isSystemInDarkTheme()
-            val resolvedIsDark = when (themeMode) {
-                HikmatixThemeMode.SYSTEM -> systemDark
-                HikmatixThemeMode.LIGHT -> false
-                HikmatixThemeMode.DARK -> true
-            }
+            val resolvedIsDark = themeMode == HikmatixThemeMode.DARK
             var isColdIntroVisible by rememberSaveable {
                 mutableStateOf(pendingSubRouteState.isNullOrBlank())
             }
@@ -287,7 +282,7 @@ private data class BottomNavItem(
 fun HikmatixAuthRoot(
     initialSubRoute: String? = null,
     onSubRouteConsumed: () -> Unit = {},
-    themeMode: HikmatixThemeMode = HikmatixThemeMode.SYSTEM,
+    themeMode: HikmatixThemeMode = HikmatixThemeMode.LIGHT,
     onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
     showColdIntro: Boolean = false,
     onColdIntroFinished: () -> Unit = {}
@@ -432,7 +427,7 @@ fun HikmatixMainApp(
     currentUser: FirebaseUser,
     initialSubRoute: String? = null,
     onSubRouteConsumed: () -> Unit = {},
-    themeMode: HikmatixThemeMode = HikmatixThemeMode.SYSTEM,
+    themeMode: HikmatixThemeMode = HikmatixThemeMode.LIGHT,
     onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
     onSignOut: () -> Unit = {},
     viewModel: MainViewModel = viewModel()

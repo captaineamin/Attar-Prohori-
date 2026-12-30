@@ -589,7 +589,7 @@ fun SoldierPrayerQrScannerDialog(
                     OfflineQrScannerView(
                         expectedPayload = WakeUpQrEngine.SOLDIER_PRAYER_QR_PAYLOAD,
                         permissionRationaleText = "Allow camera access so SOLDIER can scan your Prayer Mat QR Poster completely offline.",
-                        wrongQrText = "Wrong QR code — scan the SOLDIER Prayer QR Poster (not Wake-Up Alarm QR).",
+                        wrongQrText = "Wrong QR code — scan the Musalla Prayer QR Poster (not Wake-Up Alarm QR).",
                         verifiedBannerText = "Prayer Verified! Apps Unlocked.",
                         scannerHintText = "Point rear camera at your Prayer Mat QR Poster",
                         onValidQrScanned = {
