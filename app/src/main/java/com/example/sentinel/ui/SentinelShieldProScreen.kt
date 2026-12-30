@@ -170,6 +170,8 @@ fun SentinelShieldProScreen(
                 val prep = VpnService.prepare(context)
                 if (prep != null) vpnLauncher.launch(prep)
                 else LocalShieldVpnService.start(context.applicationContext)
+            } else {
+                LocalShieldVpnService.notifyPolicyChanged(context.applicationContext)
             }
         } else if (vpnRunning) {
             LocalShieldVpnService.stop(context.applicationContext)
@@ -357,31 +359,15 @@ fun SentinelShieldProScreen(
                                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                             OutlinedButton(
                                                 onClick = {
-                                                    val testSpike = behavioralAi.evaluateAndLearn(
-                                                        TelemetryEvent(
-                                                            appId = "demo.suspicious.app",
-                                                            timestampMillis = System.currentTimeMillis(),
-                                                            bytesUploaded = 6_500_000L,
-                                                            bytesDownloaded = 80_000L,
-                                                            destinationIpEntropy = 4.9,
-                                                            isBackground = true,
-                                                            sensitiveApiFlag = SentinelBehavioralAi.FLAG_ACCESSIBILITY or SentinelBehavioralAi.FLAG_MIC
-                                                        )
-                                                    )
-                                                    latestAiVerdict = testSpike
-                                                    liveRiskScore = testSpike.riskScore
-                                                    if (testSpike.riskScore >= 80) {
-                                                        firewall.setAppQuarantined(testSpike.appId, true)
-                                                        quarantinedSet = firewall.quarantinedPackages()
-                                                        prefs.edit().putStringSet("quarantined_packages", quarantinedSet).apply()
-                                                    }
-                                                    statusBanner = "Self-test triggered: ${testSpike.action.name} (${testSpike.riskScore}/100)"
+                                                    refreshNonce++
+                                                    statusBanner = "Live security audit refreshed."
                                                 },
                                                 modifier = Modifier
                                                     .weight(1f)
-                                                    .testTag("sentinel_ai_selftest_button")
+                                                    .height(48.dp)
+                                                    .testTag("sentinel_ai_rescan_button")
                                             ) {
-                                                Text("Test AI Engine")
+                                                Text("Rescan Now", maxLines = 1)
                                             }
                                             OutlinedButton(
                                                 onClick = { activeTab = SentinelTab.SCAN_EXIF },
@@ -416,7 +402,8 @@ fun SentinelShieldProScreen(
                                     if (normalized.contains('.')) {
                                         val nextSet = prefs.getStringSet("user_blocked_domains", emptySet()).orEmpty() + normalized
                                         prefs.edit().putStringSet("user_blocked_domains", nextSet).apply()
-                                        statusBanner = "Saved block rule for $normalized"
+                                        LocalShieldVpnService.notifyPolicyChanged(context.applicationContext)
+                                        statusBanner = if (vpnRunning) "Blocking $normalized live via DNS Shield." else "Saved rule for $normalized — enable Lockdown VPN to enforce."
                                     }
                                 },
                                 onToggleQuarantine = { pkg, q ->
@@ -424,7 +411,12 @@ fun SentinelShieldProScreen(
                                     quarantinedSet = firewall.quarantinedPackages()
                                     prefs.edit().putStringSet("quarantined_packages", quarantinedSet).apply()
                                     blockedCount = firewall.blockedCount()
-                                    statusBanner = if (q) "Quarantined network rule armed for $pkg" else "Removed quarantine for $pkg"
+                                    LocalShieldVpnService.notifyPolicyChanged(context.applicationContext)
+                                    statusBanner = when {
+                                        q && vpnRunning -> "DNS quarantine active for $pkg."
+                                        q -> "Quarantine saved for $pkg — enable Lockdown VPN to enforce."
+                                        else -> "Removed quarantine for $pkg."
+                                    }
                                 },
                                 recentAlerts = behavioralAi.recentAlerts()
                             )

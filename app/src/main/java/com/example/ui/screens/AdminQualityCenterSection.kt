@@ -198,7 +198,7 @@ internal fun AdminQualityCenterSection(
                                 runCatching {
                                     val md = QualityReportLoader.toMarkdownReport(snapshot)
                                     val outDir = File(context.cacheDir, "reports").apply { mkdirs() }
-                                    val outFile = File(outDir, "attar_prohori_qa_report.md")
+                                    val outFile = File(outDir, "soldier_qa_report.md")
                                     outFile.writeText(md)
                                     val uri = FileProvider.getUriForFile(
                                         context,

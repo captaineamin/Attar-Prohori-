@@ -122,10 +122,11 @@ fun ActivationGuideScreen(
         permissions.overlayGranted,
         permissions.notificationListenerEnabled,
         permissions.deviceAdminEnabled,
+        permissions.batteryOptimizationIgnored,
         widgetPinnedRequested
     ).count { it }
 
-    val progressTarget = (coreStepsCompleted.toFloat() / 7f).coerceIn(0f, 1f)
+    val progressTarget = (coreStepsCompleted.toFloat() / 8f).coerceIn(0f, 1f)
     val animatedProgress by animateFloatAsState(
         targetValue = progressTarget,
         animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
@@ -258,7 +259,7 @@ fun ActivationGuideScreen(
                                     color = RoyalGoldSoft
                                 )
                                 Text(
-                                    text = "$coreStepsCompleted / 7 Protection Steps Ready",
+                                    text = "$coreStepsCompleted / 8 Protection Steps Ready",
                                     style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
                                     color = PureWhite,
                                     maxLines = 1,
@@ -270,7 +271,7 @@ fun ActivationGuideScreen(
                                 color = RoyalGold
                             ) {
                                 Text(
-                                    text = if (coreStepsCompleted >= 5) "STRONG" else "SETUP",
+                                    text = if (coreStepsCompleted >= 6) "STRONG" else "SETUP",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
                                     color = ImperialEmerald,
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
@@ -589,6 +590,17 @@ fun ActivationGuideScreen(
 
             GuidePermissionCard(
                 stepNumber = 7,
+                title = "Unrestricted Battery (OEM Fix)",
+                description = "Stops Xiaomi, Samsung, Oppo, Vivo & Realme from sleeping SOLDIER's shield and alarms in the background.",
+                icon = Icons.Rounded.Security,
+                isGranted = permissions.batteryOptimizationIgnored,
+                buttonLabel = if (permissions.batteryOptimizationIgnored) "Unrestricted" else "Fix",
+                testTag = "guide_step_battery",
+                onAction = { PermissionHelper.openBatteryOptimizationSettings(context) }
+            )
+
+            GuidePermissionCard(
+                stepNumber = 8,
                 title = "Pin Home Screen Focus Widget",
                 description = "Shows your Clean Streak, Today's Study Goal, 1-Tap 25m Quick Focus, and SOS Rescue on your home screen.",
                 icon = Icons.Rounded.AutoAwesome,

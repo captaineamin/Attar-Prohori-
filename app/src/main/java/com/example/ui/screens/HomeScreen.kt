@@ -377,7 +377,7 @@ fun HomeScreen(
                         .verticalScroll(rememberScrollState())
                         .padding(vertical = 18.dp)
                 ) {
-                    // Branded User Header with Attar Prohori Logo
+                    // Branded User Header with SOLDIER Golden Era Logo
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()
@@ -622,8 +622,8 @@ fun HomeScreen(
                                 contentAlignment = Alignment.Center
                             ) {
                                 Image(
-                                    painter = painterResource(id = R.drawable.img_attar_banner_v2),
-                                    contentDescription = "SOLDIER Emerald & Gold Hero Banner",
+                                    painter = painterResource(id = R.drawable.img_setup_calligraphy_banner),
+                                    contentDescription = "SOLDIER Golden Era Hero Banner",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )

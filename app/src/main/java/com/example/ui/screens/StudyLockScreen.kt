@@ -191,6 +191,9 @@ fun StudyLockScreen(
     var examSubjectInput by remember { mutableStateOf("Goal") }
     var examDaysInput by remember { mutableIntStateOf(14) }
     var pinnedWidgetId by remember { mutableIntStateOf(CountdownWidgetProvider.getPinnedId(context)) }
+    LaunchedEffect(exams) {
+        pinnedWidgetId = CountdownWidgetProvider.getPinnedId(context)
+    }
 
     var nowMillis by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(Unit) {
@@ -721,19 +724,11 @@ fun StudyLockScreen(
                             onClick = {
                                 val cleanTitle = examTitleInput.trim().ifBlank { "My Target" }
                                 val cleanSubj = examSubjectInput.trim().ifBlank { "Goal" }
-                                val targetMillis = System.currentTimeMillis() + examDaysInput * 86_400_000L
                                 onAddExam(cleanTitle, cleanSubj, examDaysInput)
-                                CountdownWidgetProvider.saveAndRefresh(
-                                    context = context,
-                                    id = 0,
-                                    title = cleanTitle,
-                                    category = cleanSubj,
-                                    targetMillis = targetMillis
-                                )
                                 examTitleInput = ""
                                 examSubjectInput = "Goal"
                                 showAddExamDialog = false
-                                Toast.makeText(context, "Countdown saved & ready to pin!", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, "Countdown saved & synced to widget!", Toast.LENGTH_SHORT).show()
                             },
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = DeepEmerald,

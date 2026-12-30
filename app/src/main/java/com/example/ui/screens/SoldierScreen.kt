@@ -345,7 +345,7 @@ fun SoldierScreen(
                 if (!permissions.accessibilityEnabled || !permissions.overlayGranted) {
                     PermissionStatusRow(
                         title = "App Lock Shield Needed",
-                        description = "Enable Accessibility & Overlay so SOLDIER enforces your strict prayer lock offline.",
+                        description = "Enable Accessibility & Overlay so Musalla enforces your strict prayer lock offline.",
                         isGranted = false,
                         buttonLabel = "Setup",
                         onGrantClick = { PermissionHelper.openAccessibilitySettings(context) },
@@ -789,7 +789,7 @@ fun SoldierScreen(
                     ) {
                         Icon(Icons.Rounded.Call, contentDescription = null, tint = GuardGreenSoft, modifier = Modifier.size(20.dp))
                         Text(
-                            text = "Emergency Safety: Phone Calls, SMS, Camera, Photos & Keyboard remain unlocked even during strict SOLDIER lock.",
+                            text = "Emergency Safety: Phone Calls, SMS, Camera, Photos & Keyboard remain unlocked even during strict Musalla lock.",
                             style = MaterialTheme.typography.bodySmall,
                             color = InkSecondary
                         )
@@ -815,7 +815,7 @@ fun SoldierScreen(
             },
             title = {
                 Text(
-                    text = if (isStrictLocked) "Extend Strict Lock?" else "Lock SOLDIER Strict Mode?",
+                    text = if (isStrictLocked) "Extend Strict Lock?" else "Lock Musalla Strict Mode?",
                     fontWeight = FontWeight.ExtraBold,
                     color = InkPrimary
                 )
@@ -824,7 +824,7 @@ fun SoldierScreen(
                 Text(
                     text = "Duration: ${PrayerTimeEngine.describeStrictDuration(selectedStrictDays)}\n\n" +
                         "Unlocks on: $unlockLabel\n\n" +
-                        "Once confirmed, SOLDIER CANNOT be turned off or shortened until this period expires.",
+                        "Once confirmed, Musalla CANNOT be turned off or shortened until this period expires.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = InkSecondary
                 )
@@ -1136,7 +1136,7 @@ private fun SoldierRadarHeroCard(
                         isPrayerLocked -> "${prayerEval.missedWaqt?.displayName ?: "Prayer"} Missed"
                         isStrictLocked -> "Commitment Active"
                         prayerEnabled -> "Next: ${prayerEval.nextWaqtName}"
-                        else -> "SOLDIER Command"
+                        else -> "Musalla Command"
                     },
                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.Black),
                     color = Color.White

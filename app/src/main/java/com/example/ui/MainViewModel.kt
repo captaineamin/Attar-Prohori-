@@ -763,27 +763,55 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun addExamCountdown(title: String, subject: String, daysFromNow: Int) {
-        val cleanTitle = title.trim()
-        if (cleanTitle.isEmpty()) return
-        val cleanSubject = subject.trim().ifEmpty { "General" }
-        val safeDays = daysFromNow.coerceIn(1, 3650)
-        val examMillis = System.currentTimeMillis() + safeDays * 86_400_000L
-        addCountdownAtDate(cleanTitle, cleanSubject, examMillis)
+        addCountdownAndPin(title = title, category = subject, daysFromNow = daysFromNow, pinToWidget = true)
     }
 
-    fun addCountdownAtDate(title: String, category: String, targetMillis: Long) {
+    fun addCountdownAndPin(
+        title: String,
+        category: String,
+        daysFromNow: Int,
+        pinToWidget: Boolean = true,
+        onSavedId: (Int) -> Unit = {}
+    ) {
+        val cleanTitle = title.trim()
+        if (cleanTitle.isEmpty()) return
+        val cleanCategory = category.trim().ifEmpty { "Goal" }
+        val safeDays = daysFromNow.coerceIn(1, 3650)
+        val targetMillis = System.currentTimeMillis() + safeDays * 86_400_000L
+        addCountdownAtDate(cleanTitle, cleanCategory, targetMillis, pinToWidget, onSavedId)
+    }
+
+    fun addCountdownAtDate(
+        title: String,
+        category: String,
+        targetMillis: Long,
+        pinToWidget: Boolean = true,
+        onSavedId: (Int) -> Unit = {}
+    ) {
         val cleanTitle = title.trim()
         if (cleanTitle.isEmpty()) return
         val cleanCategory = category.trim().ifEmpty { "Goal" }
         val safeMillis = targetMillis.coerceAtLeast(System.currentTimeMillis() + 3_600_000L)
         viewModelScope.launch(Dispatchers.IO) {
-            repo.upsertExamCountdown(
+            val realId = repo.upsertExamCountdown(
                 ExamCountdownEntity(
                     title = cleanTitle.take(60),
                     subject = cleanCategory.take(40),
                     examDateMillis = safeMillis
                 )
-            )
+            ).toInt()
+            if (pinToWidget && realId > 0) {
+                com.example.widget.CountdownWidgetProvider.saveAndRefresh(
+                    context = app,
+                    id = realId,
+                    title = cleanTitle.take(60),
+                    category = cleanCategory.take(40),
+                    targetMillis = safeMillis
+                )
+            }
+            kotlinx.coroutines.withContext(Dispatchers.Main) {
+                onSavedId(realId)
+            }
         }
     }
 

@@ -85,7 +85,7 @@ object SentinelLanGuard {
                 alerts.add("ARP spoofing indicator: MAC $mac claims multiple IPs (${ips.joinToString(", ")}).")
             }
         } else if (!arpReadable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            alerts.add("Android 10+ restricts raw /proc/net/arp reads for non-root apps; gateway/DNS/VPN checks are active.")
+            alerts.add("Active network protection enabled (VPN, DNS & gateway monitoring). Raw ARP scanning is limited by Android 10+ privacy.")
         }
 
         val level = when {

@@ -5,9 +5,11 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
+import android.net.ConnectivityManager
 import android.net.VpnService
 import android.os.Build
 import android.os.ParcelFileDescriptor
+import android.system.OsConstants
 import androidx.core.app.NotificationCompat
 import com.example.HikmatixApp
 import com.example.MainActivity
@@ -16,6 +18,7 @@ import com.example.data.local.FilterRuleType
 import com.example.data.local.GuardSettingsState
 import com.example.engine.AdultFilterEngine
 import com.example.engine.LocalDnsPacketParser
+import com.example.sentinel.SentinelDnsFirewall
 import com.example.xdr.OmniShieldAndroidBridge
 import com.example.xdr.OmniShieldDohClient
 import com.example.xdr.OmniShieldFeedSyncManager
@@ -40,6 +43,8 @@ import java.io.FileOutputStream
 import java.net.DatagramPacket
 import java.net.DatagramSocket
 import java.net.InetAddress
+import java.net.InetSocketAddress
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
 
 /**
@@ -58,6 +63,18 @@ class LocalShieldVpnService : VpnService() {
 
     @Volatile
     private var cachedCustomDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var sentinelLockdownActive: Boolean = false
+
+    @Volatile
+    private var sentinelQuarantinedPackages: Set<String> = emptySet()
+
+    @Volatile
+    private var sentinelBlockedDomains: Set<String> = emptySet()
+
+    @Volatile
+    private var sentinelFirewall = SentinelDnsFirewall()
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val dnsForwardDispatcher = Dispatchers.IO.limitedParallelism(8)
@@ -87,10 +104,45 @@ class LocalShieldVpnService : VpnService() {
         }
     }
 
+    private fun reloadSentinelPolicies() {
+        val sp = getSharedPreferences("sentinel_shield_pro", Context.MODE_PRIVATE)
+        sentinelLockdownActive = sp.getBoolean("lockdown_shield", false)
+        sentinelQuarantinedPackages = sp.getStringSet("quarantined_packages", emptySet())
+            .orEmpty()
+            .map { it.trim().lowercase(Locale.ROOT) }
+            .filter { it.isNotEmpty() }
+            .toSet()
+        sentinelBlockedDomains = sp.getStringSet("user_blocked_domains", emptySet())
+            .orEmpty()
+            .map { it.trim().lowercase(Locale.ROOT) }
+            .filter { it.contains('.') }
+            .toSet()
+        sentinelFirewall = SentinelDnsFirewall(
+            SentinelDnsFirewall.DEFAULT_BLOCKED_DOMAINS + sentinelBlockedDomains
+        )
+    }
+
+    private fun resolveSourcePackage(parsed: LocalDnsPacketParser.ParsedDnsPacket): String? {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q) return null
+        if (sentinelQuarantinedPackages.isEmpty()) return null
+        return runCatching {
+            val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as? ConnectivityManager ?: return null
+            val src = InetSocketAddress(InetAddress.getByAddress(parsed.srcIp), parsed.srcPort)
+            val dst = InetSocketAddress(InetAddress.getByAddress(parsed.dstIp), parsed.dstPort)
+            val uid = cm.getConnectionOwnerUid(OsConstants.IPPROTO_UDP, src, dst)
+            if (uid <= 0) return null
+            packageManager.getPackagesForUid(uid)?.firstOrNull()?.lowercase(Locale.ROOT)
+        }.getOrNull()
+    }
+
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         if (intent?.action == ACTION_STOP) {
             stopVpnInternal()
             return START_NOT_STICKY
+        }
+        reloadSentinelPolicies()
+        if (intent?.action == ACTION_REFRESH_POLICIES) {
+            return if (isRunningFlag.get()) START_STICKY else START_NOT_STICKY
         }
 
         startForegroundNotification()
@@ -184,6 +236,7 @@ class LocalShieldVpnService : VpnService() {
                 val nowMs = System.currentTimeMillis()
                 if (nowMs - lastXdrRefreshMs >= 5_000L) {
                     cachedXdrState = xdrBridge.loadState()
+                    reloadSentinelPolicies()
                     lastXdrRefreshMs = nowMs
                 }
                 val xdrState = cachedXdrState
@@ -192,7 +245,7 @@ class LocalShieldVpnService : VpnService() {
                     domain = queryDomain,
                     blockAdult = settings.effectiveBlockAllAdultWebsites,
                     blockGambling = settings.localVpnBlockGambling,
-                    customDomains = allCustomDomains,
+                    customDomains = allCustomDomains + sentinelBlockedDomains,
                     allowlistMode = settings.resolvedWebsiteFilterMode == AdultFilterEngine.WebsiteFilterMode.ALLOWLIST,
                     allowedWebsites = settings.allowedWebsites
                 )
@@ -202,12 +255,24 @@ class LocalShieldVpnService : VpnService() {
                 val isControlPlaneDomain = CONTROL_PLANE_DOMAINS.any { d ->
                     queryDomain == d || queryDomain.endsWith(".$d")
                 }
+                val sourcePkg = resolveSourcePackage(parsed)
+                val blockedByQuarantine = sourcePkg != null && sourcePkg in sentinelQuarantinedPackages && !isControlPlaneDomain
+                val sentinelVerdict = if (!blockedByCoreFilter && !blockedByFeed && !blockedByQuarantine && !isControlPlaneDomain) {
+                    sentinelFirewall.checkDomain(
+                        rawDomain = queryDomain,
+                        sourceAppId = sourcePkg,
+                        lockdownActive = sentinelLockdownActive
+                    )
+                } else {
+                    null
+                }
+                val blockedBySentinel = sentinelVerdict?.action == com.example.sentinel.DnsAction.BLOCK
                 val blockedByKillSwitch = xdrState.networkKillSwitch && !isControlPlaneDomain
 
-                val xdrEval = if (!blockedByCoreFilter && !blockedByFeed && !blockedByKillSwitch) {
+                val xdrEval = if (!blockedByCoreFilter && !blockedByFeed && !blockedByQuarantine && !blockedBySentinel && !blockedByKillSwitch) {
                     OmniShieldPolicyEngine.evaluatePacket(
                         packet = NetworkPacketInfo(
-                            sourceAppId = "android.dns.resolver",
+                            sourceAppId = sourcePkg ?: "android.dns.resolver",
                             processId = 0,
                             destinationIp = "10.8.8.2",
                             destinationPort = 443,
@@ -224,11 +289,13 @@ class LocalShieldVpnService : VpnService() {
                     null
                 }
                 val blockedByXdr = xdrEval != null && xdrEval.verdict != PacketVerdict.ALLOW
-                val blocked = blockedByCoreFilter || blockedByFeed || blockedByKillSwitch || blockedByXdr
+                val blocked = blockedByCoreFilter || blockedByFeed || blockedByQuarantine || blockedBySentinel || blockedByKillSwitch || blockedByXdr
 
                 if (blocked) {
                     val blockReason = when {
+                        blockedByQuarantine -> "App Quarantined"
                         blockedByKillSwitch -> "SOAR Kill-Switch"
+                        blockedBySentinel -> sentinelVerdict?.reasonCode ?: "Sentinel Lockdown"
                         blockedByFeed -> "Threat Feed"
                         blockedByCoreFilter -> "SOLDIER Shield"
                         else -> xdrEval?.stage?.label ?: "OmniShield XDR"
@@ -332,6 +399,7 @@ class LocalShieldVpnService : VpnService() {
     companion object {
         const val ACTION_START = "com.example.protection.VPN_START"
         const val ACTION_STOP = "com.example.protection.VPN_STOP"
+        const val ACTION_REFRESH_POLICIES = "com.example.protection.VPN_REFRESH_POLICIES"
         private const val NOTIFICATION_ID = 4208
         private const val LOCAL_TUN_IP = "10.8.8.1"
         private const val LOCAL_DNS_IP = "10.8.8.2"
@@ -358,6 +426,12 @@ class LocalShieldVpnService : VpnService() {
                     context.startService(i)
                 }
             }
+        }
+
+        fun notifyPolicyChanged(context: Context) {
+            if (!isServiceRunning) return
+            val i = Intent(context, LocalShieldVpnService::class.java).apply { action = ACTION_REFRESH_POLICIES }
+            runCatching { context.startService(i) }
         }
 
         fun stop(context: Context) {
