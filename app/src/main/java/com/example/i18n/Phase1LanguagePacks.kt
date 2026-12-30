@@ -11,7 +11,7 @@ object Phase1LanguagePacks {
 
     val English = GlobalStrings(
         appName = "SOLDIER",
-        tagline = "Self-Discipline, Digital Wellbeing & Online Safety",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "DISCIPLINE",
         introPillarWellbeing = "WELLBEING",
         introPillarSafety = "SAFETY",
@@ -25,7 +25,7 @@ object Phase1LanguagePacks {
         navSettings = "Settings",
         authPreparing = "Preparing SOLDIER...",
         authSigningIn = "Signing in...",
-        authTagline = "Self-Discipline • Digital Wellbeing • Online Safety",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "Focus Room",
         homeSmartAlarm = "Smart Math Alarm",
         homeAppBlock = "App Block",
@@ -68,7 +68,7 @@ object Phase1LanguagePacks {
     )
 
     val Arabic = English.copy(
-        tagline = "الانضباط الذاتي، الصحة الرقمية والأمان عبر الإنترنت",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "الانضباط",
         introPillarWellbeing = "التوازن",
         introPillarSafety = "الأمان",
@@ -82,7 +82,7 @@ object Phase1LanguagePacks {
         navSettings = "الإعدادات",
         authPreparing = "جارٍ تجهيز SOLDIER...",
         authSigningIn = "جارٍ تسجيل الدخول...",
-        authTagline = "الانضباط الذاتي • الصحة الرقمية • الأمان",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "غرفة التركيز",
         homeSmartAlarm = "منبه الرياضيات الذكي",
         homeAppBlock = "حظر التطبيقات",
@@ -123,7 +123,7 @@ object Phase1LanguagePacks {
     )
 
     val Bengali = English.copy(
-        tagline = "আত্ম-শৃঙ্খলা, ডিজিটাল সুস্থতা ও অনলাইন নিরাপত্তা",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "শৃঙ্খলা",
         introPillarWellbeing = "সুস্থতা",
         introPillarSafety = "নিরাপত্তা",
@@ -137,7 +137,7 @@ object Phase1LanguagePacks {
         navSettings = "সেটিংস",
         authPreparing = "SOLDIER প্রস্তুত হচ্ছে...",
         authSigningIn = "সাইন ইন হচ্ছে...",
-        authTagline = "আত্ম-শৃঙ্খলা • ডিজিটাল সুস্থতা • নিরাপত্তা",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "ফোকাস রুম",
         homeSmartAlarm = "স্মার্ট ম্যাথ অ্যালার্ম",
         homeAppBlock = "অ্যাপ ব্লক",
@@ -178,7 +178,7 @@ object Phase1LanguagePacks {
     )
 
     val Urdu = English.copy(
-        tagline = "نظم و ضبط، ڈیجیٹل تندرستی اور آن لائن تحفظ",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "نظم و ضبط",
         introPillarWellbeing = "تندرستی",
         introPillarSafety = "تحفظ",
@@ -192,7 +192,7 @@ object Phase1LanguagePacks {
         navSettings = "سیٹنگز",
         authPreparing = "SOLDIER تیار ہو رہا ہے...",
         authSigningIn = "سائن ان ہو رہا ہے...",
-        authTagline = "نظم و ضبط • ڈیجیٹل تندرستی • تحفظ",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "فوکس روم",
         homeSmartAlarm = "اسمارٹ میتھ الارم",
         homeAppBlock = "ایپ بلاک",
@@ -232,7 +232,7 @@ object Phase1LanguagePacks {
     )
 
     val Indonesian = English.copy(
-        tagline = "Disiplin Diri, Kesejahteraan Digital & Keamanan Online",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "DISIPLIN",
         introPillarWellbeing = "KESEIMBANGAN",
         introPillarSafety = "KEAMANAN",
@@ -246,7 +246,7 @@ object Phase1LanguagePacks {
         navSettings = "Pengaturan",
         authPreparing = "Menyiapkan SOLDIER...",
         authSigningIn = "Sedang masuk...",
-        authTagline = "Disiplin Diri • Kesejahteraan Digital • Keamanan",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "Ruang Fokus",
         homeSmartAlarm = "Alarm Matematika",
         homeAppBlock = "Blokir Aplikasi",
@@ -286,7 +286,7 @@ object Phase1LanguagePacks {
     )
 
     val Malay = English.copy(
-        tagline = "Disiplin Diri, Kesejahteraan Digital & Keselamatan Dalam Talian",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "DISIPLIN",
         introPillarWellbeing = "KESEJAHTERAAN",
         introPillarSafety = "KESELAMATAN",
@@ -300,7 +300,7 @@ object Phase1LanguagePacks {
         navSettings = "Tetapan",
         authPreparing = "Menyediakan SOLDIER...",
         authSigningIn = "Sedang log masuk...",
-        authTagline = "Disiplin Diri • Kesejahteraan Digital • Keselamatan",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "Bilik Fokus",
         homeSmartAlarm = "Penggera Matematik",
         homeAppBlock = "Sekat Aplikasi",
@@ -340,7 +340,7 @@ object Phase1LanguagePacks {
     )
 
     val Turkish = English.copy(
-        tagline = "Öz Disiplin, Dijital Sağlık ve Çevrimiçi Güvenlik",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "DİSİPLİN",
         introPillarWellbeing = "DENGE",
         introPillarSafety = "GÜVENLİK",
@@ -354,7 +354,7 @@ object Phase1LanguagePacks {
         navSettings = "Ayarlar",
         authPreparing = "SOLDIER hazırlanıyor...",
         authSigningIn = "Giriş yapılıyor...",
-        authTagline = "Öz Disiplin • Dijital Sağlık • Güvenlik",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "Odak Odası",
         homeSmartAlarm = "Akıllı Matematik Alarmı",
         homeAppBlock = "Uygulama Engelle",
@@ -394,7 +394,7 @@ object Phase1LanguagePacks {
     )
 
     val French = English.copy(
-        tagline = "Autodiscipline, Bien-être Numérique & Sécurité en Ligne",
+        tagline = "Unstoppable Soul.",
         introPillarDiscipline = "DISCIPLINE",
         introPillarWellbeing = "ÉQUILIBRE",
         introPillarSafety = "SÉCURITÉ",
@@ -408,7 +408,7 @@ object Phase1LanguagePacks {
         navSettings = "Paramètres",
         authPreparing = "Préparation de SOLDIER...",
         authSigningIn = "Connexion...",
-        authTagline = "Autodiscipline • Bien-être Numérique • Sécurité",
+        authTagline = "Unstoppable Soul.",
         homeFocusRoom = "Salle de Focus",
         homeSmartAlarm = "Alarme Mathématique",
         homeAppBlock = "Blocage d'Apps",

@@ -98,6 +98,7 @@ fun AdminDashboardScreen(
     onOpenParentalControl: () -> Unit = {},
     onOpenCampusControl: () -> Unit = {},
     onOpenApHifHub: () -> Unit = {},
+    onOpenUnstoppableSoulAdmin: () -> Unit = {},
     onRecordQaException: (String, String, String, String, () -> Unit) -> Unit = { _, _, _, _, _ -> },
     onBack: () -> Unit
 ) {
@@ -216,6 +217,12 @@ fun AdminDashboardScreen(
                             .padding(horizontal = 14.dp, vertical = 8.dp),
                         horizontalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
+                        FilterChip(
+                            selected = false,
+                            onClick = onOpenUnstoppableSoulAdmin,
+                            label = { Text("Unstoppable Soul") },
+                            modifier = Modifier.testTag("admin_open_unstoppable_soul")
+                        )
                         tabs.forEach { (id, label) ->
                             FilterChip(
                                 selected = selectedTab == id,

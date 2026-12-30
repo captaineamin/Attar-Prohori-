@@ -185,6 +185,7 @@ fun HomeScreen(
     onOpenParentalControl: () -> Unit = {},
     onOpenCampusControl: () -> Unit = {},
     onOpenHopeCenter: () -> Unit = {},
+    onOpenUnstoppableSoul: () -> Unit = {},
     onOpenActivationGuide: () -> Unit = {},
     onOpenWeeklyReport: () -> Unit = {},
     onOpenOfflineShield: () -> Unit = {},
@@ -470,6 +471,7 @@ fun HomeScreen(
                     DrawerItem("Study Lock", Icons.Rounded.MenuBook, "drawer_study_lock") { closeAndNavigate(onOpenStudyLock) }
                     DrawerItem("YouTube Study Mode", Icons.Rounded.PlayArrow, "drawer_youtube_study") { closeAndNavigate(onOpenYouTubeStudy) }
                     DrawerItem("Hope & Motivation Center", Icons.Rounded.AutoAwesome, "drawer_hope_center") { closeAndNavigate(onOpenHopeCenter) }
+                    DrawerItem("Unstoppable Soul (Scholars & Courses)", Icons.Rounded.VerifiedUser, "drawer_unstoppable_soul") { closeAndNavigate(onOpenUnstoppableSoul) }
 
                     HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp), color = BorderLight)
                     DrawerSectionLabel("PROTECTION & DISCIPLINE")
@@ -1869,6 +1871,65 @@ fun HomeScreen(
                             }
                             Spacer(modifier = Modifier.width(8.dp))
                             StatusPill(text = "HOPE", color = GuardGreenSoft)
+                        }
+                    }
+                    // Unstoppable Soul — Human Development & Global Scholar Support Network
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .minimumInteractiveComponentSize()
+                            .clip(RoundedCornerShape(22.dp))
+                            .clickable(onClick = onOpenUnstoppableSoul)
+                            .testTag("module_card_unstoppable_soul"),
+                        shape = RoundedCornerShape(22.dp),
+                        color = SurfaceCard,
+                        border = BorderStroke(1.dp, DeepEmerald.copy(alpha = 0.4f)),
+                        shadowElevation = 1.dp
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .background(SurfaceCard)
+                                .padding(horizontal = 14.dp, vertical = 12.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.SpaceBetween
+                        ) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.weight(1f)
+                            ) {
+                                Box(
+                                    modifier = Modifier
+                                        .size(44.dp)
+                                        .clip(RoundedCornerShape(14.dp))
+                                        .background(DeepEmerald.copy(alpha = 0.14f)),
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.VerifiedUser,
+                                        contentDescription = "Unstoppable Soul",
+                                        tint = DeepEmerald,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                }
+                                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                    Text(
+                                        text = "Unstoppable Soul.",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = InkPrimary
+                                    )
+                                    Text(
+                                        text = "8 Courses • Union-Based & Global Scholars • Private Guidance",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = InkSecondary,
+                                        maxLines = 2,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                            Spacer(modifier = Modifier.width(8.dp))
+                            StatusPill(text = "SOUL", color = DeepEmerald)
                         }
                     }
                 }

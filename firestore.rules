@@ -1206,5 +1206,335 @@ service cloud.firestore {
       allow delete: if isSignedIn() && isValidId(code) &&
                        (existing().createdByUid == request.auth.uid || isAdmin());
     }
+
+    // ------------------------------------------------------------------
+    // Unstoppable Soul — Human Development & Global Scholar Support Network
+    // ------------------------------------------------------------------
+
+    function isValidHttpsOrEmpty(url, maxLen) {
+      return url is string && url.size() <= maxLen &&
+             (url == '' || url.matches('^https://.*'));
+    }
+
+    function isValidSoulScholar(data, scholarId) {
+      return data.scholarId is string && data.scholarId == scholarId &&
+             data.name is string && data.name.size() >= 2 && data.name.size() <= 100 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.credentials is string && data.credentials.size() <= 240 &&
+             data.bio is string && data.bio.size() <= 600 &&
+             data.countryCode is string && data.countryCode.size() >= 2 && data.countryCode.size() <= 10 &&
+             data.countryName is string && data.countryName.size() >= 2 && data.countryName.size() <= 80 &&
+             data.division is string && data.division.size() <= 80 &&
+             data.district is string && data.district.size() <= 80 &&
+             data.upazila is string && data.upazila.size() <= 80 &&
+             data.unionName is string && data.unionName.size() <= 80 &&
+             (!('address' in data) || (data.address is string && data.address.size() <= 240)) &&
+             (!('phoneNumber' in data) || (data.phoneNumber is string && data.phoneNumber.size() <= 32)) &&
+             (!('whatsappNumber' in data) || (data.whatsappNumber is string && data.whatsappNumber.size() <= 32)) &&
+             (!('publicContactConsent' in data) || data.publicContactConsent is bool) &&
+             data.languages is list && data.languages.size() >= 1 && data.languages.size() <= 10 &&
+             data.domains is list && data.domains.size() >= 1 && data.domains.size() <= 7 &&
+             data.consultationModes is list && data.consultationModes.size() >= 1 && data.consultationModes.size() <= 3 &&
+             data.availability is string && data.availability.size() <= 160 &&
+             data.contactHint is string && data.contactHint.size() <= 120 &&
+             data.status in ['PENDING', 'VERIFIED', 'SUSPENDED'] &&
+             data.active is bool &&
+             data.submittedByUid is string && data.submittedByUid.size() >= 1 && data.submittedByUid.size() <= 128 &&
+             data.verifiedByUid is string && data.verifiedByUid.size() <= 128 &&
+             data.assignedUid is string && data.assignedUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSoulCourse(data, courseId) {
+      return data.courseId is string && data.courseId == courseId &&
+             data.domain in [
+               'FAILURE_COMEBACK', 'EMOTIONAL_RELATIONSHIP', 'DEPRESSION_PURPOSE',
+               'ADDICTION_RECOVERY', 'SPIRITUAL_MORAL', 'FINANCIAL_HALAL', 'PERSONAL_GROWTH'
+             ] &&
+             data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 120 &&
+             data.titleBn is string && data.titleBn.size() >= 3 && data.titleBn.size() <= 160 &&
+             data.summaryEn is string && data.summaryEn.size() <= 500 &&
+             data.summaryBn is string && data.summaryBn.size() <= 600 &&
+             data.level in ['FOUNDATION', 'PRACTICE', 'MASTERY'] &&
+             data.estimatedMinutes is int && data.estimatedMinutes >= 5 && data.estimatedMinutes <= 600 &&
+             (!('youtubeUrl' in data) || isValidHttpsOrEmpty(data.youtubeUrl, 300)) &&
+             data.lessons is list && data.lessons.size() >= 1 && data.lessons.size() <= 30 &&
+             data.active is bool &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSoulLiveClass(data, classId) {
+      return data.classId is string && data.classId == classId &&
+             data.domain in [
+               'FAILURE_COMEBACK', 'EMOTIONAL_RELATIONSHIP', 'DEPRESSION_PURPOSE',
+               'ADDICTION_RECOVERY', 'SPIRITUAL_MORAL', 'FINANCIAL_HALAL', 'PERSONAL_GROWTH'
+             ] &&
+             data.titleEn is string && data.titleEn.size() >= 3 && data.titleEn.size() <= 120 &&
+             data.titleBn is string && data.titleBn.size() >= 3 && data.titleBn.size() <= 160 &&
+             data.descriptionEn is string && data.descriptionEn.size() <= 600 &&
+             data.descriptionBn is string && data.descriptionBn.size() <= 800 &&
+             data.instructorName is string && data.instructorName.size() >= 2 && data.instructorName.size() <= 100 &&
+             data.scholarId is string && data.scholarId.size() <= 128 &&
+             data.scheduledAtMillis is int && data.scheduledAtMillis >= 0 &&
+             data.durationMinutes is int && data.durationMinutes >= 5 && data.durationMinutes <= 360 &&
+             data.status in ['UPCOMING', 'LIVE', 'ENDED', 'CANCELLED'] &&
+             isValidHttpsOrEmpty(data.joinUrl, 400) &&
+             isValidHttpsOrEmpty(data.replayYoutubeUrl, 300) &&
+             data.active is bool &&
+             data.createdByUid is string && data.createdByUid.size() >= 1 && data.createdByUid.size() <= 128 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSoulSupportRequest(data, requestId) {
+      return data.requestId is string && data.requestId == requestId &&
+             data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.userDisplayName is string && data.userDisplayName.size() >= 1 && data.userDisplayName.size() <= 100 &&
+             data.useAnonymousAlias is bool &&
+             data.domain in [
+               'FAILURE_COMEBACK', 'EMOTIONAL_RELATIONSHIP', 'DEPRESSION_PURPOSE',
+               'ADDICTION_RECOVERY', 'SPIRITUAL_MORAL', 'FINANCIAL_HALAL', 'PERSONAL_GROWTH'
+             ] &&
+             data.scholarId is string && data.scholarId.size() <= 128 &&
+             data.scholarName is string && data.scholarName.size() <= 100 &&
+             data.assignedScholarUid is string && data.assignedScholarUid.size() <= 128 &&
+             data.unionLocationSummary is string && data.unionLocationSummary.size() <= 200 &&
+             data.preferredMode in ['ONLINE', 'PHONE', 'IN_PERSON'] &&
+             data.preferredTime is string && data.preferredTime.size() <= 120 &&
+             data.message is string && data.message.size() >= 10 && data.message.size() <= 1200 &&
+             data.consentToShare == true &&
+             data.urgencyLevel in ['NORMAL', 'HIGH', 'CRISIS_REFERRAL'] &&
+             data.status in ['OPEN', 'ASSIGNED', 'SCHEDULED', 'COMPLETED', 'CLOSED'] &&
+             data.adminOrScholarReply is string && data.adminOrScholarReply.size() <= 1200 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidSoulProgress(data, userId, courseId) {
+      return data.userId is string && data.userId == userId &&
+             data.courseId is string && data.courseId == courseId &&
+             data.completedLessonIds is list && data.completedLessonIds.size() <= 60 &&
+             data.reflectionNote is string && data.reflectionNote.size() <= 1000 &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isParentRequestParty(requestId) {
+      let parent = get(/databases/$(database)/documents/soul_support_requests/$(requestId)).data;
+      return isAdmin() ||
+             parent.userId == request.auth.uid ||
+             (parent.assignedScholarUid != '' && parent.assignedScholarUid == request.auth.uid);
+    }
+
+    match /soul_scholars/{scholarId} {
+      allow get: if isSignedIn() && isValidId(scholarId) && (
+                    isAdmin() ||
+                    existing().submittedByUid == request.auth.uid ||
+                    (existing().status == 'VERIFIED' && existing().active == true)
+                  );
+      allow list: if isSignedIn() && (
+                     isAdmin() ||
+                     resource.data.submittedByUid == request.auth.uid ||
+                     (resource.data.status == 'VERIFIED' && resource.data.active == true)
+                   );
+
+      allow create: if isSignedIn() && isValidId(scholarId) &&
+                       incoming().keys().hasAll([
+                         'scholarId', 'name', 'title', 'credentials', 'bio',
+                         'countryCode', 'countryName', 'division', 'district', 'upazila', 'unionName',
+                         'languages', 'domains', 'consultationModes', 'availability', 'contactHint',
+                         'status', 'active', 'submittedByUid', 'verifiedByUid', 'assignedUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'scholarId', 'name', 'title', 'credentials', 'bio',
+                         'countryCode', 'countryName', 'division', 'district', 'upazila', 'unionName',
+                         'address', 'phoneNumber', 'whatsappNumber', 'publicContactConsent',
+                         'languages', 'domains', 'consultationModes', 'availability', 'contactHint',
+                         'status', 'active', 'submittedByUid', 'verifiedByUid', 'assignedUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().submittedByUid == request.auth.uid &&
+                       (
+                         isAdmin() || (
+                           incoming().status == 'PENDING' &&
+                           incoming().active == false &&
+                           incoming().verifiedByUid == '' &&
+                           incoming().assignedUid == ''
+                         )
+                       ) &&
+                       isValidSoulScholar(incoming(), scholarId);
+
+      allow update: if isAdmin() && isValidId(scholarId) &&
+                       incoming().scholarId == existing().scholarId &&
+                       incoming().submittedByUid == existing().submittedByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSoulScholar(incoming(), scholarId);
+
+      allow delete: if isSignedIn() && isValidId(scholarId) && (
+                       isAdmin() ||
+                       (existing().submittedByUid == request.auth.uid && existing().status == 'PENDING')
+                     );
+    }
+
+    match /soul_courses/{courseId} {
+      allow get: if isSignedIn() && isValidId(courseId) && (isAdmin() || existing().active == true);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.active == true);
+
+      allow create: if isAdmin() && isValidId(courseId) &&
+                       incoming().keys().hasAll([
+                         'courseId', 'domain', 'titleEn', 'titleBn', 'summaryEn', 'summaryBn',
+                         'level', 'estimatedMinutes', 'lessons', 'active', 'createdByUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'courseId', 'domain', 'titleEn', 'titleBn', 'summaryEn', 'summaryBn',
+                         'level', 'estimatedMinutes', 'youtubeUrl', 'lessons', 'active', 'createdByUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       isValidSoulCourse(incoming(), courseId);
+
+      allow update: if isAdmin() && isValidId(courseId) &&
+                       incoming().courseId == existing().courseId &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSoulCourse(incoming(), courseId);
+
+      allow delete: if isAdmin() && isValidId(courseId);
+    }
+
+    match /soul_live_classes/{classId} {
+      allow get: if isSignedIn() && isValidId(classId) && (isAdmin() || existing().active == true);
+      allow list: if isSignedIn() && (isAdmin() || resource.data.active == true);
+
+      allow create: if isAdmin() && isValidId(classId) &&
+                       incoming().keys().hasAll([
+                         'classId', 'domain', 'titleEn', 'titleBn', 'descriptionEn', 'descriptionBn',
+                         'instructorName', 'scholarId', 'scheduledAtMillis', 'durationMinutes',
+                         'status', 'joinUrl', 'replayYoutubeUrl', 'active', 'createdByUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'classId', 'domain', 'titleEn', 'titleBn', 'descriptionEn', 'descriptionBn',
+                         'instructorName', 'scholarId', 'scheduledAtMillis', 'durationMinutes',
+                         'status', 'joinUrl', 'replayYoutubeUrl', 'active', 'createdByUid',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().createdByUid == request.auth.uid &&
+                       isValidSoulLiveClass(incoming(), classId);
+
+      allow update: if isAdmin() && isValidId(classId) &&
+                       incoming().classId == existing().classId &&
+                       incoming().createdByUid == existing().createdByUid &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSoulLiveClass(incoming(), classId);
+
+      allow delete: if isAdmin() && isValidId(classId);
+    }
+
+    match /soul_support_requests/{requestId} {
+      allow get: if isSignedIn() && isValidId(requestId) && (
+                    isAdmin() ||
+                    existing().userId == request.auth.uid ||
+                    (existing().assignedScholarUid != '' && existing().assignedScholarUid == request.auth.uid)
+                  );
+      allow list: if isSignedIn() && (
+                     isAdmin() ||
+                     resource.data.userId == request.auth.uid ||
+                     resource.data.assignedScholarUid == request.auth.uid
+                   );
+
+      allow create: if isSignedIn() && isValidId(requestId) &&
+                       incoming().keys().hasAll([
+                         'requestId', 'userId', 'userDisplayName', 'useAnonymousAlias',
+                         'domain', 'scholarId', 'scholarName', 'assignedScholarUid',
+                         'unionLocationSummary', 'preferredMode', 'preferredTime',
+                         'message', 'consentToShare', 'urgencyLevel', 'status',
+                         'adminOrScholarReply', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'requestId', 'userId', 'userDisplayName', 'useAnonymousAlias',
+                         'domain', 'scholarId', 'scholarName', 'assignedScholarUid',
+                         'unionLocationSummary', 'preferredMode', 'preferredTime',
+                         'message', 'consentToShare', 'urgencyLevel', 'status',
+                         'adminOrScholarReply', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().consentToShare == true &&
+                       incoming().status == 'OPEN' &&
+                       incoming().assignedScholarUid == '' &&
+                       incoming().adminOrScholarReply == '' &&
+                       isValidSoulSupportRequest(incoming(), requestId);
+
+      allow update: if isSignedIn() && isValidId(requestId) &&
+                       incoming().requestId == existing().requestId &&
+                       incoming().userId == existing().userId &&
+                       incoming().consentToShare == existing().consentToShare &&
+                       incoming().createdAt == existing().createdAt &&
+                       isValidSoulSupportRequest(incoming(), requestId) && (
+                         (
+                           isAdmin() &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'assignedScholarUid', 'scholarId', 'scholarName',
+                             'preferredTime', 'adminOrScholarReply', 'updatedAt'
+                           ])
+                         ) ||
+                         (
+                           existing().assignedScholarUid != '' &&
+                           existing().assignedScholarUid == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly([
+                             'status', 'preferredTime', 'adminOrScholarReply', 'updatedAt'
+                           ]) &&
+                           incoming().status in ['ASSIGNED', 'SCHEDULED', 'COMPLETED']
+                         ) ||
+                         (
+                           existing().userId == request.auth.uid &&
+                           incoming().diff(existing()).affectedKeys().hasOnly(['status', 'updatedAt']) &&
+                           incoming().status == 'CLOSED'
+                         )
+                       );
+
+      allow delete: if isSignedIn() && isValidId(requestId) && (
+                       isAdmin() || existing().userId == request.auth.uid
+                     );
+
+      match /messages/{messageId} {
+        allow get, list: if isSignedIn() && isValidId(requestId) && isParentRequestParty(requestId);
+        allow create: if isSignedIn() && isValidId(requestId) && isValidId(messageId) &&
+                         isParentRequestParty(requestId) &&
+                         incoming().keys().hasAll(['messageId', 'senderUid', 'senderRole', 'senderLabel', 'text', 'createdAt']) &&
+                         incoming().keys().hasOnly(['messageId', 'senderUid', 'senderRole', 'senderLabel', 'text', 'createdAt']) &&
+                         incoming().messageId == messageId &&
+                         incoming().senderUid == request.auth.uid &&
+                         incoming().senderLabel is string && incoming().senderLabel.size() >= 1 && incoming().senderLabel.size() <= 100 &&
+                         incoming().text is string && incoming().text.size() >= 1 && incoming().text.size() <= 1000 &&
+                         incoming().createdAt is timestamp && incoming().createdAt <= request.time &&
+                         (
+                           (incoming().senderRole == 'ADMIN' && isAdmin()) ||
+                           (incoming().senderRole == 'SCHOLAR' &&
+                             get(/databases/$(database)/documents/soul_support_requests/$(requestId)).data.assignedScholarUid == request.auth.uid) ||
+                           (incoming().senderRole == 'USER' &&
+                             get(/databases/$(database)/documents/soul_support_requests/$(requestId)).data.userId == request.auth.uid)
+                         );
+        allow update: if false;
+        allow delete: if isSignedIn() && isValidId(requestId) && (
+                         isAdmin() ||
+                         get(/databases/$(database)/documents/soul_support_requests/$(requestId)).data.userId == request.auth.uid
+                       );
+      }
+    }
+
+    match /users/{userId}/soul_progress/{courseId} {
+      allow get: if isOwner(userId) && isValidId(courseId);
+      allow list: if isOwner(userId);
+      allow create, update: if isOwner(userId) && isValidId(courseId) &&
+                               incoming().keys().hasAll(['userId', 'courseId', 'completedLessonIds', 'reflectionNote', 'updatedAt']) &&
+                               incoming().keys().hasOnly(['userId', 'courseId', 'completedLessonIds', 'reflectionNote', 'updatedAt']) &&
+                               isValidSoulProgress(incoming(), userId, courseId);
+      allow delete: if isOwner(userId) && isValidId(courseId);
+    }
   }
 }

@@ -264,7 +264,8 @@ class MainActivity : ComponentActivity() {
             Routes.AP_HIF_HUB,
             Routes.OMNISHIELD_XDR,
             Routes.EXAM_OS,
-            Routes.SENTINEL_SHIELD_PRO
+            Routes.SENTINEL_SHIELD_PRO,
+            Routes.UNSTOPPABLE_SOUL
         )
 
         internal fun sanitizeStartRoute(rawRoute: String?): String? {
@@ -333,7 +334,7 @@ fun HikmatixAuthRoot(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color(0xFF05080E))
+            .background(androidx.compose.ui.graphics.Color(0xFF061B19))
     ) {
         var storageReady by remember {
             mutableStateOf((context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false)
@@ -361,7 +362,7 @@ fun HikmatixAuthRoot(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color(0xFF05080E)),
+                    .background(androidx.compose.ui.graphics.Color(0xFF061B19)),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -661,7 +662,7 @@ fun HikmatixMainApp(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color(0xFF05080E))
+                    .background(androidx.compose.ui.graphics.Color(0xFF061B19))
                     .testTag("seamless_entry_gate")
             )
         }
@@ -826,6 +827,7 @@ fun HikmatixMainApp(
                             onOpenParentalControl = { navController.navigate(Routes.PARENTAL_CONTROL) },
                             onOpenCampusControl = { navController.navigate(Routes.CAMPUS_CONTROL) },
                             onOpenHopeCenter = { navController.navigate(Routes.HOPE_CENTER) },
+                            onOpenUnstoppableSoul = { navController.navigate(Routes.UNSTOPPABLE_SOUL) },
                             onOpenActivationGuide = { navController.navigate(Routes.ACTIVATION_GUIDE) },
                             onOpenWeeklyReport = { navController.navigate(Routes.WEEKLY_REPORT) },
                             onOpenOfflineShield = { navController.navigate(Routes.OFFLINE_SHIELD) },
@@ -972,6 +974,7 @@ fun HikmatixMainApp(
                                     onOpenParentalControl = { navController.navigate(Routes.PARENTAL_CONTROL) },
                                     onOpenCampusControl = { navController.navigate(Routes.CAMPUS_CONTROL) },
                                     onOpenApHifHub = { navController.navigate(Routes.AP_HIF_HUB) },
+                                    onOpenUnstoppableSoulAdmin = { navController.navigate(Routes.UNSTOPPABLE_SOUL_ADMIN) },
                                     onRecordQaException = adminViewModel::recordQaException,
                                     onBack = { navController.popBackStack() }
                                 )
@@ -1551,6 +1554,182 @@ fun HikmatixMainApp(
                             customBlockedDomains = settings.globalBlockedDomains + settings.expandedBlockedCategoryDomains,
                             onBack = { navController.popBackStack() }
                         )
+                    }
+
+                    composable(Routes.UNSTOPPABLE_SOUL) {
+                        val soulCtx = LocalContext.current
+                        val soulVm: com.example.soul.SoulViewModel = viewModel(
+                            key = "soul_${currentUser.uid}",
+                            factory = viewModelFactory {
+                                initializer {
+                                    com.example.soul.SoulViewModel.create(
+                                        context = soulCtx,
+                                        userId = currentUser.uid,
+                                        isAdmin = isAdmin
+                                    )
+                                }
+                            }
+                        )
+                        val soulState by soulVm.uiState.collectAsStateWithLifecycle()
+                        com.example.soul.ui.UnstoppableSoulScreen(
+                            language = settings.language,
+                            isAdmin = isAdmin,
+                            uiState = soulState,
+                            onToggleLesson = soulVm::toggleLessonComplete,
+                            onSaveReflection = soulVm::saveReflectionNote,
+                            onSubmitScholarApplication = { payload, onDone ->
+                                soulVm.submitScholarApplication(
+                                    name = payload.name,
+                                    title = payload.title,
+                                    credentials = payload.credentials,
+                                    bio = payload.bio,
+                                    countryCode = payload.countryCode,
+                                    countryName = payload.countryName,
+                                    division = payload.division,
+                                    district = payload.district,
+                                    upazila = payload.upazila,
+                                    unionName = payload.unionName,
+                                    address = payload.address,
+                                    phoneNumber = payload.phoneNumber,
+                                    whatsappNumber = payload.whatsappNumber,
+                                    publicContactConsent = payload.publicContactConsent,
+                                    languages = payload.languages,
+                                    domains = payload.domains,
+                                    modes = payload.modes,
+                                    availability = payload.availability,
+                                    contactHint = payload.contactHint,
+                                    assignedUid = "",
+                                    verifyImmediatelyAsAdmin = false,
+                                    onDone = onDone
+                                )
+                            },
+                            onDismissStatus = soulVm::clearStatus,
+                            onOpenAdminPanel = {
+                                if (isAdmin) navController.navigate(Routes.UNSTOPPABLE_SOUL_ADMIN)
+                            },
+                            onBack = { navController.popBackStack() }
+                        )
+                    }
+
+                    composable(Routes.UNSTOPPABLE_SOUL_ADMIN) {
+                        if (isAdmin) {
+                            val soulCtx = LocalContext.current
+                            val soulVm: com.example.soul.SoulViewModel = viewModel(
+                                key = "soul_${currentUser.uid}",
+                                factory = viewModelFactory {
+                                    initializer {
+                                        com.example.soul.SoulViewModel.create(
+                                            context = soulCtx,
+                                            userId = currentUser.uid,
+                                            isAdmin = true
+                                        )
+                                    }
+                                }
+                            )
+                            val soulState by soulVm.uiState.collectAsStateWithLifecycle()
+                            com.example.soul.ui.UnstoppableSoulAdminScreen(
+                                uiState = soulState,
+                                onCreateVerifiedScholar = { payload, onDone ->
+                                    soulVm.submitScholarApplication(
+                                        name = payload.name,
+                                        title = payload.title,
+                                        credentials = payload.credentials,
+                                        bio = payload.bio,
+                                        countryCode = payload.countryCode,
+                                        countryName = payload.countryName,
+                                        division = payload.division,
+                                        district = payload.district,
+                                        upazila = payload.upazila,
+                                        unionName = payload.unionName,
+                                        address = payload.address,
+                                        phoneNumber = payload.phoneNumber,
+                                        whatsappNumber = payload.whatsappNumber,
+                                        publicContactConsent = payload.publicContactConsent,
+                                        languages = payload.languages,
+                                        domains = payload.domains,
+                                        modes = payload.modes,
+                                        availability = payload.availability,
+                                        contactHint = payload.contactHint,
+                                        assignedUid = "",
+                                        verifyImmediatelyAsAdmin = true,
+                                        onDone = onDone
+                                    )
+                                },
+                                onEditScholar = { scholarId, payload, onDone ->
+                                    soulVm.adminUpdateScholarDetails(
+                                        scholarId = scholarId,
+                                        name = payload.name,
+                                        title = payload.title,
+                                        credentials = payload.credentials,
+                                        bio = payload.bio,
+                                        countryCode = payload.countryCode,
+                                        countryName = payload.countryName,
+                                        division = payload.division,
+                                        district = payload.district,
+                                        upazila = payload.upazila,
+                                        unionName = payload.unionName,
+                                        address = payload.address,
+                                        phoneNumber = payload.phoneNumber,
+                                        whatsappNumber = payload.whatsappNumber,
+                                        publicContactConsent = payload.publicContactConsent,
+                                        languages = payload.languages,
+                                        domains = payload.domains,
+                                        modes = payload.modes,
+                                        availability = payload.availability,
+                                        contactHint = payload.contactHint,
+                                        assignedUid = "",
+                                        onDone = onDone
+                                    )
+                                },
+                                onUpdateScholarStatus = soulVm::adminUpdateScholarStatus,
+                                onDeleteScholar = soulVm::adminDeleteScholar,
+                                onSaveCourse = { payload, onDone ->
+                                    soulVm.adminSaveCourse(
+                                        existingCourseId = payload.existingCourseId,
+                                        domain = payload.domain,
+                                        titleEn = payload.titleEn,
+                                        titleBn = payload.titleBn,
+                                        summaryEn = payload.summaryEn,
+                                        summaryBn = payload.summaryBn,
+                                        level = payload.level,
+                                        estimatedMinutes = payload.estimatedMinutes,
+                                        youtubeUrl = payload.youtubeUrl,
+                                        lessons = payload.lessons,
+                                        active = payload.active,
+                                        onDone = onDone
+                                    )
+                                },
+                                onToggleCourseActive = soulVm::adminToggleCourseActive,
+                                onDeleteCourse = soulVm::adminDeleteCourse,
+                                onSaveLiveClass = { payload, onDone ->
+                                    soulVm.adminSaveLiveClass(
+                                        existingClassId = payload.existingClassId,
+                                        domain = payload.domain,
+                                        titleEn = payload.titleEn,
+                                        titleBn = payload.titleBn,
+                                        descriptionEn = payload.descriptionEn,
+                                        descriptionBn = payload.descriptionBn,
+                                        instructorName = payload.instructorName,
+                                        scholarId = payload.scholarId,
+                                        scheduledAtMillis = payload.scheduledAtMillis,
+                                        durationMinutes = payload.durationMinutes,
+                                        status = payload.status,
+                                        joinUrl = payload.joinUrl,
+                                        replayYoutubeUrl = payload.replayYoutubeUrl,
+                                        active = payload.active,
+                                        onDone = onDone
+                                    )
+                                },
+                                onUpdateLiveClassStatus = soulVm::adminUpdateLiveClassStatus,
+                                onDeleteLiveClass = soulVm::adminDeleteLiveClass,
+                                onDismissStatus = soulVm::clearStatus,
+                                onBack = { navController.popBackStack() }
+                            )
+                        } else {
+                            LaunchedEffect(Unit) {
+                                navController.popBackStack()
+                            }
+                        }
                     }
                 }
             }

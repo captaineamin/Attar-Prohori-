@@ -1,18 +1,17 @@
 package com.example.ui.auth
 
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -34,8 +33,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Alarm
 import androidx.compose.material.icons.rounded.AutoAwesome
-import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Lock
 import androidx.compose.material.icons.rounded.MenuBook
 import androidx.compose.material.icons.rounded.School
@@ -70,50 +67,39 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.credentials.CredentialManager
 import com.example.R
-import com.example.ui.theme.AlertRed
-import com.example.ui.theme.AlertRedBg
+import com.example.i18n.LocalAppStrings
 import com.example.ui.theme.AmberGold
-import com.example.ui.theme.AmberGoldSoft
-import com.example.ui.theme.BorderLight
 import com.example.ui.theme.DeepEmerald
-import com.example.ui.theme.EmeraldLightBg
 import com.example.ui.theme.GoldCrest
 import com.example.ui.theme.GuardGreen
-import com.example.ui.theme.InkPrimary
-import com.example.ui.theme.InkSecondary
-import com.example.ui.theme.NeonBlueSoft
 import com.example.ui.theme.PureWhite
-import com.example.ui.theme.SurfaceCard
-import com.example.ui.theme.SurfaceSoft
-import com.example.ui.theme.SurfaceWhite
 import com.google.firebase.auth.FirebaseUser
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 private data class ShowcaseSlide(
-    val shortTab: String,
     val imageRes: Int,
     val badge: String,
     val title: String,
     val subtitle: String,
     val icon: ImageVector,
-    val accentTint: Color,
-    val pills: List<String>
+    val accent: Color
 )
 
-@OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun AuthScreen(
     onAuthSuccess: () -> Unit,
     onAuthSuccessWithUser: (FirebaseUser) -> Unit = { onAuthSuccess() }
 ) {
     val context = LocalContext.current
+    val strings = LocalAppStrings.current
+    val cs = MaterialTheme.colorScheme
     val scope = rememberCoroutineScope()
     val scrollState = rememberScrollState()
     val credentialManager = remember(context) {
@@ -143,109 +129,57 @@ fun AuthScreen(
                 onAuthSuccessWithUser(user)
             }
         )
-        // Safety timeout so older, offline, or non-GMS devices never stay stuck on a loading gate.
+        // Safety timeout so offline or non-GMS devices never stay busy.
         delay(1_800L)
         isCheckingAuto = false
-    }
-
-    LaunchedEffect(errorMessage, isCheckingAuto, isSigningIn) {
-        if (errorMessage != null && !isCheckingAuto && !isSigningIn) {
-            scrollState.animateScrollTo(scrollState.maxValue)
-        }
-    }
-
-    if (isCheckingAuto) {
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color(0xFF040D10))
-                .testTag("seamless_auth_gate"),
-            contentAlignment = Alignment.Center
-        ) {
-            Column(
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(12.dp)
-            ) {
-                CircularProgressIndicator(
-                    color = GoldCrest,
-                    strokeWidth = 3.dp,
-                    modifier = Modifier.size(32.dp)
-                )
-                Text(
-                    text = com.example.i18n.LocalAppStrings.current.authPreparing,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = Color.White.copy(alpha = 0.8f)
-                )
-            }
-        }
-        return
     }
 
     val slides = remember {
         listOf(
             ShowcaseSlide(
-                shortTab = "Shield Pro",
-                imageRes = R.drawable.img_auth_hero_showcase,
-                badge = "CYBERSECURITY & ZERO-DAY AI",
-                title = "Sentinel Shield Pro & XDR",
-                subtitle = "On-device Welford behavioral AI, Trie DNS sinkhole, zero-click URL & file sandbox, EXIF scrubber, 30s clipboard wipe, and Wi-Fi LAN guard.",
-                icon = Icons.Rounded.Security,
-                accentTint = Color(0xFF10B981),
-                pills = listOf("Zero-Day AI", "Trie DNS", "File Sandbox", "EXIF Scrubber", "LAN Guard")
-            ),
-            ShowcaseSlide(
-                shortTab = "Exam OS",
-                imageRes = R.drawable.img_auth_focus_study,
-                badge = "100% OFFLINE B2B EXAM ENGINE",
-                title = "SOLDIER Exam OS",
-                subtitle = "Run digital exams in schools, colleges & coaching centers with zero internet — AutoMap, adaptive templates, AES-256 QR pairing & instant merit PDF.",
-                icon = Icons.Rounded.MenuBook,
-                accentTint = Color(0xFF38BDF8),
-                pills = listOf("100% Offline", "AutoMap", "ATLE Templates", "AES-256 QR", "Merit PDF")
-            ),
-            ShowcaseSlide(
-                shortTab = "Self-Control",
-                imageRes = R.drawable.img_auth_hero_showcase,
-                badge = "SHIELD & SELF-CONTROL",
-                title = "Total Digital Discipline",
-                subtitle = "Automatically block harmful domains, distracting apps, Reels & Shorts, visual triggers, and unauthorized uninstalls — even offline.",
-                icon = Icons.Rounded.Shield,
-                accentTint = Color(0xFF10B981),
-                pills = listOf("App Block", "Reels Guard", "Visual Shield", "Uninstall Lock")
-            ),
-            ShowcaseSlide(
-                shortTab = "Focus & Alarm",
-                imageRes = R.drawable.img_auth_focus_study,
-                badge = "FOCUS, ALARM & ANALYTICS",
-                title = "Deep Focus & Smart Alarm",
-                subtitle = "Custom Sanctuary timers, Math/QR wake-up alarms, YouTube Study Mode, and live screen-time & productivity infographics.",
-                icon = Icons.Rounded.Alarm,
-                accentTint = Color(0xFFE7BC62),
-                pills = listOf("Focus Room", "Math/QR Alarm", "YouTube Study", "Usage Analytics")
-            ),
-            ShowcaseSlide(
-                shortTab = "Campus & Hope",
                 imageRes = R.drawable.img_auth_campus_control,
-                badge = "INSTITUTIONS, FAMILY & WELLNESS",
-                title = "Campus, Parent & Wellness",
-                subtitle = "School/Madrasa admin policy locks, night curfew, parental controls, offline Hope & Motivation library, and daily discipline streaks.",
-                icon = Icons.Rounded.School,
-                accentTint = Color(0xFF34D399),
-                pills = listOf("Campus Admin", "Parent Mode", "Night Curfew", "Hope Center")
+                badge = "UNSTOPPABLE SOUL",
+                title = "Courses, Live & Local Scholars",
+                subtitle = "YouTube video courses, live classes, and direct Call or WhatsApp access to verified local scholars.",
+                icon = Icons.Rounded.AutoAwesome,
+                accent = DeepEmerald
+            ),
+            ShowcaseSlide(
+                imageRes = R.drawable.img_auth_hero_showcase,
+                badge = "SENTINEL SHIELD PRO",
+                title = "Total Protection & Digital Control",
+                subtitle = "Block harmful domains, distracting apps, Shorts & Reels, and unauthorized uninstalls offline.",
+                icon = Icons.Rounded.Security,
+                accent = GuardGreen
+            ),
+            ShowcaseSlide(
+                imageRes = R.drawable.img_auth_focus_study,
+                badge = "OFFLINE EXAM OS",
+                title = "Exam Engine & Campus Tools",
+                subtitle = "Run offline digital exams, AES-256 QR pairing, merit PDFs, and institution policies anywhere.",
+                icon = Icons.Rounded.MenuBook,
+                accent = Color(0xFF0EA5E9)
+            ),
+            ShowcaseSlide(
+                imageRes = R.drawable.img_auth_focus_study,
+                badge = "DISCIPLINE & ROUTINE",
+                title = "Deep Focus & Smart Alarm",
+                subtitle = "Custom focus timers, Math/QR wake-up alarms, YouTube Study Mode, and screen-time insights.",
+                icon = Icons.Rounded.Alarm,
+                accent = AmberGold
             )
         )
     }
 
     val pagerState = rememberPagerState(pageCount = { slides.size })
-    // Pause auto-scroll during sign-in, when showing an error/notice, or while the user is swiping
     LaunchedEffect(pagerState, isSigningIn, errorMessage) {
         if (isSigningIn || errorMessage != null) return@LaunchedEffect
         while (true) {
-            delay(4600L)
+            delay(4400L)
             if (!pagerState.isScrollInProgress) {
                 pagerState.animateScrollToPage(
                     page = (pagerState.currentPage + 1) % slides.size,
-                    animationSpec = tween(durationMillis = 480)
+                    animationSpec = tween(durationMillis = 420)
                 )
             }
         }
@@ -273,7 +207,7 @@ fun AuthScreen(
             onAuthCancelled = {
                 isSigningIn = false
                 isSoftNotice = true
-                errorMessage = "Sign-in was not completed. Please tap Continue with Google to try again."
+                errorMessage = "Sign-in was not completed. Tap Continue with Google to try again."
             },
             onAuthSuccessWithUser = { user ->
                 isSigningIn = false
@@ -284,407 +218,143 @@ fun AuthScreen(
         )
     }
 
+    // Subtle branded backdrop matching app theme (eliminates harsh black flash when intro fades out)
     BoxWithConstraints(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceWhite)
+            .background(
+                Brush.verticalGradient(
+                    colors = listOf(
+                        cs.background,
+                        cs.surfaceVariant.copy(alpha = 0.25f),
+                        cs.background
+                    )
+                )
+            )
             .safeDrawingPadding()
     ) {
-        val isWideScreen = maxWidth >= 720.dp
+        val isWide = maxWidth >= 720.dp
+        val isCompactHeight = maxHeight < 680.dp
 
-        if (isWideScreen) {
+        if (isWide) {
+            // Balanced 2-column layout for tablets, foldables & landscape screens
             Row(
                 modifier = Modifier
                     .fillMaxSize()
-                    .widthIn(max = 1140.dp)
+                    .widthIn(max = 980.dp)
                     .align(Alignment.Center)
-                    .padding(horizontal = 28.dp, vertical = 20.dp),
-                horizontalArrangement = Arrangement.spacedBy(28.dp),
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                horizontalArrangement = Arrangement.spacedBy(32.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(
-                    modifier = Modifier
-                        .weight(1.15f)
-                        .verticalScroll(scrollState),
+                    modifier = Modifier.weight(1.1f),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
-                    PillarSelectorStrip(slides = slides, pagerState = pagerState, scope = scope)
-                    ShowcaseCarouselCard(
+                    CompactShowcaseCarousel(
                         slides = slides,
                         pagerState = pagerState,
-                        scope = scope,
                         heroHeight = 250.dp
                     )
-                    PlatformSupportStrip()
+                    CompactCarouselDots(
+                        count = slides.size,
+                        current = pagerState.currentPage,
+                        onSelect = { idx -> scope.launch { pagerState.animateScrollToPage(idx) } }
+                    )
                 }
 
-                Column(
-                    modifier = Modifier
-                        .weight(0.85f)
-                        .verticalScroll(rememberScrollState()),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
+                Surface(
+                    modifier = Modifier.weight(0.9f),
+                    shape = RoundedCornerShape(28.dp),
+                    color = cs.surface,
+                    border = BorderStroke(1.dp, cs.outlineVariant),
+                    shadowElevation = 2.dp
                 ) {
-                    BrandHeaderRow()
-                    AllModulesHighlightCard(
-                        slides = slides,
-                        activeIndex = pagerState.currentPage,
-                        onSelectSlide = { idx ->
-                            scope.launch {
-                                pagerState.animateScrollToPage(idx, animationSpec = tween(360))
-                            }
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 24.dp, vertical = 28.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(18.dp)
+                    ) {
+                        AuthBrandHeader(tagline = strings.tagline)
+                        AuthTrustRow()
+                        errorMessage?.let { msg ->
+                            AuthNoticeBanner(message = msg, isSoft = isSoftNotice)
                         }
-                    )
-                    TrustSummaryStrip()
-                    ErrorBannerIfPresent(errorMessage = errorMessage, isSoftNotice = isSoftNotice)
-                    GoogleSignInButton(
-                        isSigningIn = isSigningIn,
-                        hasError = errorMessage != null,
-                        onClick = onSignInClick
-                    )
-                    SignInPrivacyFootnote()
+                        GoogleSignInCta(
+                            isBusy = isSigningIn,
+                            isCheckingSession = isCheckingAuto && !isSigningIn,
+                            label = if (isSigningIn) strings.authSigningIn else "Continue with Google",
+                            onClick = onSignInClick
+                        )
+                        AuthPrivacyFootnote()
+                    }
                 }
             }
         } else {
-            Box(
+            // Crisp single-viewport mobile layout (no sprawling stack or awkward scrolling)
+            Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                contentAlignment = Alignment.Center
+                    .widthIn(max = 460.dp)
+                    .align(Alignment.Center)
+                    .verticalScroll(scrollState)
+                    .padding(horizontal = 20.dp, vertical = if (isCompactHeight) 14.dp else 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween
             ) {
+                AuthBrandHeader(
+                    tagline = strings.tagline,
+                    compact = isCompactHeight
+                )
+
+                Spacer(modifier = Modifier.height(if (isCompactHeight) 14.dp else 22.dp))
+
                 Column(
-                    modifier = Modifier
-                        .widthIn(max = 520.dp)
-                        .fillMaxWidth()
-                        .verticalScroll(scrollState),
+                    modifier = Modifier.fillMaxWidth(),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(12.dp)
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
                 ) {
-                    BrandHeaderRow()
-                    PlatformSupportStrip()
-                    PillarSelectorStrip(slides = slides, pagerState = pagerState, scope = scope)
-                    ShowcaseCarouselCard(
+                    CompactShowcaseCarousel(
                         slides = slides,
                         pagerState = pagerState,
-                        scope = scope,
-                        heroHeight = 200.dp
+                        heroHeight = if (isCompactHeight) 136.dp else 172.dp
                     )
-                    AllModulesCompactSummary()
-                    TrustSummaryStrip()
-                    ErrorBannerIfPresent(errorMessage = errorMessage, isSoftNotice = isSoftNotice)
-                    GoogleSignInButton(
-                        isSigningIn = isSigningIn,
-                        hasError = errorMessage != null,
-                        onClick = onSignInClick
+                    CompactCarouselDots(
+                        count = slides.size,
+                        current = pagerState.currentPage,
+                        onSelect = { idx -> scope.launch { pagerState.animateScrollToPage(idx) } }
                     )
-                    SignInPrivacyFootnote()
                 }
-            }
-        }
-    }
-}
 
-@Composable
-private fun BrandHeaderRow() {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.Center
-    ) {
-        Surface(
-            shape = RoundedCornerShape(14.dp),
-            color = Color(0xFF072A23),
-            border = BorderStroke(1.2.dp, Color(0xFFE6B95C).copy(alpha = 0.78f)),
-            modifier = Modifier
-                .size(48.dp)
-                .testTag("auth_shield_logo")
-        ) {
-            Image(
-                painter = painterResource(id = R.drawable.img_attar_logo_v2),
-                contentDescription = "SOLDIER Logo",
-                contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxSize()
-            )
-        }
-        Spacer(modifier = Modifier.width(12.dp))
-        Column {
-            Text(
-                text = com.example.i18n.LocalAppStrings.current.appName,
-                style = MaterialTheme.typography.titleLarge.copy(
-                    fontWeight = FontWeight.Black,
-                    letterSpacing = 2.6.sp
-                ),
-                color = InkPrimary
-            )
-            Text(
-                text = "Unstoppable Soul.",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    letterSpacing = 0.25.sp,
-                    fontWeight = FontWeight.SemiBold
-                ),
-                color = DeepEmerald
-            )
-        }
-    }
-}
+                Spacer(modifier = Modifier.weight(1f, fill = true).height(if (isCompactHeight) 16.dp else 24.dp))
 
-@Composable
-private fun PlatformSupportStrip() {
-    Surface(
-        shape = RoundedCornerShape(999.dp),
-        color = EmeraldLightBg,
-        border = BorderStroke(1.dp, DeepEmerald.copy(alpha = 0.24f)),
-        modifier = Modifier.testTag("soldier_platform_badge")
-    ) {
-        Text(
-            text = "ANDROID  •  iOS  •  macOS  •  WINDOWS  •  LINUX",
-            style = MaterialTheme.typography.labelSmall.copy(
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.9.sp
-            ),
-            color = DeepEmerald,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 5.dp)
-        )
-    }
-}
-
-@Composable
-private fun PillarSelectorStrip(
-    slides: List<ShowcaseSlide>,
-    pagerState: PagerState,
-    scope: CoroutineScope
-) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        slides.forEachIndexed { index, slide ->
-            val selected = pagerState.currentPage == index
-            Surface(
-                onClick = {
-                    scope.launch {
-                        pagerState.animateScrollToPage(
-                            page = index,
-                            animationSpec = tween(durationMillis = 360)
-                        )
-                    }
-                },
-                shape = RoundedCornerShape(999.dp),
-                color = if (selected) DeepEmerald else SurfaceSoft,
-                border = BorderStroke(
-                    1.dp,
-                    if (selected) GoldCrest.copy(alpha = 0.72f) else BorderLight
-                ),
-                modifier = Modifier
-                    .minimumInteractiveComponentSize()
-                    .height(48.dp)
-                    .testTag("auth_pillar_chip_$index")
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                    modifier = Modifier.padding(horizontal = 14.dp)
+                Surface(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(24.dp),
+                    color = cs.surface,
+                    border = BorderStroke(1.dp, cs.outlineVariant)
                 ) {
-                    Icon(
-                        imageVector = slide.icon,
-                        contentDescription = slide.shortTab,
-                        tint = if (selected) GoldCrest else DeepEmerald,
-                        modifier = Modifier.size(16.dp)
-                    )
-                    Text(
-                        text = slide.shortTab,
-                        style = MaterialTheme.typography.labelMedium.copy(
-                            fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold
-                        ),
-                        color = if (selected) PureWhite else InkPrimary,
-                        maxLines = 1
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun ShowcaseCarouselCard(
-    slides: List<ShowcaseSlide>,
-    pagerState: PagerState,
-    scope: CoroutineScope,
-    heroHeight: androidx.compose.ui.unit.Dp
-) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(26.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 4.dp
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(26.dp))
-        ) {
-            HorizontalPager(
-                state = pagerState,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(topStart = 26.dp, topEnd = 26.dp))
-            ) { page ->
-                val slide = slides[page]
-                Column(modifier = Modifier.fillMaxWidth()) {
-                    Box(
+                    Column(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(heroHeight)
+                            .padding(horizontal = 16.dp, vertical = 16.dp)
+                            .animateContentSize(),
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Image(
-                            painter = painterResource(id = slide.imageRes),
-                            contentDescription = slide.title,
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            Color.Black.copy(alpha = 0.28f),
-                                            Color.Black.copy(alpha = 0.08f),
-                                            Color(0xDE041511)
-                                        )
-                                    )
-                                )
-                        )
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xD0061813),
-                            border = BorderStroke(1.dp, GoldCrest.copy(alpha = 0.68f)),
-                            modifier = Modifier
-                                .align(Alignment.TopStart)
-                                .padding(12.dp)
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(5.dp),
-                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                            ) {
-                                Icon(
-                                    imageVector = slide.icon,
-                                    contentDescription = null,
-                                    tint = GoldCrest,
-                                    modifier = Modifier.size(13.dp)
-                                )
-                                Text(
-                                    text = slide.badge,
-                                    style = MaterialTheme.typography.labelSmall.copy(
-                                        fontWeight = FontWeight.Bold,
-                                        fontSize = 10.sp
-                                    ),
-                                    color = GoldCrest
-                                )
-                            }
+                        AuthTrustRow()
+                        errorMessage?.let { msg ->
+                            AuthNoticeBanner(message = msg, isSoft = isSoftNotice)
                         }
-
-                        Surface(
-                            shape = RoundedCornerShape(999.dp),
-                            color = Color(0xB8061813),
-                            modifier = Modifier
-                                .align(Alignment.TopEnd)
-                                .padding(12.dp)
-                        ) {
-                            Text(
-                                text = "${page + 1} / ${slides.size}",
-                                style = MaterialTheme.typography.labelSmall.copy(
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = 10.sp
-                                ),
-                                color = Color.White,
-                                modifier = Modifier.padding(horizontal = 9.dp, vertical = 4.dp)
-                            )
-                        }
-
-                        Text(
-                            text = slide.title,
-                            style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
-                            color = Color.White,
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .padding(14.dp)
+                        GoogleSignInCta(
+                            isBusy = isSigningIn,
+                            isCheckingSession = isCheckingAuto && !isSigningIn,
+                            label = if (isSigningIn) strings.authSigningIn else "Continue with Google",
+                            onClick = onSignInClick
                         )
-                    }
-
-                    Column(
-                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 12.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Text(
-                            text = slide.subtitle,
-                            style = MaterialTheme.typography.bodySmall.copy(lineHeight = 19.sp),
-                            color = InkSecondary
-                        )
-                        FlowRow(
-                            horizontalArrangement = Arrangement.spacedBy(6.dp),
-                            verticalArrangement = Arrangement.spacedBy(6.dp)
-                        ) {
-                            slide.pills.forEach { pill ->
-                                Surface(
-                                    shape = RoundedCornerShape(999.dp),
-                                    color = EmeraldLightBg,
-                                    border = BorderStroke(1.dp, DeepEmerald.copy(alpha = 0.22f))
-                                ) {
-                                    Text(
-                                        text = pill,
-                                        style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-                                        color = DeepEmerald,
-                                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
-                                    )
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-
-            // Smooth Clickable Carousel Indicator Dots (48dp touch targets)
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(bottom = 4.dp),
-                horizontalArrangement = Arrangement.Center,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                repeat(slides.size) { index ->
-                    val selected = pagerState.currentPage == index
-                    Box(
-                        modifier = Modifier
-                            .minimumInteractiveComponentSize()
-                            .clip(CircleShape)
-                            .clickable {
-                                scope.launch {
-                                    pagerState.animateScrollToPage(
-                                        page = index,
-                                        animationSpec = tween(durationMillis = 360)
-                                    )
-                                }
-                            }
-                            .padding(horizontal = 5.dp, vertical = 12.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .height(7.dp)
-                                .width(if (selected) 24.dp else 7.dp)
-                                .animateContentSize()
-                                .clip(CircleShape)
-                                .background(if (selected) DeepEmerald else InkSecondary.copy(alpha = 0.30f))
-                        )
+                        AuthPrivacyFootnote()
                     }
                 }
             }
@@ -693,178 +363,187 @@ private fun ShowcaseCarouselCard(
 }
 
 @Composable
-private fun AllModulesHighlightCard(
-    slides: List<ShowcaseSlide>,
-    activeIndex: Int,
-    onSelectSlide: (Int) -> Unit
+private fun AuthBrandHeader(
+    tagline: String,
+    compact: Boolean = false
 ) {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = SurfaceSoft,
-        border = BorderStroke(1.dp, BorderLight)
+    val cs = MaterialTheme.colorScheme
+    Column(
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.spacedBy(if (compact) 6.dp else 8.dp)
     ) {
-        Column(
-            modifier = Modifier.padding(14.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
-        ) {
-            Text(
-                text = "EVERYTHING INCLUDED IN SOLDIER",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = 1.1.sp,
-                    fontSize = 10.sp
-                ),
-                color = DeepEmerald
-            )
-            slides.forEachIndexed { idx, slide ->
-                val isSelected = idx == activeIndex
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp))
-                        .background(if (isSelected) EmeraldLightBg else Color.Transparent)
-                        .clickable { onSelectSlide(idx) }
-                        .padding(horizontal = 10.dp, vertical = 8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = slide.icon,
-                        contentDescription = null,
-                        tint = DeepEmerald,
-                        modifier = Modifier.size(18.dp)
+        Box(
+            modifier = Modifier
+                .size(if (compact) 52.dp else 62.dp)
+                .clip(RoundedCornerShape(18.dp))
+                .background(
+                    Brush.linearGradient(
+                        listOf(Color(0xFF064E3B), DeepEmerald, Color(0xFF042F2E))
                     )
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text(
-                            text = slide.title,
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = InkPrimary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                        Text(
-                            text = slide.pills.joinToString(" • "),
-                            style = MaterialTheme.typography.labelSmall,
-                            color = InkSecondary,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis
-                        )
-                    }
-                    Icon(
-                        imageVector = Icons.Rounded.CheckCircle,
-                        contentDescription = null,
-                        tint = if (isSelected) DeepEmerald else GuardGreen.copy(alpha = 0.5f),
-                        modifier = Modifier.size(16.dp)
-                    )
-                }
-            }
-        }
-    }
-}
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun AllModulesCompactSummary() {
-    Surface(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, BorderLight)
-    ) {
-        Column(
-            modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(8.dp)
+                )
+                .testTag("auth_shield_logo"),
+            contentAlignment = Alignment.Center
         ) {
-            Text(
-                text = "ALL-IN-ONE SECURITY & EDUCATION SUITE",
-                style = MaterialTheme.typography.labelSmall.copy(
-                    fontWeight = FontWeight.Bold,
-                    fontSize = 10.sp,
-                    letterSpacing = 0.8.sp
-                ),
-                color = DeepEmerald
+            Icon(
+                imageVector = Icons.Rounded.Shield,
+                contentDescription = "SOLDIER emblem",
+                tint = GoldCrest,
+                modifier = Modifier.size(if (compact) 28.dp else 34.dp)
             )
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                SuiteBullet("Sentinel Shield Pro")
-                SuiteBullet("SOLDIER Exam OS")
-                SuiteBullet("Zero-Day AI Firewall")
-                SuiteBullet("Focus & Smart Alarm")
-                SuiteBullet("Campus & Parent Lock")
-                SuiteBullet("Hope & Wellness")
-            }
         }
-    }
-}
-
-@Composable
-private fun SuiteBullet(text: String) {
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(5.dp)
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.CheckCircle,
-            contentDescription = null,
-            tint = GuardGreen,
-            modifier = Modifier.size(14.dp)
+        Text(
+            text = "SOLDIER",
+            style = (if (compact) MaterialTheme.typography.headlineMedium else MaterialTheme.typography.headlineLarge).copy(
+                fontWeight = FontWeight.Black,
+                letterSpacing = 4.sp
+            ),
+            color = cs.onBackground,
+            textAlign = TextAlign.Center
         )
         Text(
-            text = text,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = InkPrimary
+            text = tagline.ifBlank { "Unstoppable Soul." },
+            style = MaterialTheme.typography.titleSmall.copy(
+                fontWeight = FontWeight.Bold,
+                letterSpacing = 0.6.sp
+            ),
+            color = DeepEmerald,
+            textAlign = TextAlign.Center
         )
     }
 }
 
 @Composable
-private fun TrustSummaryStrip() {
-    Surface(
+private fun CompactShowcaseCarousel(
+    slides: List<ShowcaseSlide>,
+    pagerState: PagerState,
+    heroHeight: Dp
+) {
+    val cs = MaterialTheme.colorScheme
+    HorizontalPager(
+        state = pagerState,
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(18.dp),
-        color = SurfaceSoft,
-        border = BorderStroke(1.dp, BorderLight)
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            horizontalArrangement = Arrangement.SpaceEvenly
+        pageSpacing = 12.dp
+    ) { page ->
+        val slide = slides[page]
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(22.dp),
+            color = cs.surface,
+            border = BorderStroke(1.dp, slide.accent.copy(alpha = 0.28f))
         ) {
-            QuickTrustBadge(Icons.Rounded.VerifiedUser, "Offline Guard", GuardGreen)
-            QuickTrustBadge(Icons.Rounded.BarChart, "Live Analytics", NeonBlueSoft)
-            QuickTrustBadge(Icons.Rounded.AutoAwesome, "Zero Ads", GoldCrest)
+            Column(modifier = Modifier.fillMaxWidth()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(heroHeight)
+                        .clip(RoundedCornerShape(topStart = 22.dp, topEnd = 22.dp))
+                ) {
+                    Image(
+                        painter = painterResource(id = slide.imageRes),
+                        contentDescription = slide.title,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier.fillMaxSize()
+                    )
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.verticalGradient(
+                                    colors = listOf(
+                                        Color.Transparent,
+                                        Color.Black.copy(alpha = 0.18f),
+                                        Color.Black.copy(alpha = 0.68f)
+                                    )
+                                )
+                            )
+                    )
+                    Surface(
+                        modifier = Modifier
+                            .align(Alignment.BottomStart)
+                            .padding(12.dp),
+                        shape = RoundedCornerShape(999.dp),
+                        color = slide.accent.copy(alpha = 0.92f)
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(5.dp)
+                        ) {
+                            Icon(
+                                imageVector = slide.icon,
+                                contentDescription = null,
+                                tint = PureWhite,
+                                modifier = Modifier.size(13.dp)
+                            )
+                            Text(
+                                text = slide.badge,
+                                style = MaterialTheme.typography.labelSmall.copy(
+                                    fontWeight = FontWeight.Bold,
+                                    letterSpacing = 0.6.sp
+                                ),
+                                color = PureWhite,
+                                maxLines = 1
+                            )
+                        }
+                    }
+                }
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(4.dp)
+                ) {
+                    Text(
+                        text = slide.title,
+                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                        color = cs.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                    Text(
+                        text = slide.subtitle,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = cs.onSurfaceVariant,
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun ErrorBannerIfPresent(
-    errorMessage: String?,
-    isSoftNotice: Boolean
+private fun CompactCarouselDots(
+    count: Int,
+    current: Int,
+    onSelect: (Int) -> Unit
 ) {
-    if (errorMessage != null) {
-        val bannerBg = if (isSoftNotice) AmberGoldSoft else AlertRedBg
-        val bannerBorder = if (isSoftNotice) AmberGold.copy(alpha = 0.45f) else AlertRed.copy(alpha = 0.35f)
-        val bannerText = if (isSoftNotice) InkPrimary else AlertRed
-        Surface(
-            modifier = Modifier
-                .fillMaxWidth()
-                .testTag("auth_error_banner"),
-            shape = RoundedCornerShape(14.dp),
-            color = bannerBg,
-            border = BorderStroke(1.dp, bannerBorder)
-        ) {
-            SelectionContainer {
-                Text(
-                    text = errorMessage,
-                    style = MaterialTheme.typography.bodySmall.copy(lineHeight = 18.sp),
-                    color = bannerText,
-                    modifier = Modifier.padding(12.dp),
-                    textAlign = TextAlign.Center
+    Row(
+        horizontalArrangement = Arrangement.spacedBy(2.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        repeat(count) { idx ->
+            val active = idx == current
+            val dotWidth by animateDpAsState(
+                targetValue = if (active) 22.dp else 7.dp,
+                animationSpec = tween(220),
+                label = "auth_dot_width"
+            )
+            Box(
+                modifier = Modifier
+                    .minimumInteractiveComponentSize()
+                    .clickable { onSelect(idx) },
+                contentAlignment = Alignment.Center
+            ) {
+                Box(
+                    modifier = Modifier
+                        .width(dotWidth)
+                        .height(7.dp)
+                        .clip(CircleShape)
+                        .background(
+                            if (active) DeepEmerald else MaterialTheme.colorScheme.outlineVariant
+                        )
                 )
             }
         }
@@ -872,78 +551,121 @@ private fun ErrorBannerIfPresent(
 }
 
 @Composable
-private fun GoogleSignInButton(
-    isSigningIn: Boolean,
-    hasError: Boolean,
-    onClick: () -> Unit
-) {
-    Button(
-        onClick = onClick,
-        enabled = !isSigningIn,
-        colors = ButtonDefaults.buttonColors(
-            containerColor = DeepEmerald,
-            contentColor = PureWhite,
-            disabledContainerColor = DeepEmerald.copy(alpha = 0.72f),
-            disabledContentColor = PureWhite
-        ),
-        shape = RoundedCornerShape(16.dp),
-        elevation = ButtonDefaults.buttonElevation(defaultElevation = 3.dp),
+private fun AuthTrustRow() {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        modifier = Modifier.fillMaxWidth(),
+        horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        TrustChip(icon = Icons.Rounded.VerifiedUser, label = "Offline Guard", tint = GuardGreen)
+        TrustChip(icon = Icons.Rounded.School, label = "Live & Courses", tint = DeepEmerald)
+        TrustChip(icon = Icons.Rounded.Lock, label = "Zero Ads", tint = cs.primary)
+    }
+}
+
+@Composable
+private fun TrustChip(icon: ImageVector, label: String, tint: Color) {
+    val cs = MaterialTheme.colorScheme
+    Row(
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(4.dp)
+    ) {
+        Icon(icon, contentDescription = null, tint = tint, modifier = Modifier.size(15.dp))
+        Text(
+            text = label,
+            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
+            color = cs.onSurfaceVariant,
+            maxLines = 1
+        )
+    }
+}
+
+@Composable
+private fun AuthNoticeBanner(message: String, isSoft: Boolean) {
+    val cs = MaterialTheme.colorScheme
+    val accent = if (isSoft) AmberGold else cs.error
+    Surface(
         modifier = Modifier
             .fillMaxWidth()
-            .height(54.dp)
-            .testTag("google_sign_in_button")
+            .testTag("auth_error_banner"),
+        shape = RoundedCornerShape(12.dp),
+        color = accent.copy(alpha = 0.1f),
+        border = BorderStroke(1.dp, accent.copy(alpha = 0.4f))
     ) {
-        if (isSigningIn) {
-            CircularProgressIndicator(
-                color = GoldCrest,
-                strokeWidth = 2.4.dp,
-                modifier = Modifier.size(18.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
+        SelectionContainer {
             Text(
-                text = com.example.i18n.LocalAppStrings.current.authSigningIn,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
-            )
-        } else {
-            Icon(
-                imageVector = Icons.Rounded.Lock,
-                contentDescription = null,
-                tint = GoldCrest,
-                modifier = Modifier.size(19.dp)
-            )
-            Spacer(modifier = Modifier.width(10.dp))
-            Text(
-                text = if (hasError) "Try Google Sign-In Again" else "Continue with Google",
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.Bold
+                text = message,
+                style = MaterialTheme.typography.bodySmall,
+                color = cs.onSurface,
+                modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                textAlign = TextAlign.Center
             )
         }
     }
 }
 
 @Composable
-private fun SignInPrivacyFootnote() {
-    Text(
-        text = "Your shields, Exam OS workspaces, campus policies, and focus schedules sync securely to your Google account.",
-        style = MaterialTheme.typography.bodySmall,
-        color = InkSecondary,
-        textAlign = TextAlign.Center,
-        modifier = Modifier.padding(horizontal = 8.dp)
-    )
+private fun GoogleSignInCta(
+    isBusy: Boolean,
+    isCheckingSession: Boolean,
+    label: String,
+    onClick: () -> Unit
+) {
+    Button(
+        onClick = onClick,
+        enabled = !isBusy,
+        shape = RoundedCornerShape(16.dp),
+        colors = ButtonDefaults.buttonColors(
+            containerColor = DeepEmerald,
+            contentColor = PureWhite
+        ),
+        contentPadding = PaddingValues(horizontal = 20.dp, vertical = 14.dp),
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(54.dp)
+            .testTag("google_sign_in_button")
+    ) {
+        if (isBusy || isCheckingSession) {
+            CircularProgressIndicator(
+                color = PureWhite,
+                strokeWidth = 2.5.dp,
+                modifier = Modifier.size(20.dp)
+            )
+            Spacer(modifier = Modifier.width(10.dp))
+        } else {
+            Surface(
+                shape = CircleShape,
+                color = PureWhite,
+                modifier = Modifier.size(26.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Text(
+                        text = "G",
+                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Black),
+                        color = DeepEmerald
+                    )
+                }
+            }
+            Spacer(modifier = Modifier.width(10.dp))
+        }
+        Text(
+            text = if (isCheckingSession && !isBusy) "Checking session…" else label,
+            style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis
+        )
+    }
 }
 
 @Composable
-private fun QuickTrustBadge(icon: ImageVector, label: String, accent: Color) {
-    Column(
-        horizontalAlignment = Alignment.CenterHorizontally,
-        verticalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        Icon(imageVector = icon, contentDescription = label, tint = accent, modifier = Modifier.size(18.dp))
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.SemiBold),
-            color = InkPrimary
-        )
-    }
+private fun AuthPrivacyFootnote() {
+    val cs = MaterialTheme.colorScheme
+    Text(
+        text = "Android • iOS • Desktop  •  Encrypted & private by design",
+        style = MaterialTheme.typography.labelSmall,
+        color = cs.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        maxLines = 2
+    )
 }

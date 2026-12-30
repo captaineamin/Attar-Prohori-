@@ -1390,3 +1390,152 @@ test("v5.3 Admin Logs, Support Tickets & Remote System Config security guards", 
   );
   await assertSucceeds(adminDb.collection("support_tickets").doc("tkt_1").delete());
 });
+
+test("Unstoppable Soul: scholars, courses, consent-gated requests & private progress", async () => {
+  const ADMIN_UID = "admin_owner_1";
+  const ADMIN_EMAIL = "yeaminunstoppable@gmail.com";
+  const adminDb = testEnv.authenticatedContext(ADMIN_UID, {
+    email: ADMIN_EMAIL,
+    email_verified: true,
+  }).firestore();
+  const aliceDb = testEnv.authenticatedContext(ALICE_UID, {
+    email: "alice@example.com",
+    email_verified: true,
+  }).firestore();
+  const bobDb = testEnv.authenticatedContext(BOB_UID, {
+    email: "bob@example.com",
+    email_verified: true,
+  }).firestore();
+  const ts = new Date(Date.now() - 2000);
+
+  // 1. User CANNOT self-verify a scholar application
+  await assertFails(
+    aliceDb.collection("soul_scholars").doc("sch_fake").set({
+      scholarId: "sch_fake",
+      name: "Fake Verified",
+      title: "Imam",
+      credentials: "",
+      bio: "",
+      countryCode: "BD",
+      countryName: "Bangladesh",
+      division: "Dhaka",
+      district: "Dhaka",
+      upazila: "Mirpur",
+      unionName: "Ward 1",
+      languages: ["bn"],
+      domains: ["SPIRITUAL_MORAL"],
+      consultationModes: ["ONLINE"],
+      availability: "",
+      contactHint: "",
+      status: "VERIFIED",
+      active: true,
+      submittedByUid: ALICE_UID,
+      verifiedByUid: "",
+      assignedUid: "",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+
+  // User CAN submit PENDING nomination; Admin verifies it
+  await assertSucceeds(
+    aliceDb.collection("soul_scholars").doc("sch_1").set({
+      scholarId: "sch_1",
+      name: "Ustadh Tariq",
+      title: "Local Imam",
+      credentials: "Kamil",
+      bio: "Community mentor",
+      countryCode: "BD",
+      countryName: "Bangladesh",
+      division: "Dhaka",
+      district: "Gazipur",
+      upazila: "Sreepur",
+      unionName: "Telihati",
+      languages: ["bn"],
+      domains: ["SPIRITUAL_MORAL"],
+      consultationModes: ["ONLINE", "IN_PERSON"],
+      availability: "8-10 PM",
+      contactHint: "Mosque / Online",
+      status: "PENDING",
+      active: false,
+      submittedByUid: ALICE_UID,
+      verifiedByUid: "",
+      assignedUid: "",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertFails(bobDb.collection("soul_scholars").doc("sch_1").get());
+  await assertSucceeds(
+    adminDb.collection("soul_scholars").doc("sch_1").update({
+      status: "VERIFIED",
+      active: true,
+      verifiedByUid: ADMIN_UID,
+      updatedAt: new Date(Date.now() - 500),
+    })
+  );
+  await assertSucceeds(bobDb.collection("soul_scholars").doc("sch_1").get());
+
+  // 2. Support requests REQUIRE consentToShare == true and remain private
+  await assertFails(
+    aliceDb.collection("soul_support_requests").doc("req_noconsent").set({
+      requestId: "req_noconsent",
+      userId: ALICE_UID,
+      userDisplayName: "Anonymous Member",
+      useAnonymousAlias: true,
+      domain: "ADDICTION_RECOVERY",
+      scholarId: "",
+      scholarName: "",
+      assignedScholarUid: "",
+      unionLocationSummary: "",
+      preferredMode: "ONLINE",
+      preferredTime: "",
+      message: "Need private guidance without consent flag.",
+      consentToShare: false,
+      urgencyLevel: "NORMAL",
+      status: "OPEN",
+      adminOrScholarReply: "",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertSucceeds(
+    aliceDb.collection("soul_support_requests").doc("req_1").set({
+      requestId: "req_1",
+      userId: ALICE_UID,
+      userDisplayName: "Anonymous Member",
+      useAnonymousAlias: true,
+      domain: "ADDICTION_RECOVERY",
+      scholarId: "sch_1",
+      scholarName: "Ustadh Tariq",
+      assignedScholarUid: "",
+      unionLocationSummary: "Telihati, Gazipur",
+      preferredMode: "ONLINE",
+      preferredTime: "After 9 PM",
+      message: "I want structured help overcoming harmful habits.",
+      consentToShare: true,
+      urgencyLevel: "NORMAL",
+      status: "OPEN",
+      adminOrScholarReply: "",
+      createdAt: ts,
+      updatedAt: ts,
+    })
+  );
+  await assertFails(bobDb.collection("soul_support_requests").doc("req_1").get());
+  await assertSucceeds(adminDb.collection("soul_support_requests").doc("req_1").get());
+
+  // 3. Course progress is strictly owner-isolated
+  await assertSucceeds(
+    aliceDb.collection("users").doc(ALICE_UID).collection("soul_progress").doc("course_self_discipline").set({
+      userId: ALICE_UID,
+      courseId: "course_self_discipline",
+      completedLessonIds: ["l1"],
+      reflectionNote: "Day 1 complete.",
+      updatedAt: ts,
+    })
+  );
+  await assertFails(
+    bobDb.collection("users").doc(ALICE_UID).collection("soul_progress").doc("course_self_discipline").get()
+  );
+});
+

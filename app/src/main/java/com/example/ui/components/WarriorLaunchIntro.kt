@@ -69,7 +69,7 @@ private data class IntroParticle(
 )
 
 private const val SOLDIER_SUPER_APP_TAGLINE = "Unstoppable Soul."
-private const val SOLDIER_PILLARS_LINE = "CYBER SHIELD  •  OFFLINE EXAM OS  •  DEEP FOCUS"
+private const val SOLDIER_PILLARS_LINE = "CYBER SHIELD  •  EXAM OS  •  UNSTOPPABLE SOUL"
 private const val SOLDIER_PLATFORMS_LINE = "ANDROID  •  iOS  •  macOS  •  WINDOWS  •  LINUX"
 
 /**
@@ -142,13 +142,13 @@ fun WarriorLaunchIntro(
     }
     val phaseStatus = when (phaseIndex) {
         0 -> "ARMING ZERO-DAY SHIELD"
-        1 -> "PREPARING OFFLINE EXAM OS"
-        else -> "PROTECT. FOCUS. LEARN."
+        1 -> "PREPARING EXAM OS & FOCUS"
+        else -> "UNSTOPPABLE SOUL."
     }
 
-    val obsidian = Color(0xFF030A0D)
-    val deepSlate = Color(0xFF061B19)
-    val abyssTeal = Color(0xFF092A24)
+    val obsidian = Color(0xFF061B19)
+    val deepSlate = Color(0xFF082420)
+    val abyssTeal = Color(0xFF0A302A)
     val forgedGold = Color(0xFFE7BC62)
     val warmGold = Color(0xFFFFEAB5)
     val brightEmerald = Color(0xFF10B981)

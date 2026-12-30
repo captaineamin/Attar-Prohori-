@@ -668,6 +668,30 @@
     "/institutions/{instId}/exceptions/{exceptionId}": {
       "schema": { "$ref": "#/entities/InstitutionExceptionDoc" },
       "description": "Student temporary unlock/leave pass requests."
+    },
+    "/soul_scholars/{scholarId}": {
+      "schema": { "type": "object" },
+      "description": "Verified global and Bangladesh union-based Imam, Alem, and counselor directory managed by Admin."
+    },
+    "/soul_courses/{courseId}": {
+      "schema": { "type": "object" },
+      "description": "Admin-managed bilingual Unstoppable Soul human development & recovery courses with optional YouTube video links."
+    },
+    "/soul_live_classes/{classId}": {
+      "schema": { "type": "object" },
+      "description": "Admin-managed scheduled live classes (YouTube Live/Meet/Zoom) and replay video links for Unstoppable Soul."
+    },
+    "/soul_support_requests/{requestId}": {
+      "schema": { "type": "object" },
+      "description": "Private, consent-gated counseling and guidance requests scoped to owner, assigned scholar, and Admin."
+    },
+    "/soul_support_requests/{requestId}/messages/{messageId}": {
+      "schema": { "type": "object" },
+      "description": "Private multi-turn follow-up chat messages scoped to the request owner, assigned scholar, and Admin."
+    },
+    "/users/{userId}/soul_progress/{courseId}": {
+      "schema": { "type": "object" },
+      "description": "Private per-user course lesson completion and reflection journal notes."
     }
   }
 }
