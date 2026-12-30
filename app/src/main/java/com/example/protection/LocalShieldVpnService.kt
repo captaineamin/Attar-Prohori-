@@ -66,8 +66,6 @@ class LocalShieldVpnService : VpnService() {
 
     override fun onCreate() {
         super.onCreate()
-        isServiceRunning = true
-        _isRunningFlow.value = true
         val app = applicationContext as? HikmatixApp
         app?.ensureUnlockedStorageInitialized()
         OmniShieldFeedSyncManager.ensureCacheLoaded(applicationContext)

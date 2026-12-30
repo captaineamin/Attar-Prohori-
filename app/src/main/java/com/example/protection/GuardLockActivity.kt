@@ -584,7 +584,7 @@ private fun GuardLockScreen(
                             isYouTubeStudyMode -> "STUDY CHANNELS"
                             mode == GuardLockActivity.MODE_PARENTAL_LOCK -> "FAMILY SHIELD"
                             mode == GuardLockActivity.MODE_CAMPUS_LOCK -> "CAMPUS SHIELD"
-                            else -> "OPEN ATTAR"
+                            else -> "OPEN SOLDIER"
                         },
                         color = if (canExit || isSoldierLockMode) DeepEmerald else InkSecondary,
                         fontWeight = FontWeight.Bold

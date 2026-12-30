@@ -43,7 +43,9 @@ object AppIntegrityHelper {
         }.getOrNull()
 
         val sha256 = computePrimarySignatureSha256(pm, pkgName)
-        val hasValidPkg = pkgName.startsWith("com.aistudio.hikmatixguard") || pkgName.startsWith("com.example")
+        val hasValidPkg = pkgName.startsWith("com.hikmatix.soldier") ||
+            pkgName.startsWith("com.aistudio.hikmatixguard") ||
+            pkgName.startsWith("com.example")
         val isSigned = sha256.length == 64 && hasValidPkg
 
         if (!isSigned) {

@@ -508,7 +508,7 @@ class GuardOverlayManager(private val context: Context) {
                     isNightCurfewMode -> "NIGHT CURFEW"
                     isYouTubeStudyMode -> "STUDY CHANNELS"
                     isParentalLockMode -> "FAMILY SHIELD"
-                    else -> "OPEN ATTAR"
+                    else -> "OPEN SOLDIER"
                 }
                 setTextColor(Color.parseColor("#04523A"))
                 textSize = 13.5f
@@ -576,6 +576,17 @@ class GuardOverlayManager(private val context: Context) {
             }
 
             try {
+                rootHost.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) = Unit
+                    override fun onViewDetachedFromWindow(v: View) {
+                        if (currentOverlay === rootHost) {
+                            cancelAllOverlayJobs()
+                            currentOverlay = null
+                            activeMode = null
+                            exitUnlocked = true
+                        }
+                    }
+                })
                 wm.addView(rootHost, params)
                 currentOverlay = rootHost
                 rootHost.requestFocus()
@@ -1216,6 +1227,17 @@ class GuardOverlayManager(private val context: Context) {
             }
 
             try {
+                rootHost.addOnAttachStateChangeListener(object : View.OnAttachStateChangeListener {
+                    override fun onViewAttachedToWindow(v: View) = Unit
+                    override fun onViewDetachedFromWindow(v: View) {
+                        if (currentOverlay === rootHost) {
+                            cancelAllOverlayJobs()
+                            currentOverlay = null
+                            activeMode = null
+                            exitUnlocked = true
+                        }
+                    }
+                })
                 wm.addView(rootHost, lp)
                 currentOverlay = rootHost
                 rootHost.requestFocus()

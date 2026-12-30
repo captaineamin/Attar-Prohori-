@@ -417,7 +417,7 @@ private fun BrandHeaderRow() {
                 color = InkPrimary
             )
             Text(
-                text = "Protect. Focus. Learn. — Offline & Zero-Day Ready",
+                text = "Unstoppable Soul.",
                 style = MaterialTheme.typography.labelSmall.copy(
                     letterSpacing = 0.25.sp,
                     fontWeight = FontWeight.SemiBold

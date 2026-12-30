@@ -359,15 +359,20 @@ class LiteRtVisionRuntime(
             val outputBuf = activeOutputs.firstOrNull() ?: return@withContext null
             val started = SystemClock.elapsedRealtime()
             val inputDim = activeProfile.inputSize
-            var sw: Bitmap? = null
+            var swSource: Bitmap? = null
             var scaled: Bitmap? = null
             try {
-                scaled = sourceBitmap.scale(inputDim, inputDim, false)
-                sw = if (scaled.config == Bitmap.Config.ARGB_8888) {
-                    scaled
+                swSource = if (sourceBitmap.config == Bitmap.Config.ARGB_8888) {
+                    sourceBitmap
                 } else {
-                    scaled.copy(Bitmap.Config.ARGB_8888, false)
+                    sourceBitmap.copy(Bitmap.Config.ARGB_8888, false)
                 } ?: return@withContext null
+                scaled = if (swSource.width == inputDim && swSource.height == inputDim) {
+                    swSource
+                } else {
+                    swSource.scale(inputDim, inputDim, false)
+                }
+                val sw = scaled
 
                 val pixels = IntArray(inputDim * inputDim)
                 sw.getPixels(pixels, 0, inputDim, 0, 0, inputDim, inputDim)
@@ -427,8 +432,8 @@ class LiteRtVisionRuntime(
                 Log.e(TAG, "LiteRT inference failed; falling back to heuristic", e)
                 null
             } finally {
-                if (sw != null && sw !== scaled && sw !== sourceBitmap) sw.recycle()
-                if (scaled != null && scaled !== sourceBitmap) scaled.recycle()
+                if (scaled != null && scaled !== swSource && scaled !== sourceBitmap) scaled.recycle()
+                if (swSource != null && swSource !== sourceBitmap) swSource.recycle()
             }
         }
         if (liteRtResult != null) return liteRtResult
@@ -482,19 +487,20 @@ class LiteRtVisionRuntime(
     }
 
     private fun encodeThumbnailJpeg(bitmap: Bitmap): ByteArray? {
+        var swSource: Bitmap? = null
         var scaled: Bitmap? = null
-        var sw: Bitmap? = null
         return try {
-            scaled = bitmap.scale(384, 384, true)
-            sw = if (scaled.config == Bitmap.Config.ARGB_8888) scaled else scaled.copy(Bitmap.Config.ARGB_8888, false)
+            swSource = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
+            val sw = swSource ?: return null
+            scaled = if (sw.width == 384 && sw.height == 384) sw else sw.scale(384, 384, true)
             val baos = ByteArrayOutputStream()
-            sw?.compress(Bitmap.CompressFormat.JPEG, 72, baos)
+            scaled.compress(Bitmap.CompressFormat.JPEG, 72, baos)
             baos.toByteArray()
         } catch (_: Exception) {
             null
         } finally {
-            if (sw != null && sw !== scaled && sw !== bitmap) sw.recycle()
-            if (scaled != null && scaled !== bitmap) scaled.recycle()
+            if (scaled != null && scaled !== swSource && scaled !== bitmap) scaled.recycle()
+            if (swSource != null && swSource !== bitmap) swSource.recycle()
         }
     }
 

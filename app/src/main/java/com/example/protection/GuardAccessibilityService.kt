@@ -11,6 +11,7 @@ import android.hardware.SensorEventListener
 import android.hardware.SensorManager
 import android.os.Build
 import android.os.PowerManager
+import android.util.Log
 import android.view.Display
 import android.view.accessibility.AccessibilityEvent
 import android.view.accessibility.AccessibilityNodeInfo
@@ -68,6 +69,7 @@ class GuardAccessibilityService : AccessibilityService() {
     private val enforcementMutex = Mutex()
     private lateinit var overlayManager: GuardOverlayManager
     private var watcherJob: Job? = null
+    private val cachesStarted = AtomicBoolean(false)
 
     // In-memory snapshots so AccessibilityEvent checks run in < 0.1ms with zero SQLite lag
     @Volatile
@@ -282,13 +284,22 @@ class GuardAccessibilityService : AccessibilityService() {
         } catch (_: Exception) {
         }
         refreshInstalledKeyboards()
-        (applicationContext as? HikmatixApp)?.repository?.let { repo ->
-            serviceScope.launch {
-                repo.purgeKeyboardLocks(cachedImePackages)
-            }
-        }
-        observeRepositoryCaches()
+        ensureStorageAndStartObservers()
         startForegroundWatcher()
+    }
+
+    private fun ensureStorageAndStartObservers(): Boolean {
+        val app = applicationContext as? HikmatixApp ?: return false
+        if (!app.ensureUnlockedStorageInitialized()) return false
+        if (cachesStarted.compareAndSet(false, true)) {
+            val repo = app.repository
+            serviceScope.launch {
+                runCatching { repo.purgeKeyboardLocks(cachedImePackages) }
+                    .onFailure { Log.w("GuardAccessibility", "Failed to purge keyboard locks", it) }
+            }
+            observeRepositoryCaches()
+        }
+        return true
     }
 
     private fun refreshInstalledKeyboards() {
@@ -312,6 +323,7 @@ class GuardAccessibilityService : AccessibilityService() {
 
     private fun observeRepositoryCaches() {
         val app = applicationContext as? HikmatixApp ?: return
+        if (!app.ensureUnlockedStorageInitialized()) return
         val repo = app.repository
 
         serviceScope.launch {
@@ -399,6 +411,9 @@ class GuardAccessibilityService : AccessibilityService() {
                 val loopDelayMs = if (activeFastPkg != null && activeFastPkg in tamperWatchPackages) 200L else 900L
                 delay(loopDelayMs)
                 tick++
+                if (!cachesStarted.get()) {
+                    ensureStorageAndStartObservers()
+                }
                 if (tick % 15 == 0) {
                     refreshInstalledKeyboards()
                 }
@@ -419,7 +434,9 @@ class GuardAccessibilityService : AccessibilityService() {
                         )
                         val hourNow = Calendar.getInstance().apply { timeInMillis = nowLoop }.get(Calendar.HOUR_OF_DAY)
                         serviceScope.launch(Dispatchers.IO) {
-                            (application as? HikmatixApp)?.repository?.recordMindfulLoopMetrics(
+                            (application as? HikmatixApp)
+                                ?.takeIf { it.ensureUnlockedStorageInitialized() }
+                                ?.repository?.recordMindfulLoopMetrics(
                                 addPickup = 1,
                                 addNoNotifCheck = if (unprompted) 1 else 0,
                                 riskScore = eval.riskScore,
@@ -437,7 +454,9 @@ class GuardAccessibilityService : AccessibilityService() {
                         if (isGhost) {
                             val hourNow = Calendar.getInstance().apply { timeInMillis = nowLoop }.get(Calendar.HOUR_OF_DAY)
                             serviceScope.launch(Dispatchers.IO) {
-                                (application as? HikmatixApp)?.repository?.recordMindfulLoopMetrics(
+                                (application as? HikmatixApp)
+                                    ?.takeIf { it.ensureUnlockedStorageInitialized() }
+                                    ?.repository?.recordMindfulLoopMetrics(
                                     addGhostCheck = 1,
                                     riskScore = eval.riskScore,
                                     recordHabitHour = hourNow
@@ -523,6 +542,9 @@ class GuardAccessibilityService : AccessibilityService() {
 
     override fun onAccessibilityEvent(event: AccessibilityEvent?) {
         if (event == null) return
+        if (!cachesStarted.get()) {
+            ensureStorageAndStartObservers()
+        }
         val now = System.currentTimeMillis()
         val eventPkg = event.packageName?.toString()
         val isImeEvent = try {
@@ -670,6 +692,7 @@ class GuardAccessibilityService : AccessibilityService() {
                         lastTriggerByPkg[pkg] = now
                         serviceScope.launch {
                             val app = applicationContext as? HikmatixApp ?: return@launch
+                            if (!app.ensureUnlockedStorageInitialized()) return@launch
                             val repo = app.repository
                             val ayah = repo.getRandomOrRotatingAyah(now)
                             repo.logProtectionEvent(
@@ -898,7 +921,7 @@ class GuardAccessibilityService : AccessibilityService() {
             } else {
                 "Strict Mode blocked Floating / PiP window bypass."
             }
-            val app = applicationContext as? HikmatixApp
+            val app = (applicationContext as? HikmatixApp)?.takeIf { it.ensureUnlockedStorageInitialized() }
             val ayah = app?.repository?.getRandomOrRotatingAyah(now)
             app?.repository?.logProtectionEvent(
                 packageName = pkg,
@@ -932,6 +955,7 @@ class GuardAccessibilityService : AccessibilityService() {
     ): Boolean {
         if (isKeyboardOrSystemPackage(pkg)) return false
         val app = applicationContext as? HikmatixApp ?: return false
+        if (!app.ensureUnlockedStorageInitialized()) return false
         val repo = app.repository
         val settings = cachedSettings
         val now = System.currentTimeMillis()
@@ -1468,7 +1492,9 @@ class GuardAccessibilityService : AccessibilityService() {
             val shouldIntervene = cooldownActive ||
                 (eval.tier.shouldShowOverlay && MindfulLoopRuntime.canTriggerIntervention(now))
             if (shouldIntervene) {
-                val repoRef = (application as? HikmatixApp)?.repository
+                val repoRef = (application as? HikmatixApp)
+                    ?.takeIf { it.ensureUnlockedStorageInitialized() }
+                    ?.repository
                 val effectiveTier = if (cooldownActive) MindfulLoopGuardEngine.InterventionTier.COOLDOWN else eval.tier
                 val appName = UsageStatsHelper.resolveAppName(this@GuardAccessibilityService, pkg)
                 val apicEval = com.example.intelligence.ApicRuntime.evaluateNow(
@@ -2040,7 +2066,7 @@ class GuardAccessibilityService : AccessibilityService() {
                                 }
                                 val bitmap = wrappedBitmap ?: return@launch
                                 val vsConfig = settings.visualShieldConfig
-                                val result = if (vsConfig.enabled && vsConfig.importedModelPath.isNotBlank()) {
+                                val result = if (vsConfig.enabled) {
                                     val scan = com.example.engine.LiteRtVisionRuntime
                                         .getInstance(this@GuardAccessibilityService)
                                         .analyzeBitmap(bitmap, vsConfig)
@@ -2065,7 +2091,8 @@ class GuardAccessibilityService : AccessibilityService() {
                                 } else {
                                     visualHitStreakByPkg[pkg] = 0
                                 }
-                            } catch (_: Exception) {
+                            } catch (e: Exception) {
+                                Log.w("GuardAccessibility", "Visual scan failed for $pkg", e)
                             } finally {
                                 wrappedBitmap?.recycle()
                                 visualScanInFlight.set(false)
@@ -2089,6 +2116,7 @@ class GuardAccessibilityService : AccessibilityService() {
     ) {
         if (isKeyboardOrSystemPackage(pkg)) return
         val app = applicationContext as? HikmatixApp ?: return
+        if (!app.ensureUnlockedStorageInitialized()) return
         val repo = app.repository
         val now = System.currentTimeMillis()
         val prevTrigger = lastTriggerByPkg[pkg] ?: 0L
@@ -2142,6 +2170,7 @@ class GuardAccessibilityService : AccessibilityService() {
     private suspend fun enforceExistingFiveHourLock(pkg: String, lock: FiveHourLockEntity) {
         if (isKeyboardOrSystemPackage(pkg)) return
         val app = applicationContext as? HikmatixApp ?: return
+        if (!app.ensureUnlockedStorageInitialized()) return
         val ayah = app.repository.getAyahById(lock.ayahId)
         triggerShieldDisplay(
             targetPkg = pkg,
@@ -2162,7 +2191,9 @@ class GuardAccessibilityService : AccessibilityService() {
     ): String? {
         if (tamperText.isNullOrBlank()) return null
         val lower = tamperText.lowercase()
-        val mentionsApp = lower.contains("attar") ||
+        val mentionsApp = lower.contains("soldier") ||
+            lower.contains("সোলজার") ||
+            lower.contains("attar") ||
             lower.contains("prohori") ||
             lower.contains("attar prohori") ||
             lower.contains("hikmatix")
@@ -2174,6 +2205,7 @@ class GuardAccessibilityService : AccessibilityService() {
             lower.contains("turn off") ||
             lower.contains("stop") ||
             lower.contains("revoke") ||
+            lower.contains("use soldier") ||
             lower.contains("use attar") ||
             lower.contains("use hikmatix") ||
             lower.contains("device admin") ||
@@ -2243,7 +2275,9 @@ class GuardAccessibilityService : AccessibilityService() {
                 onOpenApp = {
                     overlayDismissedCooldownUntil = System.currentTimeMillis() + dismissCooldown
                 },
-                onOverlayFailed = null
+                onOverlayFailed = {
+                    launchLockActivity(mode, appName, unlockAtMillis, ayah.id, reason)
+                }
             )
 
             if (pressBackFirst && mode != GuardLockActivity.MODE_ANTI_REMOVAL) {

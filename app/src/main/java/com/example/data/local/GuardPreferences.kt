@@ -2386,13 +2386,18 @@ class GuardPreferences(private val context: Context) {
     suspend fun saveVisualShieldConfig(config: com.example.engine.VisualShieldConfig) {
         context.guardDataStore.edit { prefs ->
             prefs[Keys.VISUAL_SHIELD_CONFIG_JSON] = serializeVisualShieldConfig(config)
-            if (config.enabled && config.mode == com.example.engine.VisualShieldMode.KIDS_SAFETY) {
+            if (config.enabled) {
                 prefs[Keys.PROTECTION_ENABLED] = true
-                prefs[Keys.ADULT_BLUR_ENABLED] = true
                 prefs[Keys.VISUAL_DETECTION_ENABLED] = true
-                prefs[Keys.REELS_BLOCK_ENABLED] = true
-                prefs[Keys.BLOCK_ALL_ADULT_WEBSITES] = true
-                prefs[Keys.LOCAL_VPN_BLOCK_GAMBLING] = true
+                if (config.effectiveExplicitBlur) {
+                    prefs[Keys.ADULT_BLUR_ENABLED] = true
+                }
+                if (config.mode == com.example.engine.VisualShieldMode.KIDS_SAFETY) {
+                    prefs[Keys.ADULT_BLUR_ENABLED] = true
+                    prefs[Keys.REELS_BLOCK_ENABLED] = true
+                    prefs[Keys.BLOCK_ALL_ADULT_WEBSITES] = true
+                    prefs[Keys.LOCAL_VPN_BLOCK_GAMBLING] = true
+                }
             }
         }
     }
