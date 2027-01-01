@@ -107,6 +107,8 @@ import com.example.data.local.MathAlarmEntity
 import com.example.data.local.ProtectionEventEntity
 import com.example.protection.GuardPermissionsStatus
 import com.example.protection.LocalShieldVpnService
+import com.example.ui.components.BentoRingStatCard
+import com.example.ui.components.BentoSpotlightCard
 import com.example.ui.components.BreathingShieldOrb
 import com.example.ui.components.ContextModeSwitcher
 import com.example.ui.components.SanctuaryMood
@@ -1275,6 +1277,48 @@ fun HomeScreen(
                     }
                 }
 
+                // Apple-Style Asymmetric Bento Ring Telemetry Strip (3D Drag-Tilt + Live Arcs)
+                val shieldReadiness = remember(
+                    settings.effectiveProtectionEnabled,
+                    settings.effectiveAntiTamperEnabled,
+                    settings.mindfulLoopEnabled,
+                    permissions.usageStatsGranted
+                ) {
+                    var score = 0.25f
+                    if (settings.effectiveProtectionEnabled) score += 0.25f
+                    if (settings.effectiveAntiTamperEnabled) score += 0.15f
+                    if (settings.mindfulLoopEnabled) score += 0.15f
+                    if (permissions.usageStatsGranted) score += 0.20f
+                    score.coerceIn(0f, 1f)
+                }
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .staggeredEntrance(index = 1, delayStepMs = 45, offsetYDp = 22f),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    BentoRingStatCard(
+                        title = "SIC Control",
+                        value = "$sicScore",
+                        subtitle = "${settings.cleanStreakDays}d clean streak",
+                        progress = (sicScore / 100f).coerceIn(0f, 1f),
+                        accentColor = if (sicScore >= 60) TacticalCyberSanctuary.ElectricCyan else TacticalCyberSanctuary.TacticalAmber,
+                        onClick = onOpenMindfulLoop,
+                        modifier = Modifier.weight(1f),
+                        testTag = "bento_sic_ring_card"
+                    )
+                    BentoRingStatCard(
+                        title = "Shield Core",
+                        value = "${(shieldReadiness * 100).toInt()}%",
+                        subtitle = if (settings.effectiveProtectionEnabled) "Active guard" else "Setup guard",
+                        progress = shieldReadiness,
+                        accentColor = if (settings.effectiveProtectionEnabled) TacticalCyberSanctuary.SanctuaryEmerald else TacticalCyberSanctuary.SapphireCalm,
+                        onClick = onOpenSentinelShieldPro,
+                        modifier = Modifier.weight(1f),
+                        testTag = "bento_shield_ring_card"
+                    )
+                }
+
                 // SOLDIER (Islam Only) + Adaptive Bento Module Grid
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (settings.isSoldierAllowedForUser) {
@@ -1567,136 +1611,29 @@ fun HomeScreen(
 
 
 
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(20.dp))
-                            .clickable(onClick = onOpenApicDashboard)
-                            .testTag("module_card_apic_dashboard"),
-                        shape = RoundedCornerShape(20.dp),
-                        color = SurfaceCard,
-                        border = BorderStroke(1.dp, com.example.ui.theme.EmeraldBright.copy(alpha = 0.55f))
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(42.dp)
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(EmeraldLightBg),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.AutoAwesome,
-                                        contentDescription = "APIC Intelligence Core",
-                                        tint = com.example.ui.theme.EmeraldBright,
-                                        modifier = Modifier.size(22.dp)
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "APIC v1.0 Intelligence Core",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = InkPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "DGE • HTE • OCI — 15 Offline Self-Control Algorithms",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(8.dp))
-                            StatusPill(text = "APIC", color = com.example.ui.theme.EmeraldBright)
-                        }
-                    }
+                    BentoSpotlightCard(
+                        title = "APIC v1.0 Intelligence Core",
+                        subtitle = "DGE • HTE • OCI — 15 Offline Self-Control Algorithms",
+                        badge = "APIC",
+                        icon = Icons.Rounded.AutoAwesome,
+                        accentColor = com.example.ui.theme.EmeraldBright,
+                        sparkValues = listOf(0.28f, 0.55f, 0.40f, 0.78f, 0.62f, 0.90f, 0.76f),
+                        onClick = onOpenApicDashboard,
+                        modifier = Modifier.staggeredEntrance(index = 7, delayStepMs = 45),
+                        testTag = "module_card_apic_dashboard"
+                    )
 
-                    Surface(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .minimumInteractiveComponentSize()
-                            .clip(RoundedCornerShape(22.dp))
-                            .clickable(onClick = onOpenMindfulLoop)
-                            .testTag("module_card_mindful_loop"),
-                        shape = RoundedCornerShape(22.dp),
-                        color = SurfaceCard,
-                        border = BorderStroke(
-                            1.dp,
-                            if (settings.mindfulLoopEnabled) GoldCrest.copy(alpha = 0.7f) else BorderLight
-                        ),
-                        shadowElevation = 2.dp
-                    ) {
-                        Row(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .padding(horizontal = 14.dp, vertical = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween
-                        ) {
-                            Row(
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.spacedBy(14.dp),
-                                modifier = Modifier.weight(1f)
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .size(44.dp)
-                                        .clip(RoundedCornerShape(14.dp))
-                                        .background(DeepEmerald.copy(alpha = 0.12f)),
-                                    contentAlignment = Alignment.Center
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.Bolt,
-                                        contentDescription = "Mindful Loop Guard",
-                                        tint = DeepEmerald,
-                                        modifier = Modifier.size(23.dp)
-                                    )
-                                }
-                                Column(
-                                    modifier = Modifier.weight(1f),
-                                    verticalArrangement = Arrangement.spacedBy(2.dp)
-                                ) {
-                                    Text(
-                                        text = "Smart Impulse Control (SIC)",
-                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.ExtraBold),
-                                        color = InkPrimary,
-                                        maxLines = 1,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                    Text(
-                                        text = "অপ্রয়োজনীয় ফোন ব্যবহার শনাক্তকরণ ও স্ব-নিয়ন্ত্রণ ইঞ্জিন",
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = InkSecondary,
-                                        maxLines = 2,
-                                        overflow = TextOverflow.Ellipsis
-                                    )
-                                }
-                            }
-                            Spacer(modifier = Modifier.width(10.dp))
-                            StatusPill(
-                                text = if (settings.mindfulLoopEnabled) "SIC ON" else "SIC ENGINE",
-                                color = if (settings.mindfulLoopEnabled) DeepEmerald else GoldWarm
-                            )
-                        }
-                    }
+                    BentoSpotlightCard(
+                        title = "Smart Impulse Control (SIC)",
+                        subtitle = "অপ্রয়োজনীয় ফোন ব্যবহার শনাক্তকরণ ও স্ব-নিয়ন্ত্রণ ইঞ্জিন",
+                        badge = if (settings.mindfulLoopEnabled) "SIC ON" else "SIC ENGINE",
+                        icon = Icons.Rounded.Bolt,
+                        accentColor = if (settings.mindfulLoopEnabled) TacticalCyberSanctuary.ElectricCyan else GoldWarm,
+                        sparkValues = listOf(0.75f, 0.52f, 0.68f, 0.38f, 0.48f, 0.25f, 0.32f),
+                        onClick = onOpenMindfulLoop,
+                        modifier = Modifier.staggeredEntrance(index = 8, delayStepMs = 45),
+                        testTag = "module_card_mindful_loop"
+                    )
 
 
 

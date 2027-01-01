@@ -57,8 +57,10 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.HikmatixThemeState
+import com.example.ui.theme.TacticalCyberSanctuary
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -313,12 +315,21 @@ private fun ScheduleRuleCard(
         else -> "${mins}m"
     }
 
+    val isDarkGlass = HikmatixThemeState.isDark
     Surface(
         modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(20.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, BorderLight),
-        shadowElevation = 1.dp
+        shape = RoundedCornerShape(22.dp),
+        color = if (isDarkGlass) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f) else SurfaceCard,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    (if (isActive) TacticalCyberSanctuary.ElectricCyan else BorderLight).copy(alpha = if (isDarkGlass) 0.48f else 0.30f),
+                    Color.White.copy(alpha = if (isDarkGlass) 0.08f else 0.20f)
+                )
+            )
+        ),
+        shadowElevation = if (isDarkGlass) 5.dp else 1.dp
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

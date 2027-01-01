@@ -72,8 +72,11 @@ import com.example.ui.theme.EmeraldRich
 import com.example.ui.theme.GuardGreen
 import com.example.ui.theme.GuardGreenSoft
 import com.example.ui.theme.HikmatixThemeMode
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.ui.components.springPressBounce
 import com.example.ui.theme.HikmatixThemeState
+import com.example.ui.theme.TacticalCyberSanctuary
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.NeonBlueSoft
@@ -152,12 +155,21 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(12.dp)
             ) {
                 item {
+                    val isDarkGlass = HikmatixThemeState.isDark
                     Surface(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(18.dp),
-                        color = SurfaceCard,
-                        border = BorderStroke(1.dp, BorderLight),
-                        shadowElevation = 1.dp
+                        shape = RoundedCornerShape(22.dp),
+                        color = if (isDarkGlass) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f) else SurfaceCard,
+                        border = BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    TacticalCyberSanctuary.ElectricCyan.copy(alpha = if (isDarkGlass) 0.45f else 0.25f),
+                                    BorderLight.copy(alpha = 0.3f)
+                                )
+                            )
+                        ),
+                        shadowElevation = if (isDarkGlass) 6.dp else 1.dp
                     ) {
                         Column(
                             modifier = Modifier.padding(16.dp),
@@ -223,15 +235,24 @@ fun SettingsScreen(
                     }
                 }
                 item {
+                    val isDarkLang = HikmatixThemeState.isDark
                     Surface(
-                        onClick = { showLanguageSheet = true },
                         modifier = Modifier
                             .fillMaxWidth()
+                            .springPressBounce(pressedScale = 0.96f) { showLanguageSheet = true }
                             .testTag("settings_language_picker_button"),
-                        shape = RoundedCornerShape(18.dp),
-                        color = SurfaceCard,
-                        border = BorderStroke(1.dp, BorderLight),
-                        shadowElevation = 1.dp
+                        shape = RoundedCornerShape(22.dp),
+                        color = if (isDarkLang) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f) else SurfaceCard,
+                        border = BorderStroke(
+                            1.dp,
+                            Brush.linearGradient(
+                                listOf(
+                                    TacticalCyberSanctuary.SapphireCalm.copy(alpha = if (isDarkLang) 0.45f else 0.25f),
+                                    BorderLight.copy(alpha = 0.3f)
+                                )
+                            )
+                        ),
+                        shadowElevation = if (isDarkLang) 6.dp else 1.dp
                     ) {
                         Row(
                             modifier = Modifier

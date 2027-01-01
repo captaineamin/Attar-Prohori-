@@ -59,6 +59,7 @@ import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.HikmatixThemeState
+import com.example.ui.theme.TacticalCyberSanctuary
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -631,12 +632,22 @@ private fun TelemetryBentoTile(
     icon: ImageVector,
     accent: Color
 ) {
+    val isDarkGlass = HikmatixThemeState.isDark
     Surface(
         modifier = modifier,
-        shape = RoundedCornerShape(18.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.28f)),
-        shadowElevation = 1.dp
+        shape = RoundedCornerShape(20.dp),
+        color = if (isDarkGlass) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f) else SurfaceCard,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    accent.copy(alpha = if (isDarkGlass) 0.56f else 0.30f),
+                    Color.White.copy(alpha = if (isDarkGlass) 0.08f else 0.25f),
+                    accent.copy(alpha = 0.18f)
+                )
+            )
+        ),
+        shadowElevation = if (isDarkGlass) 5.dp else 1.dp
     ) {
         Column(
             modifier = Modifier.padding(14.dp),

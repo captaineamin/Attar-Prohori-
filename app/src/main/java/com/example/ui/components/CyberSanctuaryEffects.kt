@@ -255,15 +255,34 @@ fun BreathingShieldOrb(
         label = "orbCounterOrbit"
     )
 
+    var dragTiltX by remember { mutableFloatStateOf(0f) }
+    var dragTiltY by remember { mutableFloatStateOf(0f) }
+    val tiltX by animateFloatAsState(dragTiltX, SoldierSpring.Gentle, label = "orbTiltX")
+    val tiltY by animateFloatAsState(dragTiltY, SoldierSpring.Gentle, label = "orbTiltY")
+
     val clickMod = if (onClick != null) {
         Modifier
             .minimumInteractiveComponentSize()
-            .clickable(onClick = onClick)
+            .springPressBounce(pressedScale = 0.93f, onClick = onClick)
     } else Modifier
 
     Box(
         modifier = modifier
             .size(size)
+            .graphicsLayer {
+                rotationX = tiltX
+                rotationY = tiltY
+                cameraDistance = 12f * density
+            }
+            .pointerInput(Unit) {
+                detectDragGestures(
+                    onDragEnd = { dragTiltX = 0f; dragTiltY = 0f },
+                    onDragCancel = { dragTiltX = 0f; dragTiltY = 0f }
+                ) { _, dragAmount ->
+                    dragTiltY = (dragTiltY + dragAmount.x * 0.25f).coerceIn(-18f, 18f)
+                    dragTiltX = (dragTiltX - dragAmount.y * 0.25f).coerceIn(-18f, 18f)
+                }
+            }
             .clip(CircleShape)
             .then(clickMod),
         contentAlignment = Alignment.Center

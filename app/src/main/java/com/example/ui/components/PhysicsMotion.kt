@@ -168,25 +168,6 @@ fun BreathingAmbientBackdrop(
     content: @Composable BoxScope.() -> Unit
 ) {
     val isDark = HikmatixThemeState.isDark
-    val transition = rememberInfiniteTransition(label = "ambientBreathing")
-    val drift by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(7500, easing = FastOutSlowInEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "glowDrift"
-    )
-    val huePulse by transition.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(
-            animation = tween(5200, easing = LinearEasing),
-            repeatMode = RepeatMode.Reverse
-        ),
-        label = "glowPulse"
-    )
 
     Box(
         modifier = modifier
@@ -196,49 +177,12 @@ fun BreathingAmbientBackdrop(
             )
     ) {
         if (isDark) {
-            Canvas(modifier = Modifier.fillMaxSize()) {
-                val w = size.width
-                val h = size.height
-
-                // Top drifting electric cyan / emerald glow
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            primaryGlow.copy(alpha = 0.10f + huePulse * 0.06f),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * (0.18f + drift * 0.54f), h * (0.12f + drift * 0.08f)),
-                        radius = w * 0.78f
-                    ),
-                    radius = w * 0.78f
-                )
-
-                // Mid-right breathing sapphire glow
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            secondaryGlow.copy(alpha = 0.12f + (1f - huePulse) * 0.05f),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * (0.86f - drift * 0.36f), h * (0.48f - drift * 0.12f)),
-                        radius = w * 0.72f
-                    ),
-                    radius = w * 0.72f
-                )
-
-                // Lower subtle emerald sanctuary pool
-                drawCircle(
-                    brush = Brush.radialGradient(
-                        colors = listOf(
-                            TacticalCyberSanctuary.SanctuaryEmerald.copy(alpha = 0.08f + huePulse * 0.04f),
-                            Color.Transparent
-                        ),
-                        center = Offset(w * (0.30f + drift * 0.40f), h * 0.90f),
-                        radius = w * 0.68f
-                    ),
-                    radius = w * 0.68f
-                )
-            }
+            LiquidAuroraShaderLayer(
+                primaryGlow = primaryGlow,
+                secondaryGlow = secondaryGlow,
+                tertiaryGlow = TacticalCyberSanctuary.SanctuaryEmerald,
+                modifier = Modifier.fillMaxSize()
+            )
         }
         content()
     }
