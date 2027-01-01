@@ -109,3 +109,51 @@ object ParentalPinHelper {
         return sb.toString()
     }
 }
+
+/**
+ * Thread-safe progressive brute-force lockout tracker for 4–8 digit parental PINs.
+ * - 1..4 failed attempts: allowed immediately
+ * - 5..7 failed attempts: 30-second cooldown
+ * - 8..9 failed attempts: 2-minute cooldown
+ * - 10+ failed attempts: 15-minute cooldown
+ */
+class ParentalPinLockout {
+
+    private var failedAttempts: Int = 0
+    private var lockoutUntilMillis: Long = 0L
+
+    @Synchronized
+    fun isLockedOut(nowMillis: Long = System.currentTimeMillis()): Boolean {
+        return nowMillis < lockoutUntilMillis
+    }
+
+    @Synchronized
+    fun remainingLockoutMillis(nowMillis: Long = System.currentTimeMillis()): Long {
+        return (lockoutUntilMillis - nowMillis).coerceAtLeast(0L)
+    }
+
+    @Synchronized
+    fun currentFailedAttempts(): Int = failedAttempts
+
+    @Synchronized
+    fun recordFailure(nowMillis: Long = System.currentTimeMillis()): Long {
+        failedAttempts++
+        val cooldownMs = when {
+            failedAttempts >= 10 -> 15L * 60L * 1000L
+            failedAttempts >= 8 -> 2L * 60L * 1000L
+            failedAttempts >= 5 -> 30L * 1000L
+            else -> 0L
+        }
+        if (cooldownMs > 0L) {
+            lockoutUntilMillis = nowMillis + cooldownMs
+        }
+        return cooldownMs
+    }
+
+    @Synchronized
+    fun recordSuccess() {
+        failedAttempts = 0
+        lockoutUntilMillis = 0L
+    }
+}
+

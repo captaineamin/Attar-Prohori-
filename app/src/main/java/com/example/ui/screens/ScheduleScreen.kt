@@ -58,6 +58,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.HikmatixThemeState
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -173,7 +174,7 @@ fun ScheduleScreen(
     var showCreator by remember { mutableStateOf(false) }
 
     Scaffold(
-        containerColor = SurfaceWhite,
+        containerColor = if (HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite,
         floatingActionButton = {
             FloatingActionButton(
                 onClick = { showCreator = true },
@@ -188,7 +189,7 @@ fun ScheduleScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SurfaceWhite)
+                .background(if (HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite)
                 .padding(innerPadding),
             contentAlignment = Alignment.TopCenter
         ) {

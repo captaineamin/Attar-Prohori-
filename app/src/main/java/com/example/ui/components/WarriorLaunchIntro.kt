@@ -68,7 +68,7 @@ private data class IntroParticle(
     val alpha: Float
 )
 
-private const val SOLDIER_SUPER_APP_TAGLINE = "Unstoppable Soul."
+private const val SOLDIER_SUPER_APP_TAGLINE = "Unstoppable Soul"
 private const val SOLDIER_PILLARS_LINE = "CYBER SHIELD  •  EXAM OS  •  UNSTOPPABLE SOUL"
 private const val SOLDIER_PLATFORMS_LINE = "ANDROID  •  iOS  •  macOS  •  WINDOWS  •  LINUX"
 

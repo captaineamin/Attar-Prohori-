@@ -83,4 +83,43 @@ object ParentalPolicyEvaluator {
         }
         return String.format(Locale.US, "%d:%02d %s", hour12, min, amPm)
     }
+
+    const val DEFAULT_PAIRING_CODE_TTL_MS: Long = 24L * 60L * 60L * 1000L
+
+    fun isPairingCodeExpired(
+        createdAtMillis: Long,
+        nowMillis: Long = System.currentTimeMillis(),
+        ttlMillis: Long = DEFAULT_PAIRING_CODE_TTL_MS
+    ): Boolean {
+        if (createdAtMillis <= 0L || ttlMillis <= 0L) return true
+        if (nowMillis < createdAtMillis) return false
+        return (nowMillis - createdAtMillis) > ttlMillis
+    }
+
+    /**
+     * Unified precedence evaluator: Instant Lock > Bedtime Curfew > Daily Screen Limit.
+     * Exempt packages (dialer/emergency/own app) always bypass restrictions.
+     */
+    fun evaluateLockReason(
+        pkg: String,
+        doc: ParentalLinkDoc,
+        currentMinuteOfDay: Int,
+        alwaysExemptPackages: Set<String>
+    ): String? {
+        val normalized = pkg.trim().lowercase(Locale.US)
+        val exemptNormalized = alwaysExemptPackages.map { it.trim().lowercase(Locale.US) }.toSet()
+        if (normalized in exemptNormalized) return null
+        if (doc.instantLockActive) {
+            return "Paused instantly by ${doc.parentName.ifBlank { "Parent" }}. Emergency calls remain open."
+        }
+        if (isWithinBedtime(doc.bedtimeEnabled, doc.bedtimeStartMinute, doc.bedtimeEndMinute, currentMinuteOfDay)) {
+            val start = formatMinutesOfDay(doc.bedtimeStartMinute)
+            val end = formatMinutesOfDay(doc.bedtimeEndMinute)
+            return "Bedtime Curfew ($start – $end) is active."
+        }
+        if (isDailyLimitExceeded(doc.dailyScreenLimitMinutes, doc.childTodayScreenMinutes)) {
+            return "Daily screen limit (${doc.dailyScreenLimitMinutes}m) reached."
+        }
+        return null
+    }
 }

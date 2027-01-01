@@ -49,23 +49,23 @@ enum class VisionEngineMode(
     OFFLINE_ONLY(
         code = "OFFLINE_ONLY",
         title = "Offline",
-        subtitle = "100% local LiteRT / YOLOv8 & heuristic guard (zero network)"
+        subtitle = "100% free local open-source .tflite & heuristic guard (zero network)"
     ),
     HYBRID(
         code = "HYBRID",
-        title = "Hybrid",
-        subtitle = "Fast local LiteRT / YOLOv8 first + optional cloud verification"
+        title = "Adaptive Local",
+        subtitle = "Bundled open-source .tflite + heuristic fallback (cloud AI disabled)"
     ),
     ONLINE_ONLY(
         code = "ONLINE_ONLY",
-        title = "Online",
-        subtitle = "Cloud AI vision verification (requires Firebase AI Logic)"
+        title = "Local Only (Legacy)",
+        subtitle = "Cloud AI has been removed; runs free on-device scanning only"
     );
 
     companion object {
         fun fromCode(raw: String?): VisionEngineMode {
             return entries.firstOrNull { it.code.equals(raw?.trim(), ignoreCase = true) }
-                ?: HYBRID
+                ?: OFFLINE_ONLY
         }
     }
 }
@@ -116,7 +116,7 @@ data class VisualShieldConfig(
     val sitesBlockedToday: Int = 0,
     val toxicSearchesBlockedToday: Int = 0,
     val shortsHiddenToday: Int = 0,
-    val visionEngineMode: VisionEngineMode = VisionEngineMode.HYBRID,
+    val visionEngineMode: VisionEngineMode = VisionEngineMode.OFFLINE_ONLY,
     val modelProfile: LiteRtModelProfile = LiteRtModelProfile.YOLOV8_DETECTOR,
     val importedModelPath: String = "",
     val importedModelName: String = "",

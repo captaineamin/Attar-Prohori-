@@ -1,6 +1,8 @@
 package com.example.ui.screens
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -84,7 +86,9 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.font.FontWeight
@@ -103,7 +107,13 @@ import com.example.data.local.MathAlarmEntity
 import com.example.data.local.ProtectionEventEntity
 import com.example.protection.GuardPermissionsStatus
 import com.example.protection.LocalShieldVpnService
+import com.example.ui.components.BreathingShieldOrb
+import com.example.ui.components.ContextModeSwitcher
+import com.example.ui.components.SanctuaryMood
+import com.example.ui.components.SoldierSpring
 import com.example.ui.components.StatusPill
+import com.example.ui.components.staggeredEntrance
+import com.example.ui.theme.TacticalCyberSanctuary
 import com.example.ui.theme.AlarmCardBg
 import com.example.ui.theme.AlarmCardBorder
 import com.example.ui.theme.AlertRed
@@ -542,7 +552,7 @@ fun HomeScreen(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(SurfaceWhite)
+                .background(if (HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite)
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
@@ -608,9 +618,9 @@ fun HomeScreen(
 
                         Surface(
                             shape = RoundedCornerShape(16.dp),
-                            color = Color(0xFF052B20),
-                            border = BorderStroke(1.2.dp, Color(0xFFE6B95C).copy(alpha = 0.80f)),
-                            shadowElevation = 4.dp,
+                            color = Color(0xFF059669),
+                            border = BorderStroke(1.2.dp, Color(0xFFFCD34D).copy(alpha = 0.85f)),
+                            shadowElevation = 3.dp,
                             modifier = Modifier
                                 .weight(1f)
                                 .height(56.dp)
@@ -618,29 +628,19 @@ fun HomeScreen(
                                 .testTag("home_brand_banner")
                         ) {
                             Box(
-                                modifier = Modifier.fillMaxSize(),
-                                contentAlignment = Alignment.Center
-                            ) {
-                                Image(
-                                    painter = painterResource(id = R.drawable.img_setup_calligraphy_banner),
-                                    contentDescription = "SOLDIER Golden Era Hero Banner",
-                                    contentScale = ContentScale.Crop,
-                                    modifier = Modifier.fillMaxSize()
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxSize()
-                                        .background(
-                                            Brush.horizontalGradient(
-                                                colors = listOf(
-                                                    Color(0x55041B15),
-                                                    Color(0xCC052B20),
-                                                    Color(0xCC052B20),
-                                                    Color(0x55041B15)
-                                                )
+                                modifier = Modifier
+                                    .fillMaxSize()
+                                    .background(
+                                        Brush.horizontalGradient(
+                                            colors = listOf(
+                                                Color(0xFF059669),
+                                                Color(0xFF0D9488),
+                                                Color(0xFF0284C7)
                                             )
                                         )
-                                )
+                                    ),
+                                contentAlignment = Alignment.Center
+                            ) {
                                 Row(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(9.dp),
@@ -946,7 +946,7 @@ fun HomeScreen(
                     }
                 }
 
-                // Personalized Adaptive Hero Card: Greeting + Live Telemetry + Noksha Emblem
+                // Living Command Core: Breathing Shield Orb + Context-Aware Mode Switcher
                 val strictActive = settings.isStrictModeActive(nowMillis)
                 val greetingText = remember(nowMillis / 300_000L) {
                     val hr = java.util.Calendar.getInstance().apply { timeInMillis = nowMillis }.get(java.util.Calendar.HOUR_OF_DAY)
@@ -968,51 +968,75 @@ fun HomeScreen(
                         ghostChecks = settings.mindfulLoopDailyGhostChecks
                     )
                 }
-                val heroEmeraldDeep = Color(0xFF03231B)
-                val heroEmeraldMid = Color(0xFF073A2C)
-                val heroGold = Color(0xFFE7BC62)
-                val heroGoldSoft = Color(0xFFF6DF9F)
+                var selectedMoodOverride by remember { mutableStateOf<SanctuaryMood?>(null) }
+                val autoMood = when {
+                    strictActive -> SanctuaryMood.ALERT
+                    focusRemainingMs > 0 -> SanctuaryMood.DEEP_WORK
+                    else -> SanctuaryMood.SHIELD
+                }
+                val activeMood = selectedMoodOverride ?: autoMood
+                val visualMood = if (strictActive && selectedMoodOverride == null) SanctuaryMood.ALERT else activeMood
+                val heroAccent by animateColorAsState(
+                    targetValue = visualMood.primaryAccent,
+                    animationSpec = tween(550),
+                    label = "heroAccent"
+                )
+                val heroSecondary by animateColorAsState(
+                    targetValue = visualMood.secondaryAccent,
+                    animationSpec = tween(550),
+                    label = "heroSecondary"
+                )
+                val heroAmbient by animateColorAsState(
+                    targetValue = visualMood.ambientGlow,
+                    animationSpec = tween(650),
+                    label = "heroAmbient"
+                )
+                val coreSurface = if (HikmatixThemeState.isDark) TacticalCyberSanctuary.SlateGlass else Color(0xFF0A1624)
+                val coreBgTop = if (HikmatixThemeState.isDark) TacticalCyberSanctuary.ObsidianBg else Color(0xFF0D2132)
                 Surface(
                     modifier = Modifier
                         .fillMaxWidth()
+                        .staggeredEntrance(index = 0, delayStepMs = 45, offsetYDp = 24f)
                         .testTag("home_golden_hero_card"),
-                    shape = RoundedCornerShape(24.dp),
-                    color = heroEmeraldDeep,
+                    shape = RoundedCornerShape(26.dp),
+                    color = coreSurface,
                     border = BorderStroke(
-                        if (strictActive) 1.5.dp else 1.2.dp,
-                        heroGold.copy(alpha = if (strictActive) 0.92f else 0.62f)
+                        if (strictActive) 1.5.dp else 1.dp,
+                        Brush.linearGradient(
+                            colors = listOf(
+                                heroAccent.copy(alpha = if (strictActive) 0.88f else 0.55f),
+                                PureWhite.copy(alpha = 0.12f),
+                                heroSecondary.copy(alpha = 0.35f)
+                            )
+                        )
                     ),
-                    shadowElevation = 5.dp
+                    shadowElevation = 8.dp
                 ) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
                             .background(
-                                Brush.linearGradient(
-                                    colors = listOf(heroEmeraldDeep, heroEmeraldMid, heroEmeraldDeep)
+                                Brush.verticalGradient(
+                                    colors = listOf(heroAmbient.copy(alpha = 0.92f), coreSurface, coreBgTop)
                                 )
                             )
-                    ) {
-                        Image(
-                            painter = painterResource(id = R.drawable.img_setup_calligraphy_banner),
-                            contentDescription = null,
-                            contentScale = ContentScale.Crop,
-                            alpha = 0.20f,
-                            modifier = Modifier.matchParentSize()
-                        )
-                        Box(
-                            modifier = Modifier
-                                .matchParentSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            heroEmeraldDeep.copy(alpha = 0.62f),
-                                            heroEmeraldDeep.copy(alpha = 0.84f),
-                                            heroEmeraldDeep.copy(alpha = 0.96f)
-                                        )
+                            .drawBehind {
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(heroAccent.copy(alpha = 0.24f), Color.Transparent),
+                                        center = Offset(size.width * 0.84f, size.height * 0.26f),
+                                        radius = size.width * 0.72f
                                     )
                                 )
-                        )
+                                drawCircle(
+                                    brush = Brush.radialGradient(
+                                        colors = listOf(heroSecondary.copy(alpha = 0.14f), Color.Transparent),
+                                        center = Offset(size.width * 0.12f, size.height * 0.88f),
+                                        radius = size.width * 0.55f
+                                    )
+                                )
+                            }
+                    ) {
                         Column(
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -1025,12 +1049,12 @@ fun HomeScreen(
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Text(
-                                    text = "$greetingText • GOLDEN ERA".uppercase(Locale.US),
+                                    text = "$greetingText • ${visualMood.label}".uppercase(Locale.US),
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        letterSpacing = 1.2.sp,
+                                        letterSpacing = 1.25.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = heroGoldSoft,
+                                    color = heroAccent.copy(alpha = 0.92f),
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                     modifier = Modifier.weight(1f)
@@ -1038,21 +1062,21 @@ fun HomeScreen(
                                 Spacer(modifier = Modifier.width(8.dp))
                                 Surface(
                                     shape = RoundedCornerShape(999.dp),
-                                    color = heroGold.copy(alpha = if (strictActive) 1f else 0.18f),
-                                    border = BorderStroke(1.dp, heroGold.copy(alpha = 0.72f))
+                                    color = heroAccent.copy(alpha = if (strictActive) 0.92f else 0.16f),
+                                    border = BorderStroke(1.dp, heroAccent.copy(alpha = 0.72f))
                                 ) {
                                     Text(
                                         text = when {
                                             !isProOrAdmin -> "PRO"
-                                            strictActive -> "STRICT ON"
+                                            strictActive -> "ALERT • STRICT"
                                             settings.effectiveAntiTamperEnabled -> "TAMPER LOCK"
-                                            else -> "SHIELD READY"
+                                            else -> visualMood.badge
                                         },
                                         style = MaterialTheme.typography.labelSmall.copy(
                                             fontWeight = FontWeight.ExtraBold,
-                                            letterSpacing = 0.5.sp
+                                            letterSpacing = 0.6.sp
                                         ),
-                                        color = if (strictActive) heroEmeraldDeep else heroGoldSoft,
+                                        color = if (strictActive) TacticalCyberSanctuary.ObsidianBg else PureWhite,
                                         maxLines = 1,
                                         modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                     )
@@ -1070,9 +1094,11 @@ fun HomeScreen(
                                 ) {
                                     Text(
                                         text = when {
-                                            strictActive -> "Disciplined Focus."
-                                            focusRemainingMs > 0 -> "Deep Focus Active."
-                                            else -> "Unstoppable Soul."
+                                            strictActive -> "Disciplined Focus"
+                                            activeMood == SanctuaryMood.PRAYER -> "Prayer Sanctuary"
+                                            activeMood == SanctuaryMood.NIGHT_CURFEW -> "Night Curfew"
+                                            activeMood == SanctuaryMood.DEEP_WORK || focusRemainingMs > 0 -> "Deep Focus Active"
+                                            else -> "Unstoppable Soul"
                                         },
                                         style = MaterialTheme.typography.headlineMedium.copy(
                                             fontWeight = FontWeight.ExtraBold,
@@ -1089,29 +1115,41 @@ fun HomeScreen(
                                             "Guard your mind. Master every unlock."
                                         },
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = PureWhite.copy(alpha = 0.84f),
+                                        color = PureWhite.copy(alpha = 0.80f),
                                         maxLines = 2,
                                         overflow = TextOverflow.Ellipsis
                                     )
                                 }
-                                Spacer(modifier = Modifier.width(12.dp))
-                                Surface(
-                                    modifier = Modifier.size(62.dp),
-                                    shape = RoundedCornerShape(18.dp),
-                                    color = Color(0xFF032B20),
-                                    border = BorderStroke(1.6.dp, heroGold),
-                                    shadowElevation = 6.dp
-                                ) {
-                                    Image(
-                                        painter = painterResource(id = R.drawable.img_soldier_logo_gold),
-                                        contentDescription = "SOLDIER Golden Era Brand Emblem",
-                                        contentScale = ContentScale.Crop,
-                                        modifier = Modifier
-                                            .fillMaxSize()
-                                            .clip(RoundedCornerShape(16.dp))
-                                    )
-                                }
+                                Spacer(modifier = Modifier.width(8.dp))
+                                BreathingShieldOrb(
+                                    mood = visualMood,
+                                    isThreatAlert = strictActive,
+                                    shieldActive = settings.effectiveProtectionEnabled,
+                                    size = 90.dp,
+                                    onClick = {
+                                        selectedMoodOverride = when (activeMood) {
+                                            SanctuaryMood.SHIELD -> SanctuaryMood.DEEP_WORK
+                                            SanctuaryMood.DEEP_WORK -> SanctuaryMood.PRAYER
+                                            SanctuaryMood.PRAYER -> SanctuaryMood.NIGHT_CURFEW
+                                            else -> SanctuaryMood.SHIELD
+                                        }
+                                    }
+                                )
                             }
+
+                            // Context-Aware Living Mode Switcher
+                            ContextModeSwitcher(
+                                activeMood = activeMood,
+                                onSelectMood = { chosen ->
+                                    selectedMoodOverride = chosen
+                                    when (chosen) {
+                                        SanctuaryMood.DEEP_WORK -> if (focusRemainingMs == 0L) onOpenFocusMode()
+                                        SanctuaryMood.PRAYER -> Unit
+                                        SanctuaryMood.NIGHT_CURFEW -> Unit
+                                        else -> Unit
+                                    }
+                                }
+                            )
 
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
@@ -1138,8 +1176,8 @@ fun HomeScreen(
                                     Surface(
                                         modifier = Modifier.weight(1f),
                                         shape = RoundedCornerShape(10.dp),
-                                        color = PureWhite.copy(alpha = 0.10f),
-                                        border = BorderStroke(0.8.dp, heroGold.copy(alpha = 0.28f))
+                                        color = PureWhite.copy(alpha = 0.06f),
+                                        border = BorderStroke(0.8.dp, heroAccent.copy(alpha = 0.26f))
                                     ) {
                                         Box(
                                             modifier = Modifier.padding(horizontal = 6.dp, vertical = 6.dp),
@@ -1160,7 +1198,7 @@ fun HomeScreen(
                                 }
                             }
 
-                            // Primary Golden Era Hero Action Buttons
+                            // Primary Command Core Action Buttons
                             Row(
                                 modifier = Modifier.fillMaxWidth(),
                                 horizontalArrangement = Arrangement.spacedBy(8.dp)
@@ -1168,7 +1206,7 @@ fun HomeScreen(
                                 Surface(
                                     onClick = onOpenFocusMode,
                                     shape = RoundedCornerShape(14.dp),
-                                    color = heroGold,
+                                    color = heroAccent,
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -1183,7 +1221,7 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.Timer,
                                             contentDescription = null,
-                                            tint = heroEmeraldDeep,
+                                            tint = TacticalCyberSanctuary.ObsidianBg,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -1192,7 +1230,7 @@ fun HomeScreen(
                                             style = MaterialTheme.typography.labelLarge.copy(
                                                 fontWeight = FontWeight.ExtraBold
                                             ),
-                                            color = heroEmeraldDeep,
+                                            color = TacticalCyberSanctuary.ObsidianBg,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
@@ -1201,8 +1239,8 @@ fun HomeScreen(
                                 Surface(
                                     onClick = onOpenUnstoppableSoul,
                                     shape = RoundedCornerShape(14.dp),
-                                    color = PureWhite.copy(alpha = 0.12f),
-                                    border = BorderStroke(1.dp, heroGold.copy(alpha = 0.55f)),
+                                    color = PureWhite.copy(alpha = 0.08f),
+                                    border = BorderStroke(1.dp, heroAccent.copy(alpha = 0.50f)),
                                     modifier = Modifier
                                         .weight(1f)
                                         .height(48.dp)
@@ -1217,7 +1255,7 @@ fun HomeScreen(
                                         Icon(
                                             imageVector = Icons.Rounded.AutoAwesome,
                                             contentDescription = null,
-                                            tint = heroGoldSoft,
+                                            tint = heroAccent,
                                             modifier = Modifier.size(18.dp)
                                         )
                                         Spacer(modifier = Modifier.width(6.dp))
@@ -1316,7 +1354,9 @@ fun HomeScreen(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(index = 1, delayStepMs = 55),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ModuleBentoCard(
@@ -1358,7 +1398,9 @@ fun HomeScreen(
 
                     // Universal AI Visual Shield & Kids Safety Guard
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(index = 2, delayStepMs = 55),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ModuleBentoCard(
@@ -1380,7 +1422,9 @@ fun HomeScreen(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(index = 3, delayStepMs = 55),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ModuleBentoCard(
@@ -1401,7 +1445,9 @@ fun HomeScreen(
 
                     // Standalone Focus Mode Sanctuary + Auto-Silent Prayer Times
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(index = 4, delayStepMs = 55),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ModuleBentoCard(
@@ -1448,7 +1494,9 @@ fun HomeScreen(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(index = 5, delayStepMs = 55),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ModuleBentoCard(
@@ -1482,7 +1530,9 @@ fun HomeScreen(
                     }
 
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .staggeredEntrance(index = 6, delayStepMs = 55),
                         horizontalArrangement = Arrangement.spacedBy(10.dp)
                     ) {
                         ModuleBentoCard(
@@ -2021,12 +2071,12 @@ fun HomeScreen(
                                 }
                                 Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                                     Text(
-                                        text = "Unstoppable Soul.",
+                                        text = "Unstoppable Soul",
                                         style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
                                         color = InkPrimary
                                     )
                                     Text(
-                                        text = "8 Courses • Union-Based & Global Scholars • Private Guidance",
+                                        text = "Video Courses • Playlists • Live Classes • Local Scholars",
                                         style = MaterialTheme.typography.bodySmall,
                                         color = InkSecondary,
                                         maxLines = 2,
@@ -2257,11 +2307,27 @@ private fun ModuleBentoCard(
     modifier: Modifier = Modifier,
     badgeColor: Color = accentColor
 ) {
+    val haptics = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
     val pressed by interactionSource.collectIsPressedAsState()
     val scale by animateFloatAsState(
-        targetValue = if (pressed) 0.97f else 1f,
+        targetValue = if (pressed) 0.95f else 1f,
+        animationSpec = SoldierSpring.Bounce,
         label = "cardScale"
+    )
+
+    val isDarkGlass = HikmatixThemeState.isDark
+    val glassFill = if (isDarkGlass) {
+        TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f)
+    } else {
+        SurfaceCard
+    }
+    val glassBorder = Brush.linearGradient(
+        colors = listOf(
+            accentColor.copy(alpha = if (isDarkGlass) 0.52f else 0.30f),
+            if (isDarkGlass) PureWhite.copy(alpha = 0.10f) else accentColor.copy(alpha = 0.12f),
+            accentColor.copy(alpha = if (isDarkGlass) 0.22f else 0.22f)
+        )
     )
 
     Surface(
@@ -2273,24 +2339,41 @@ private fun ModuleBentoCard(
             .clickable(
                 interactionSource = interactionSource,
                 indication = androidx.compose.material3.ripple(),
-                onClick = onClick
+                onClick = {
+                    haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    onClick()
+                }
             )
             .testTag(testTag),
         shape = RoundedCornerShape(18.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, accentColor.copy(alpha = 0.26f)),
-        shadowElevation = 1.dp
+        color = glassFill,
+        border = BorderStroke(1.dp, glassBorder),
+        shadowElevation = if (isDarkGlass) 4.dp else 1.dp
     ) {
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .background(SurfaceCard)
+                .background(
+                    if (isDarkGlass) {
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                TacticalCyberSanctuary.SlateElevated.copy(alpha = 0.38f),
+                                Color.Transparent
+                            )
+                        )
+                    } else {
+                        Brush.verticalGradient(colors = listOf(SurfaceCard, SurfaceCard))
+                    }
+                )
                 .drawBehind {
                     drawCircle(
                         brush = Brush.radialGradient(
-                            colors = listOf(accentColor.copy(alpha = 0.08f), Color.Transparent),
+                            colors = listOf(
+                                accentColor.copy(alpha = if (isDarkGlass) 0.18f else 0.08f),
+                                Color.Transparent
+                            ),
                             center = Offset(size.width * 0.88f, size.height * 0.16f),
-                            radius = size.width * 0.58f
+                            radius = size.width * 0.65f
                         )
                     )
                 }

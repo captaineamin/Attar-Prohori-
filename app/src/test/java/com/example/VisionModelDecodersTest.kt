@@ -183,25 +183,31 @@ class VisionModelDecodersTest {
     }
 
     @Test
-    fun `firebase online vision provider parses structured JSON response strictly`() {
-        val raw = """{"flagged":true,"highConfidence":true,"confidence":0.89,"category":"violence_gore","summary":"Graphic content detected"}"""
-        val cfg = VisualShieldConfig(modelConfidenceThreshold = 0.50f)
-        val res = com.example.engine.FirebaseAiOnlineVisionProvider.parseClassificationJson(
-            rawJson = raw,
-            config = cfg,
-            latencyMs = 420L,
-            modelLabel = "gemini-4-hydrogen"
+    fun `open nsfw bgr preprocessing subtracts caffe means in bgr channel order`() {
+        // Pure pixel: R=200, G=150, B=120
+        val argb = (0xFF shl 24) or (200 shl 16) or (150 shl 8) or 120
+        val pixels = IntArray(4) { argb }
+        val tensor = VisionModelDecoders.preprocessArgbToOpenNsfwBgrFloat(
+            argbPixels = pixels,
+            srcWidth = 2,
+            srcHeight = 2,
+            dstSize = 2
         )
-        assertTrue(res.flagged)
-        assertTrue(res.highConfidence)
-        assertEquals(0.89f, res.confidence, 0.001f)
-        assertTrue(res.source.contains("gemini-4-hydrogen"))
-        assertTrue(res.summary.contains("violence_gore"))
+        assertEquals(2 * 2 * 3, tensor.size)
+        assertEquals(120f - 104f, tensor[0], 0.001f) // B - 104
+        assertEquals(150f - 117f, tensor[1], 0.001f) // G - 117
+        assertEquals(200f - 123f, tensor[2], 0.001f) // R - 123
+    }
 
-        val belowThreshold = com.example.engine.FirebaseAiOnlineVisionProvider.parseClassificationJson(
-            rawJson = """{"flagged":true,"highConfidence":false,"confidence":0.30,"category":"suggestive","summary":"Low risk"}""",
-            config = VisualShieldConfig(modelConfidenceThreshold = 0.50f)
-        )
-        assertFalse(belowThreshold.flagged)
+    @Test
+    fun `open nsfw decoder flags explicit frames accurately at threshold`() {
+        val explicit = VisionModelDecoders.decodeOpenNsfwOutput(floatArrayOf(0.12f, 0.88f), confidenceThreshold = 0.55f)
+        assertTrue(explicit.flagged)
+        assertEquals("explicit_nsfw", explicit.topLabel)
+        assertEquals(0.88f, explicit.topConfidence, 0.001f)
+
+        val safe = VisionModelDecoders.decodeOpenNsfwOutput(floatArrayOf(0.82f, 0.18f), confidenceThreshold = 0.55f)
+        assertFalse(safe.flagged)
+        assertEquals("safe", safe.topLabel)
     }
 }

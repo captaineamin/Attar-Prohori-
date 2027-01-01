@@ -58,6 +58,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.HikmatixThemeState
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
@@ -177,7 +178,7 @@ fun UsageReportScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceWhite),
+            .background(if (HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(

@@ -83,6 +83,8 @@ import com.example.sentinel.SentinelLanGuard
 import com.example.sentinel.SentinelPermissionAuditor
 import com.example.sentinel.SpywareAuditSnapshot
 import com.example.sentinel.TelemetryEvent
+import com.example.ui.components.RadarSweepCanvas
+import com.example.ui.theme.TacticalCyberSanctuary
 import com.example.xdr.OmniShieldAndroidBridge
 import com.example.xdr.SensitiveAppPermissionInfo
 import kotlinx.coroutines.Dispatchers
@@ -146,8 +148,15 @@ fun SentinelShieldProScreen(
         mutableStateOf(prefs.getStringSet("manual_hardening_ids", emptySet()).orEmpty())
     }
     var statusBanner by remember { mutableStateOf<String?>(null) }
+    var activeScanBurst by remember { mutableStateOf(false) }
     var prevTxBytes by remember { mutableStateOf(-1L) }
     var prevRxBytes by remember { mutableStateOf(-1L) }
+
+    LaunchedEffect(refreshNonce) {
+        activeScanBurst = true
+        delay(2800L)
+        activeScanBurst = false
+    }
 
     BackHandler(enabled = activeTab != SentinelTab.DASHBOARD) {
         activeTab = SentinelTab.DASHBOARD
@@ -331,6 +340,7 @@ fun SentinelShieldProScreen(
                                 riskScore = liveRiskScore,
                                 lockdownActive = lockdownActive,
                                 vpnActive = vpnRunning,
+                                isScanning = activeScanBurst || vpnRunning,
                                 blockedCount = blockedCount,
                                 quarantinedCount = quarantinedSet.size,
                                 dnsRuleCount = firewall.blockedRuleCount(),
@@ -490,29 +500,45 @@ private fun SentinelHeroGaugeCard(
     riskScore: Int,
     lockdownActive: Boolean,
     vpnActive: Boolean,
+    isScanning: Boolean,
     blockedCount: Long,
     quarantinedCount: Int,
     dnsRuleCount: Int,
     onToggleLockdown: (Boolean) -> Unit
 ) {
     val gaugeColor = when {
-        riskScore >= 80 -> Color(0xFFEF4444)
-        riskScore >= 50 -> Color(0xFFF59E0B)
-        else -> Color(0xFF10B981)
+        riskScore >= 80 -> TacticalCyberSanctuary.CrimsonAlert
+        riskScore >= 50 -> TacticalCyberSanctuary.TacticalAmber
+        else -> TacticalCyberSanctuary.ElectricCyan
     }
     Surface(
         shape = RoundedCornerShape(24.dp),
-        color = Color(0xFF0A141F),
-        border = BorderStroke(1.dp, gaugeColor.copy(alpha = 0.45f)),
+        color = TacticalCyberSanctuary.SlateGlass,
+        border = BorderStroke(1.dp, gaugeColor.copy(alpha = 0.50f)),
         modifier = Modifier.fillMaxWidth()
     ) {
-        Column(
+        Box(
             modifier = Modifier
-                .background(Brush.verticalGradient(listOf(Color(0xFF0F2032), Color(0xFF09121B))))
-                .padding(18.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
-            verticalArrangement = Arrangement.spacedBy(12.dp)
+                .fillMaxWidth()
+                .background(
+                    Brush.verticalGradient(
+                        listOf(TacticalCyberSanctuary.DeepSlate, TacticalCyberSanctuary.ObsidianBg)
+                    )
+                )
         ) {
+            RadarSweepCanvas(
+                isScanning = isScanning,
+                threatAlert = riskScore >= 60,
+                accentColor = gaugeColor,
+                modifier = Modifier.matchParentSize()
+            )
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(18.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(12.dp)
+            ) {
             Box(modifier = Modifier.size(148.dp), contentAlignment = Alignment.Center) {
                 Canvas(modifier = Modifier.fillMaxSize()) {
                     val stroke = 14.dp.toPx()
@@ -576,6 +602,7 @@ private fun SentinelHeroGaugeCard(
                     if (lockdownActive) "LOCKDOWN SHIELD: ACTIVE (Tap to Relax)" else "ACTIVATE LOCKDOWN SHIELD",
                     fontWeight = FontWeight.Bold
                 )
+            }
             }
         }
     }

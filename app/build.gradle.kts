@@ -66,6 +66,9 @@ android {
     compose = true
     buildConfig = true
   }
+  androidResources {
+    noCompress += "tflite"
+  }
   testOptions { unitTests { isIncludeAndroidResources = true } }
   dependenciesInfo {
     includeInApk = false
@@ -114,7 +117,7 @@ dependencies {
   implementation(libs.androidx.room.runtime)
   // implementation(libs.coil.compose)
   // implementation(libs.converter.moshi)
-  implementation(libs.firebase.ai)
+  // Firebase AI Logic removed: Visual Shield uses 100% free open-source bundled nsfw.tflite (Apache 2.0)
   // Uncomment to use Firestore:
   implementation(libs.firebase.firestore)
 

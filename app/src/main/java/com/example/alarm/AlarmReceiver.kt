@@ -21,10 +21,21 @@ class AlarmReceiver : BroadcastReceiver() {
                 putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
                 putExtra(AlarmService.EXTRA_NEW_TRIGGER, true)
             }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                context.startForegroundService(serviceIntent)
-            } else {
-                context.startService(serviceIntent)
+            runCatching {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                    context.startForegroundService(serviceIntent)
+                } else {
+                    context.startService(serviceIntent)
+                }
+            }.onFailure { err ->
+                android.util.Log.w("AlarmReceiver", "FGS start blocked (${err.javaClass.simpleName}); launching ring UI")
+                runCatching {
+                    val ringIntent = Intent(context, AlarmRingActivity::class.java).apply {
+                        putExtra(AlarmScheduler.EXTRA_ALARM_ID, alarmId)
+                        addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+                    }
+                    context.startActivity(ringIntent)
+                }
             }
         } finally {
             runCatching {

@@ -13,9 +13,29 @@ enum class HikmatixThemeMode(val code: String, val label: String) {
 
     companion object {
         fun fromCode(code: String?): HikmatixThemeMode {
-            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: LIGHT
+            return entries.firstOrNull { it.code.equals(code, ignoreCase = true) } ?: DARK
         }
     }
+}
+
+/**
+ * Tactical Cyber-Sanctuary core identity tokens:
+ * obsidian black, slate glass, electric cyan, emerald, amber gold, crimson alert,
+ * sapphire calm, and soft gold.
+ */
+object TacticalCyberSanctuary {
+    val ObsidianBg = Color(0xFF0A0E17)        // Deep blue-black (never flat #000000)
+    val DeepSlate = Color(0xFF0F1626)         // Soft ambient depth layer
+    val SlateGlass = Color(0xFF131C2E)        // Frosted glass card surface
+    val SlateElevated = Color(0xFF1B2740)     // Elevated interactive chip/track
+    val GlassBorder = Color(0xFF233352)       // Subtle luminous hairline border
+    val ElectricCyan = Color(0xFF00F5D4)
+    val SanctuaryEmerald = Color(0xFF10B981)
+    val TacticalAmber = Color(0xFFF59E0B)
+    val CrimsonAlert = Color(0xFFEF4444)
+    val SapphireCalm = Color(0xFF3B82F6)
+    val SoftGold = Color(0xFFFBBF24)
+    val IndigoNight = Color(0xFF6366F1)
 }
 
 @Immutable
@@ -56,80 +76,80 @@ data class HikmatixPalette(
     val goldSoftBg: Color
 )
 
-// Flagship Porcelain & Emerald Light Palette (WCAG High Contrast)
+// Vibrant Crisp White, Emerald-Teal & Luminous Gold Light Palette (WCAG High Contrast)
 val HikmatixLightPalette = HikmatixPalette(
     isDark = false,
-    surfaceWhite = Color(0xFFF8FAFC),     // Crisp porcelain app background
-    surfaceSoft = Color(0xFFF1F5F9),      // Subtle recessed pill/header surface
+    surfaceWhite = Color(0xFFFFFFFF),     // Pure crisp radiant white background
+    surfaceSoft = Color(0xFFF3F8F6),      // Airy mint-tinted pill/header surface
     surfaceCard = Color(0xFFFFFFFF),      // Clean elevated card
-    surfaceMuted = Color(0xFFE2E8F0),     // Muted interactive track/chip
-    borderLight = Color(0xFFE2E8F0),      // Crisp hairline border
-    inkPrimary = Color(0xFF0F172A),       // Slate-900 (~16:1)
-    inkSecondary = Color(0xFF475569),     // Slate-600 (~7:1)
-    inkMuted = Color(0xFF64748B),         // Slate-500 (~4.8:1)
-    neonBlue = Color(0xFF2563EB),
-    neonBlueSoft = Color(0xFF2563EB),
-    alarmCardBg = Color(0xFFEFF6FF),
-    alarmCardBorder = Color(0xFFBFDBFE),
-    guardGreen = Color(0xFF059669),
+    surfaceMuted = Color(0xFFE6F0EC),     // Fresh soft track/chip
+    borderLight = Color(0xFFDCE7E2),      // Crisp delicate mint-slate hairline
+    inkPrimary = Color(0xFF0B1F1A),       // Deep crisp forest-slate (~16:1)
+    inkSecondary = Color(0xFF3A554E),     // Clean readable teal-slate (~7.5:1)
+    inkMuted = Color(0xFF5D766F),         // Soft slate (~4.9:1)
+    neonBlue = Color(0xFF0284C7),         // Vibrant sky-sapphire
+    neonBlueSoft = Color(0xFF0369A1),
+    alarmCardBg = Color(0xFFF0F9FF),
+    alarmCardBorder = Color(0xFFBAE6FD),
+    guardGreen = Color(0xFF059669),       // Lively emerald
     guardGreenSoft = Color(0xFF047857),
     protectionCardBg = Color(0xFFECFDF5),
-    protectionCardBorder = Color(0xFFA7F3D0),
-    neonPurple = Color(0xFF7C3AED),
-    neonPurpleSoft = Color(0xFF6D28D9),
-    mathCardBg = Color(0xFFF5F3FF),
-    mathCardBorder = Color(0xFFDDD6FE),
-    amberGold = Color(0xFFD97706),
-    amberGoldSoft = Color(0xFFB45309),
+    protectionCardBorder = Color(0xFF6EE7B7),
+    neonPurple = Color(0xFF0D9488),       // Clean fresh teal (replaces clashing purple on white)
+    neonPurpleSoft = Color(0xFF0F766E),
+    mathCardBg = Color(0xFFF0FDFA),
+    mathCardBorder = Color(0xFF99F6E4),
+    amberGold = Color(0xFFF59E0B),        // Warm radiant gold
+    amberGoldSoft = Color(0xFFD97706),
     blockCardBg = Color(0xFFFFFBEB),
-    blockCardBorder = Color(0xFFFDE68A),
-    alertRed = Color(0xFFDC2626),
-    alertRedSoft = Color(0xFFB91C1C),
+    blockCardBorder = Color(0xFFFCD34D),
+    alertRed = Color(0xFFEF4444),         // Crisp coral-red
+    alertRedSoft = Color(0xFFDC2626),
     alertRedBg = Color(0xFFFEF2F2),
-    deepEmerald = Color(0xFF047857),
-    emeraldBright = Color(0xFF059669),
+    deepEmerald = Color(0xFF059669),      // Vibrant primary emerald matching pure white
+    emeraldBright = Color(0xFF10B981),
     emeraldLightBg = Color(0xFFECFDF5),
-    goldCrest = Color(0xFFD97706),
-    goldWarm = Color(0xFFB45309),
+    goldCrest = Color(0xFFF59E0B),
+    goldWarm = Color(0xFFD97706),
     goldSoftBg = Color(0xFFFEF3C7)
 )
 
-// Flagship OLED Dark Palette — HIKMATIX APIC v1.0
+// Tactical Cyber-Sanctuary Palette — Deep Obsidian, Slate Glass & Electric Cyan
 val HikmatixOledDarkPalette = HikmatixPalette(
     isDark = true,
-    surfaceWhite = Color(0xFF0A0A0C),     // True OLED background
-    surfaceSoft = Color(0xFF111114),      // Subtle recessed surface
-    surfaceCard = Color(0xFF16161A),      // Elevated surface card
-    surfaceMuted = Color(0xFF1E1E24),     // Muted interactive chip/surface
-    borderLight = Color(0xFF27272A),      // Crisp hairline border
-    inkPrimary = Color(0xFFF4F4F5),       // Zinc-100 (~17:1)
-    inkSecondary = Color(0xFFA1A1AA),     // Zinc-400 (~7.5:1)
-    inkMuted = Color(0xFF71717A),         // Zinc-500
-    neonBlue = Color(0xFF3B82F6),
+    surfaceWhite = TacticalCyberSanctuary.ObsidianBg,     // #070A0F Deep Obsidian
+    surfaceSoft = TacticalCyberSanctuary.DeepSlate,       // #0D131F Recessed Slate
+    surfaceCard = TacticalCyberSanctuary.SlateGlass,      // #111622 Translucent Slate Card
+    surfaceMuted = TacticalCyberSanctuary.SlateElevated,  // #182235 Elevated Chip/Track
+    borderLight = TacticalCyberSanctuary.GlassBorder,     // #1E2D45 Luminous Hairline Border
+    inkPrimary = Color(0xFFF1F5F9),                       // Slate-100 crisp readability
+    inkSecondary = Color(0xFF94A3B8),                     // Slate-400 clean contrast
+    inkMuted = Color(0xFF64748B),                         // Slate-500 muted metadata
+    neonBlue = TacticalCyberSanctuary.SapphireCalm,       // #3B82F6 Sacred/Focus Sapphire
     neonBlueSoft = Color(0xFF60A5FA),
-    alarmCardBg = Color(0xFF0D1B2A),
-    alarmCardBorder = Color(0xFF1E3A5F),
-    guardGreen = Color(0xFF10B981),
-    guardGreenSoft = Color(0xFF34D399),
-    protectionCardBg = Color(0xFF0A1F18),
-    protectionCardBorder = Color(0xFF134E3A),
-    neonPurple = Color(0xFF8B5CF6),
-    neonPurpleSoft = Color(0xFFA78BFA),
-    mathCardBg = Color(0xFF181129),
-    mathCardBorder = Color(0xFF3B2168),
-    amberGold = Color(0xFFF59E0B),
-    amberGoldSoft = Color(0xFFFBBF24),
-    blockCardBg = Color(0xFF1F1808),
-    blockCardBorder = Color(0xFF523C0E),
-    alertRed = Color(0xFFEF4444),
+    alarmCardBg = Color(0xFF0C182B),
+    alarmCardBorder = Color(0xFF1D4ED8),
+    guardGreen = TacticalCyberSanctuary.SanctuaryEmerald, // #10B981 Protection Emerald
+    guardGreenSoft = TacticalCyberSanctuary.ElectricCyan, // #00F5D4 Electric Cyan
+    protectionCardBg = Color(0xFF081D1A),
+    protectionCardBorder = Color(0xFF0F766E),
+    neonPurple = TacticalCyberSanctuary.IndigoNight,      // #6366F1 Night Curfew Indigo
+    neonPurpleSoft = Color(0xFF818CF8),
+    mathCardBg = Color(0xFF13152A),
+    mathCardBorder = Color(0xFF3730A3),
+    amberGold = TacticalCyberSanctuary.TacticalAmber,     // #F59E0B Friction Amber Gold
+    amberGoldSoft = TacticalCyberSanctuary.SoftGold,      // #FBBF24 Soft Gold
+    blockCardBg = Color(0xFF1E170A),
+    blockCardBorder = Color(0xFF78350F),
+    alertRed = TacticalCyberSanctuary.CrimsonAlert,       // #EF4444 Crimson Threat Red
     alertRedSoft = Color(0xFFF87171),
-    alertRedBg = Color(0xFF240D0E),
-    deepEmerald = Color(0xFF059669),
-    emeraldBright = Color(0xFF34D399),
-    emeraldLightBg = Color(0xFF0B241B),
-    goldCrest = Color(0xFFF59E0B),
-    goldWarm = Color(0xFFD97706),
-    goldSoftBg = Color(0xFF261C07)
+    alertRedBg = Color(0xFF260D12),
+    deepEmerald = TacticalCyberSanctuary.SanctuaryEmerald,
+    emeraldBright = TacticalCyberSanctuary.ElectricCyan,
+    emeraldLightBg = Color(0xFF072320),
+    goldCrest = TacticalCyberSanctuary.SoftGold,
+    goldWarm = TacticalCyberSanctuary.TacticalAmber,
+    goldSoftBg = Color(0xFF241B08)
 )
 
 /**
@@ -137,10 +157,10 @@ val HikmatixOledDarkPalette = HikmatixPalette(
  * DrawScope/Canvas lambdas—updates reactively when the user switches Light or Dark.
  */
 object HikmatixThemeState {
-    var mode by mutableStateOf(HikmatixThemeMode.LIGHT)
+    var mode by mutableStateOf(HikmatixThemeMode.DARK)
         private set
 
-    var isDark by mutableStateOf(false)
+    var isDark by mutableStateOf(true)
         private set
 
     val palette: HikmatixPalette
@@ -153,7 +173,7 @@ object HikmatixThemeState {
 }
 
 val LocalHikmatixPalette = staticCompositionLocalOf<HikmatixPalette> {
-    HikmatixLightPalette
+    HikmatixOledDarkPalette
 }
 
 // Reactive semantic tokens (automatically adapt between Light & OLED Dark)

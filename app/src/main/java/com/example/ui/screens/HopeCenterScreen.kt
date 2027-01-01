@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.example.ui.components.floatingParallax
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -249,7 +250,9 @@ private fun HopeTodayTab(
         // Daily Hope Message Hero Card
         item {
             Surface(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .floatingParallax(seed = 1, amplitudeDp = 4.0f),
                 shape = RoundedCornerShape(24.dp),
                 color = Color(0xFF0B231D),
                 border = BorderStroke(1.dp, GuardGreen.copy(alpha = 0.45f)),

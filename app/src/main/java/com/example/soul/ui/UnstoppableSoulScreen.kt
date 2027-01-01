@@ -63,6 +63,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.example.ui.components.floatingParallax
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
@@ -137,7 +138,7 @@ fun UnstoppableSoulScreen(
                             }
                             Column {
                                 Text(
-                                    text = "Unstoppable Soul.",
+                                    text = "Unstoppable Soul",
                                     style = MaterialTheme.typography.titleLarge.copy(fontWeight = FontWeight.ExtraBold),
                                     color = cs.onSurface,
                                     maxLines = 1,
@@ -322,6 +323,7 @@ private fun SoulOverviewTab(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .floatingParallax(seed = 0, amplitudeDp = 3.5f)
                     .clip(RoundedCornerShape(22.dp))
                     .background(Brush.linearGradient(listOf(DeepEmerald, Color(0xFF064E3B))))
                     .padding(18.dp)
@@ -704,7 +706,8 @@ private fun SoulScholarsTab(
     val filtered = remember(verifiedScholars, countryFilter, divisionFilter, districtFilter, unionQuery, domainFilter) {
         verifiedScholars.filter { scholar ->
             val locOk = SoulValidators.matchesLocationFilter(scholar, countryFilter, divisionFilter, districtFilter, unionQuery)
-            val domOk = domainFilter == null || scholar.domains.any { it.equals(domainFilter!!.code, true) }
+            val activeDomain = domainFilter
+            val domOk = activeDomain == null || scholar.domains.any { it.equals(activeDomain.code, true) }
             locOk && domOk
         }
     }

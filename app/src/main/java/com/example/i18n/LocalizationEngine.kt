@@ -8,6 +8,7 @@ import androidx.compose.ui.text.font.FontFamily
 import com.attarprohori.shared.AppLanguageSpec
 import com.attarprohori.shared.GlobalLanguageCatalog
 import com.attarprohori.shared.ScriptFamily
+import com.example.ui.theme.BengaliFontFamily
 import com.example.ui.theme.DisplayFontFamily
 import com.example.ui.theme.HeadingFontFamily
 import com.example.ui.theme.HikmatixTypography
@@ -93,11 +94,17 @@ object LocalizationEngine {
      * and safe system script families for Arabic/Urdu/Persian, Bengali, Devanagari,
      * and Cyrillic so all 15 scripts render cleanly with zero APK font bloat.
      */
-    fun headingFontForScript(script: ScriptFamily): FontFamily =
-        if (script == ScriptFamily.LATIN) HeadingFontFamily else FontFamily.SansSerif
+    fun headingFontForScript(script: ScriptFamily): FontFamily = when (script) {
+        ScriptFamily.LATIN -> HeadingFontFamily
+        ScriptFamily.BENGALI -> BengaliFontFamily
+        else -> FontFamily.SansSerif
+    }
 
-    fun bodyFontForScript(script: ScriptFamily): FontFamily =
-        if (script == ScriptFamily.LATIN) DisplayFontFamily else FontFamily.SansSerif
+    fun bodyFontForScript(script: ScriptFamily): FontFamily = when (script) {
+        ScriptFamily.LATIN -> DisplayFontFamily
+        ScriptFamily.BENGALI -> BengaliFontFamily
+        else -> FontFamily.SansSerif
+    }
 
     fun typographyForLanguage(code: String?): Typography {
         val spec = resolveSpec(code)

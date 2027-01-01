@@ -3,6 +3,7 @@ package com.example.ui.screens
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,6 +58,8 @@ import com.example.engine.VisualShieldConfig
 import com.example.engine.VisualShieldEngine
 import com.example.engine.VisualShieldMode
 import com.example.protection.GuardPermissionsStatus
+import com.example.ui.components.RadarSweepCanvas
+import com.example.ui.theme.TacticalCyberSanctuary
 
 /**
  * Universal, privacy-first AI Visual Shield & Kids Safety Guard dashboard.
@@ -145,57 +148,67 @@ fun VisualShieldScreen(
                         .fillMaxWidth()
                         .testTag("visual_shield_hero_card")
                 ) {
-                    Column(
-                        modifier = Modifier.padding(18.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
-                        Row(
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Shield,
-                                contentDescription = "Visual Shield status",
-                                tint = if (config.enabled) cs.primary else cs.onSurfaceVariant,
-                                modifier = Modifier.size(34.dp)
-                            )
-                            Column(modifier = Modifier.weight(1f)) {
-                                Text(
-                                    text = if (config.enabled) "${config.mode.title} Active" else "Visual Shield Paused",
-                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
-                                    color = cs.onSurface
-                                )
-                                Text(
-                                    text = "${config.visionEngineMode.title} AI Engine • ${if (config.importedModelName.isNotBlank()) config.importedModelName else "LiteRT ready"}",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = cs.onSurfaceVariant,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis
-                                )
-                            }
-                            Switch(
-                                checked = config.enabled,
-                                onCheckedChange = { enable ->
-                                    if (!enable && config.isKidsPinLocked) {
-                                        runWithPinGuard { onSaveConfig(config.copy(enabled = false)) }
-                                    } else {
-                                        onSaveConfig(config.copy(enabled = enable))
-                                    }
-                                },
-                                modifier = Modifier.testTag("visual_shield_master_switch")
+                    Box(modifier = Modifier.fillMaxWidth()) {
+                        if (config.enabled) {
+                            RadarSweepCanvas(
+                                isScanning = true,
+                                threatAlert = false,
+                                accentColor = TacticalCyberSanctuary.ElectricCyan,
+                                modifier = Modifier.matchParentSize()
                             )
                         }
-
-                        Button(
-                            onClick = onOpenSafeBrowser,
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(48.dp)
-                                .testTag("visual_shield_open_safe_browser_btn")
+                        Column(
+                            modifier = Modifier.padding(18.dp),
+                            verticalArrangement = Arrangement.spacedBy(10.dp)
                         ) {
-                            Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                            Spacer(Modifier.width(8.dp))
-                            Text("Open Safe Browser & Video Player", fontWeight = FontWeight.Bold)
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(12.dp)
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Shield,
+                                    contentDescription = "Visual Shield status",
+                                    tint = if (config.enabled) cs.primary else cs.onSurfaceVariant,
+                                    modifier = Modifier.size(34.dp)
+                                )
+                                Column(modifier = Modifier.weight(1f)) {
+                                    Text(
+                                        text = if (config.enabled) "${config.mode.title} Active" else "Visual Shield Paused",
+                                        style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold),
+                                        color = cs.onSurface
+                                    )
+                                    Text(
+                                        text = "${config.visionEngineMode.title} AI Engine • ${if (config.importedModelName.isNotBlank()) config.importedModelName else "LiteRT ready"}",
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = cs.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                                Switch(
+                                    checked = config.enabled,
+                                    onCheckedChange = { enable ->
+                                        if (!enable && config.isKidsPinLocked) {
+                                            runWithPinGuard { onSaveConfig(config.copy(enabled = false)) }
+                                        } else {
+                                            onSaveConfig(config.copy(enabled = enable))
+                                        }
+                                    },
+                                    modifier = Modifier.testTag("visual_shield_master_switch")
+                                )
+                            }
+
+                            Button(
+                                onClick = onOpenSafeBrowser,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(48.dp)
+                                    .testTag("visual_shield_open_safe_browser_btn")
+                            ) {
+                                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text("Open Safe Browser & Video Player", fontWeight = FontWeight.Bold)
+                            }
                         }
                     }
                 }

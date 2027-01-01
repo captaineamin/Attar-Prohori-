@@ -17,7 +17,7 @@ private const val DEBUG_SECRET_KEY = "com.google.firebase.appcheck.debug.DEBUG_S
 private const val RECAPTCHA_SITE_KEY_RES = "recaptcha_site_key"
 
 /**
- * Configures Firebase App Check before any Compose UI, ViewModel, or Firebase AI Logic calls.
+ * Configures Firebase App Check before any Compose UI, ViewModel, or Firebase calls.
  * - Debug: persists `FIREBASE_APPCHECK_DEBUG_TOKEN` Intent extra synchronously via `.commit()`.
  * - Release: safely resolves `recaptcha_site_key` resource and installs RecaptchaAppCheckProviderFactory.
  */

@@ -160,25 +160,19 @@ fun StrictModeSectionContent(
                 border = BorderStroke(1.5.dp, GoldCrest.copy(alpha = if (strictActive) 0.90f else 0.65f)),
                 shadowElevation = 4.dp
             ) {
-                Box(modifier = Modifier.fillMaxWidth()) {
-                    Image(
-                        painter = painterResource(id = R.drawable.img_setup_calligraphy_banner),
-                        contentDescription = "SOLDIER Golden Era banner background",
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier.matchParentSize()
-                    )
-                    Box(
-                        modifier = Modifier
-                            .matchParentSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    colors = listOf(
-                                        Color(0xC9041B15),
-                                        Color(0xDE052B20)
-                                    )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .background(
+                            Brush.linearGradient(
+                                colors = listOf(
+                                    Color(0xFF059669),
+                                    Color(0xFF0D9488),
+                                    Color(0xFF0284C7)
                                 )
                             )
-                    )
+                        )
+                ) {
                     Column(
                         modifier = Modifier
                             .fillMaxWidth()

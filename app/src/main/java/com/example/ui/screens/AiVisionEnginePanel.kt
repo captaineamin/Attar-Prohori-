@@ -23,7 +23,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Shield
-import androidx.compose.material.icons.rounded.Warning
 import androidx.compose.material3.Button
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.Icon
@@ -32,7 +31,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -46,22 +44,21 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.engine.LiteRtModelProfile
 import com.example.engine.LiteRtVisionRuntime
-import com.example.engine.VisionEngineMode
 import com.example.engine.VisionModelDecoders
 import com.example.engine.VisualShieldConfig
+import com.example.i18n.LocalAppStrings
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 /**
- * Offline LiteRT 2.3.0 (YOLOv8 / TFLite Classifier) + Online Hybrid AI Engine panel.
- * Uses zero-permission SAF (`OpenDocument`) for `.tflite` import and Android Photo Picker
- * (`PickVisualMedia`) for on-device test scanning.
+ * 100% Free Open-Source On-Device Vision Engine panel.
+ * Automatically loads the bundled Apache-2.0 `nsfw.tflite` model on-device (zero server cost,
+ * zero API keys, zero cloud uploads) and allows optional custom `.tflite` import via SAF.
  */
 @Composable
 fun AiVisionEnginePanel(
@@ -71,6 +68,7 @@ fun AiVisionEnginePanel(
 ) {
     val context = LocalContext.current
     val cs = MaterialTheme.colorScheme
+    val strings = LocalAppStrings.current
     val scope = rememberCoroutineScope()
     val runtime = remember(context) { LiteRtVisionRuntime.getInstance(context) }
     val runtimeState by runtime.state.collectAsStateWithLifecycle()
@@ -86,6 +84,8 @@ fun AiVisionEnginePanel(
                 modelName = config.importedModelName.ifBlank { "custom.tflite" },
                 profile = config.modelProfile
             )
+        } else {
+            runtime.ensureBuiltinModelLoaded()
         }
     }
 
@@ -104,7 +104,8 @@ fun AiVisionEnginePanel(
                         config.copy(
                             importedModelPath = ready.modelPath,
                             importedModelName = ready.modelName,
-                            importedModelSha256 = ready.sha256Hex
+                            importedModelSha256 = ready.sha256Hex,
+                            onlineCloudConsentGranted = false
                         )
                     )
                     statusMessage = "Loaded ${ready.modelName} on ${ready.accelerator}."
@@ -124,7 +125,7 @@ fun AiVisionEnginePanel(
         if (uri == null) return@rememberLauncherForActivityResult
         scope.launch {
             isBusy = true
-            statusMessage = "Running local AI vision scan..."
+            statusMessage = "Running 100% free local scan..."
             val scanOutcome = withContext(Dispatchers.IO) {
                 decodeBitmapFromUri(context, uri)?.let { bmp ->
                     try {
@@ -144,14 +145,10 @@ fun AiVisionEnginePanel(
         }
     }
 
-    val onlineAvailability = remember(runtime.onlineProvider) {
-        runtime.onlineProvider.availability()
-    }
-
     Surface(
         shape = RoundedCornerShape(20.dp),
-        color = cs.surfaceContainerHigh,
-        border = BorderStroke(1.dp, cs.outlineVariant),
+        color = cs.surface,
+        border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.25f)),
         modifier = modifier
             .fillMaxWidth()
             .testTag("visual_shield_ai_engine_card")
@@ -166,44 +163,54 @@ fun AiVisionEnginePanel(
             ) {
                 Icon(
                     imageVector = Icons.Rounded.Shield,
-                    contentDescription = "AI engine mode",
+                    contentDescription = "Open-source vision shield",
                     tint = cs.primary,
                     modifier = Modifier.size(20.dp)
                 )
                 Text(
-                    text = "AI Vision Engine (Offline & Online)",
+                    text = strings.visionEngineTitle,
                     style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.Bold),
                     color = cs.onSurface
                 )
             }
 
-            // 3-Way Offline / Hybrid / Online Selector
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                VisionEngineMode.entries.forEach { mode ->
-                    FilterChip(
-                        selected = config.visionEngineMode == mode,
-                        onClick = { onSaveConfig(config.copy(visionEngineMode = mode)) },
-                        label = { Text(mode.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
-                        modifier = Modifier
-                            .weight(1f)
-                            .height(48.dp)
-                            .testTag("vs_engine_mode_${mode.code.lowercase()}")
-                    )
-                }
-            }
-            Text(
-                text = config.visionEngineMode.subtitle,
-                style = MaterialTheme.typography.bodySmall,
-                color = cs.onSurfaceVariant
-            )
-
-            // Offline LiteRT / YOLOv8 Model Section
+            // Free Open-Source Guarantee Badge
             Surface(
                 shape = RoundedCornerShape(14.dp),
-                color = cs.surface,
+                color = cs.primaryContainer,
+                border = BorderStroke(1.dp, cs.primary.copy(alpha = 0.35f)),
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Row(
+                    modifier = Modifier.padding(12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.CheckCircle,
+                        contentDescription = null,
+                        tint = cs.primary,
+                        modifier = Modifier.size(20.dp)
+                    )
+                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        Text(
+                            text = strings.visionOpenSourceBadge,
+                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                            color = cs.onPrimaryContainer
+                        )
+                        Text(
+                            text = strings.visionOpenSourceSub,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = cs.onPrimaryContainer.copy(alpha = 0.85f)
+                        )
+                    }
+                }
+            }
+
+            // Runtime Status & Custom .tflite Controls
+            Surface(
+                shape = RoundedCornerShape(14.dp),
+                color = cs.surfaceContainer,
                 border = BorderStroke(1.dp, cs.outlineVariant),
                 modifier = Modifier.fillMaxWidth()
             ) {
@@ -213,22 +220,17 @@ fun AiVisionEnginePanel(
                 ) {
                     val stateLabel = when (val st = runtimeState) {
                         is LiteRtVisionRuntime.RuntimeState.Ready ->
-                            "LiteRT Ready • ${st.modelName} (${st.accelerator})"
+                            "Active • ${st.modelName} (${st.accelerator})"
                         is LiteRtVisionRuntime.RuntimeState.Loading ->
                             "Loading ${st.modelName}..."
                         is LiteRtVisionRuntime.RuntimeState.Error ->
-                            "Model Error: ${st.message}"
+                            "Fallback Active (Heuristic) • ${st.message}"
                         LiteRtVisionRuntime.RuntimeState.HeuristicFallback ->
-                            "Active Fallback: On-Device Heuristic (Import .tflite for YOLOv8/NSFW)"
+                            "Preparing bundled Open NSFW model..."
                     }
                     Text(
-                        text = "Offline LiteRT Runtime (Play Services)",
-                        style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                        color = cs.onSurface
-                    )
-                    Text(
                         text = stateLabel,
-                        style = MaterialTheme.typography.bodySmall,
+                        style = MaterialTheme.typography.bodySmall.copy(fontWeight = FontWeight.SemiBold),
                         color = if (runtimeState is LiteRtVisionRuntime.RuntimeState.Ready) cs.primary else cs.onSurfaceVariant
                     )
                     if (config.importedModelSha256.isNotBlank()) {
@@ -299,7 +301,8 @@ fun AiVisionEnginePanel(
                                                 importedModelSha256 = ""
                                             )
                                         )
-                                        statusMessage = "Removed custom model; heuristic fallback active."
+                                        runtime.ensureBuiltinModelLoaded()
+                                        statusMessage = "Switched back to built-in Open NSFW model."
                                     }
                                 },
                                 enabled = !isBusy,
@@ -307,7 +310,7 @@ fun AiVisionEnginePanel(
                                     .height(48.dp)
                                     .testTag("vs_remove_tflite_btn")
                             ) {
-                                Text("Remove")
+                                Text("Use Built-In")
                             }
                         }
                     }
@@ -326,71 +329,7 @@ fun AiVisionEnginePanel(
                     ) {
                         Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Test Scan Photo Locally")
-                    }
-                }
-            }
-
-            // Online Cloud AI Verification Section
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = cs.surface,
-                border = BorderStroke(1.dp, cs.outlineVariant),
-                modifier = Modifier.fillMaxWidth()
-            ) {
-                Column(
-                    modifier = Modifier.padding(12.dp),
-                    verticalArrangement = Arrangement.spacedBy(6.dp)
-                ) {
-                    val onlineReady = onlineAvailability is VisionModelDecoders.OnlineVisionAvailability.Available
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(6.dp)
-                    ) {
-                        Icon(
-                            imageVector = if (onlineReady) Icons.Rounded.CheckCircle else Icons.Rounded.Warning,
-                            contentDescription = "Online cloud AI status",
-                            tint = if (onlineReady) cs.primary else cs.onSurfaceVariant,
-                            modifier = Modifier.size(18.dp)
-                        )
-                        Text(
-                            text = if (onlineReady) "Online Cloud AI Ready" else "Online Cloud AI Pending Setup",
-                            style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
-                            color = cs.onSurface
-                        )
-                    }
-                    Text(
-                        text = when (onlineAvailability) {
-                            VisionModelDecoders.OnlineVisionAvailability.Available ->
-                                "Firebase AI Logic vision verification is enabled for Hybrid/Online modes."
-                            is VisionModelDecoders.OnlineVisionAvailability.PendingSetup ->
-                                onlineAvailability.reason
-                        },
-                        style = MaterialTheme.typography.bodySmall,
-                        color = cs.onSurfaceVariant
-                    )
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween
-                    ) {
-                        Column(modifier = Modifier.weight(1f)) {
-                            Text(
-                                text = "Allow Cloud Verification (Opt-In)",
-                                style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-                                color = cs.onSurface
-                            )
-                            Text(
-                                text = "Sends downscaled thumbnail only when uncertain",
-                                style = MaterialTheme.typography.bodySmall,
-                                color = cs.onSurfaceVariant
-                            )
-                        }
-                        Switch(
-                            checked = config.onlineCloudConsentGranted,
-                            onCheckedChange = { onSaveConfig(config.copy(onlineCloudConsentGranted = it)) },
-                            modifier = Modifier.testTag("vs_online_consent_switch")
-                        )
+                        Text(strings.visionTestScanBtn)
                     }
                 }
             }

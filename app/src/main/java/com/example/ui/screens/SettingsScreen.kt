@@ -72,6 +72,7 @@ import com.example.ui.theme.EmeraldRich
 import com.example.ui.theme.GuardGreen
 import com.example.ui.theme.GuardGreenSoft
 import com.example.ui.theme.HikmatixThemeMode
+import androidx.compose.ui.graphics.Color
 import com.example.ui.theme.HikmatixThemeState
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
@@ -120,7 +121,7 @@ fun SettingsScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceWhite),
+            .background(if (HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(

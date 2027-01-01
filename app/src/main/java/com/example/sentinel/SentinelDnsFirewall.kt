@@ -133,11 +133,19 @@ class SentinelDnsFirewall(
         val cleaned = raw.trim()
             .lowercase(Locale.ROOT)
             .removePrefix("https://")
+            .removePrefix("http://")
             .substringBefore('/')
             .substringBefore('?')
+            .substringBefore('#')
             .substringBefore(':')
-            .trimEnd('.')
-        return cleaned.takeIf { it.isNotEmpty() && it.contains('.') && !it.contains(' ') }
+            .trim('.')
+        return cleaned.takeIf {
+            it.isNotEmpty() &&
+                it.contains('.') &&
+                !it.contains(' ') &&
+                !it.contains("..") &&
+                it.all { ch -> ch.code in 0x21..0x7E }
+        }
     }
 
     companion object {

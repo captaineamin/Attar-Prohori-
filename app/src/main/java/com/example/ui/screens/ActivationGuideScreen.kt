@@ -178,7 +178,7 @@ fun ActivationGuideScreen(
                         overflow = TextOverflow.Ellipsis
                     )
                     Text(
-                        text = "Golden Era Sanctuary • Zero-Battery Protection",
+                        text = "Visual Setup Guide • Zero-Battery Protection",
                         style = MaterialTheme.typography.bodySmall,
                         color = InkSecondary,
                         maxLines = 1,
@@ -195,68 +195,68 @@ fun ActivationGuideScreen(
                 }
             }
 
-            // 1. Gilded Arabic Calligraphy Hero Banner + Live Setup Progress
+            // 1. Vibrant Setup Diagram Hero Card + Live Setup Progress (Zero Calligraphy)
             Surface(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(24.dp),
-                color = ImperialEmerald,
-                border = BorderStroke(1.2.dp, RoyalGold.copy(alpha = 0.65f)),
-                shadowElevation = 4.dp
+                color = MaterialTheme.colorScheme.surface,
+                border = BorderStroke(1.2.dp, MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)),
+                shadowElevation = 3.dp
             ) {
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(148.dp)
+                            .height(176.dp)
+                            .background(Color.White)
                     ) {
                         Image(
-                            painter = painterResource(id = R.drawable.img_setup_calligraphy_banner),
-                            contentDescription = "Golden Era illuminated calligraphy banner",
-                            contentScale = ContentScale.Crop,
-                            modifier = Modifier.fillMaxSize()
-                        )
-                        Box(
+                            painter = painterResource(id = R.drawable.img_setup_guide_hero),
+                            contentDescription = "Interactive protection setup diagram",
+                            contentScale = ContentScale.Fit,
                             modifier = Modifier
                                 .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        colors = listOf(
-                                            Color(0x33042A20),
-                                            Color(0x88042A20),
-                                            ImperialEmerald
-                                        )
-                                    )
-                                )
+                                .padding(horizontal = 8.dp, vertical = 6.dp)
                         )
+                    }
+
+                    Column(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .background(
+                                Brush.horizontalGradient(
+                                    colors = listOf(Color(0xFF059669), Color(0xFF0D9488), Color(0xFF0284C7))
+                                )
+                            )
+                            .padding(horizontal = 16.dp, vertical = 14.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp)
+                    ) {
                         Row(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .padding(horizontal = 16.dp, vertical = 12.dp),
+                            modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.spacedBy(12.dp)
                         ) {
                             Surface(
-                                shape = RoundedCornerShape(13.dp),
+                                shape = RoundedCornerShape(12.dp),
                                 color = Color(0xFF032B20),
                                 border = BorderStroke(1.2.dp, RoyalGold),
-                                modifier = Modifier.size(44.dp)
+                                modifier = Modifier.size(40.dp)
                             ) {
                                 Image(
                                     painter = painterResource(id = R.drawable.img_soldier_logo_gold),
-                                    contentDescription = "SOLDIER Golden Era Logo",
+                                    contentDescription = "SOLDIER Logo",
                                     contentScale = ContentScale.Crop,
                                     modifier = Modifier.fillMaxSize()
                                 )
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = "WISDOM & SERENITY",
+                                    text = "STEP-BY-STEP PROTECTION",
                                     style = MaterialTheme.typography.labelSmall.copy(
-                                        letterSpacing = 1.6.sp,
+                                        letterSpacing = 1.4.sp,
                                         fontWeight = FontWeight.Bold
                                     ),
-                                    color = RoyalGoldSoft
+                                    color = Color(0xFFFEF3C7)
                                 )
                                 Text(
                                     text = "$coreStepsCompleted / 8 Protection Steps Ready",
@@ -268,37 +268,29 @@ fun ActivationGuideScreen(
                             }
                             Surface(
                                 shape = RoundedCornerShape(999.dp),
-                                color = RoyalGold
+                                color = Color(0xFFFBBF24)
                             ) {
                                 Text(
                                     text = if (coreStepsCompleted >= 6) "STRONG" else "SETUP",
                                     style = MaterialTheme.typography.labelSmall.copy(fontWeight = FontWeight.ExtraBold),
-                                    color = ImperialEmerald,
+                                    color = Color(0xFF0B1F1A),
                                     modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
                                 )
                             }
                         }
-                    }
-
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(start = 16.dp, end = 16.dp, bottom = 16.dp, top = 4.dp),
-                        verticalArrangement = Arrangement.spacedBy(10.dp)
-                    ) {
                         LinearProgressIndicator(
                             progress = { animatedProgress },
-                            color = RoyalGold,
-                            trackColor = ImperialEmeraldMid,
+                            color = Color(0xFFFBBF24),
+                            trackColor = PureWhite.copy(alpha = 0.25f),
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .height(8.dp)
                                 .clip(RoundedCornerShape(999.dp))
                         )
                         Text(
-                            text = "SOLDIER combines native Private DNS with calm on-device focus locks—protecting your attention without a battery-draining VPN.",
+                            text = "SOLDIER pairs free open-source on-device AI blur with native Private DNS and calm focus locks.",
                             style = MaterialTheme.typography.bodySmall,
-                            color = PureWhite.copy(alpha = 0.86f)
+                            color = PureWhite.copy(alpha = 0.92f)
                         )
                     }
                 }
@@ -676,7 +668,7 @@ fun ActivationGuideScreen(
                             color = PureWhite
                         )
                         Text(
-                            text = "Unstoppable Soul.",
+                            text = "Unstoppable Soul",
                             style = MaterialTheme.typography.labelMedium,
                             color = PureWhite.copy(alpha = 0.85f)
                         )

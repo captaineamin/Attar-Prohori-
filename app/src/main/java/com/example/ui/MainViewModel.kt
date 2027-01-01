@@ -316,10 +316,14 @@ class MainViewModel(application: Application) : AndroidViewModel(application) {
             putExtra(AlarmService.EXTRA_TEST_RING, true)
             putExtra(AlarmService.EXTRA_NEW_TRIGGER, true)
         }
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            app.startForegroundService(intent)
-        } else {
-            app.startService(intent)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+                app.startForegroundService(intent)
+            } else {
+                app.startService(intent)
+            }
+        }.onFailure { err ->
+            android.util.Log.w("MainViewModel", "Test alarm FGS start failed: ${err.javaClass.simpleName}")
         }
     }
 

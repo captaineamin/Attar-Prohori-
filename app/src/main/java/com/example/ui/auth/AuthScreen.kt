@@ -403,7 +403,7 @@ private fun AuthBrandHeader(
             textAlign = TextAlign.Center
         )
         Text(
-            text = tagline.ifBlank { "Unstoppable Soul." },
+            text = tagline.ifBlank { "Unstoppable Soul" },
             style = MaterialTheme.typography.titleSmall.copy(
                 fontWeight = FontWeight.Bold,
                 letterSpacing = 0.6.sp

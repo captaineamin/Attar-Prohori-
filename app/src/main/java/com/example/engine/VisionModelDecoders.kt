@@ -12,9 +12,9 @@ import kotlin.math.min
  * hybrid contracts for the AI Visual Shield engine.
  *
  * Compatible with:
+ * - Bundled 100% free open-source `nsfw.tflite` (Apache 2.0, `[1, 224, 224, 3]` BGR Caffe-mean, `[SFW, NSFW]`)
  * - Ultralytics YOLOv8 `.tflite` object detection exports (`[1, 4+C, N]` and `[1, N, 4+C]`)
  * - MobileNetV2 / EfficientNet / NSFW / Violence `.tflite` classification exports (`[1, C]`)
- * - Optional cloud verification via [OnlineVisionProvider] (e.g., Firebase AI Logic once provisioned)
  */
 object VisionModelDecoders {
 
@@ -98,22 +98,22 @@ object VisionModelDecoders {
     }
 
     /**
-     * Default honest placeholder provider used until Firebase AI Logic is confirmed
-     * and provisioned by the user. Never fabricates fake/mock online results.
+     * Default offline-only provider. Paid cloud AI (Firebase AI Logic) has been removed
+     * so all visual detection stays 100% free, open-source, and private on-device.
      */
     object UnprovisionedOnlineVisionProvider : OnlineVisionProvider {
-        override val displayName: String = "Firebase AI Logic (Gemini Vision)"
+        override val displayName: String = "Open-Source Offline Only"
 
         override fun availability(): OnlineVisionAvailability =
             OnlineVisionAvailability.PendingSetup(
-                "Confirm the Firebase setup dialog to enable cloud AI vision verification."
+                "Cloud AI removed — 100% free open-source on-device scanning is active."
             )
 
         override suspend fun analyzeFrame(
             jpegBytes: ByteArray,
             config: VisualShieldConfig
         ): Result<VisionScanResult> = Result.failure(
-            IllegalStateException("Online cloud vision is awaiting Firebase AI Logic setup.")
+            IllegalStateException("Cloud AI is disabled. All scanning runs 100% offline & free on-device.")
         )
     }
 
@@ -157,6 +157,66 @@ object VisionModelDecoders {
             }
         }
         return out
+    }
+
+    /**
+     * Exact preprocessing required by the bundled Apache-2.0 Open NSFW `.tflite` model
+     * (`devzwy/TensorflowLite-NSFW-Android`, `[1, 224, 224, 3]` float32):
+     * BGR channel order with Caffe mean subtraction (`B - 104`, `G - 117`, `R - 123`).
+     */
+    fun preprocessArgbToOpenNsfwBgrFloat(
+        argbPixels: IntArray,
+        srcWidth: Int,
+        srcHeight: Int,
+        dstSize: Int = 224
+    ): FloatArray {
+        require(srcWidth > 0 && srcHeight > 0 && dstSize > 0) { "Invalid image dimensions" }
+        require(argbPixels.size >= srcWidth * srcHeight) { "Pixel buffer smaller than srcWidth * srcHeight" }
+        val out = FloatArray(dstSize * dstSize * 3)
+        val xScale = srcWidth.toFloat() / dstSize.toFloat()
+        val yScale = srcHeight.toFloat() / dstSize.toFloat()
+        var outIdx = 0
+        for (y in 0 until dstSize) {
+            val srcY = min(srcHeight - 1, (y * yScale).toInt())
+            val rowOff = srcY * srcWidth
+            for (x in 0 until dstSize) {
+                val srcX = min(srcWidth - 1, (x * xScale).toInt())
+                val p = argbPixels[rowOff + srcX]
+                val r = ((p ushr 16) and 0xFF).toFloat()
+                val g = ((p ushr 8) and 0xFF).toFloat()
+                val b = (p and 0xFF).toFloat()
+                out[outIdx++] = b - 104f
+                out[outIdx++] = g - 117f
+                out[outIdx++] = r - 123f
+            }
+        }
+        return out
+    }
+
+    /**
+     * Decodes `[sfwProb, nsfwProb]` output from the bundled open-source Open NSFW `.tflite` model.
+     */
+    fun decodeOpenNsfwOutput(
+        output: FloatArray,
+        confidenceThreshold: Float = 0.55f
+    ): ClassificationResult {
+        if (output.size < 2) {
+            return decodeClassifierOutput(output, confidenceThreshold = confidenceThreshold)
+        }
+        val probs = if (output.any { it < 0f || it > 1f } || output.sum() > 1.05f) {
+            softmax(floatArrayOf(output[0], output[1]))
+        } else {
+            floatArrayOf(output[0].coerceIn(0f, 1f), output[1].coerceIn(0f, 1f))
+        }
+        val nsfwProb = probs[1]
+        val flagged = nsfwProb >= confidenceThreshold
+        return ClassificationResult(
+            topIndex = if (flagged) 1 else 0,
+            topLabel = if (flagged) "explicit_nsfw" else "safe",
+            topConfidence = if (flagged) nsfwProb else probs[0],
+            probabilities = probs,
+            flagged = flagged
+        )
     }
 
     /**

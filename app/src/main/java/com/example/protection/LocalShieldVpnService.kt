@@ -38,6 +38,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Semaphore
 import java.io.FileInputStream
 import java.io.FileOutputStream
 import java.net.DatagramPacket
@@ -46,6 +47,7 @@ import java.net.InetAddress
 import java.net.InetSocketAddress
 import java.util.Locale
 import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 
 /**
  * 100% On-Device Local DNS Firewall VpnService.
@@ -78,6 +80,8 @@ class LocalShieldVpnService : VpnService() {
 
     @OptIn(ExperimentalCoroutinesApi::class)
     private val dnsForwardDispatcher = Dispatchers.IO.limitedParallelism(8)
+    private val upstreamSemaphore = Semaphore(MAX_IN_FLIGHT_DNS_QUERIES)
+    private val activeBlockedLogWrites = AtomicInteger(0)
 
     private val isRunningFlag = AtomicBoolean(false)
 
@@ -174,10 +178,15 @@ class LocalShieldVpnService : VpnService() {
             .setPriority(NotificationCompat.PRIORITY_LOW)
             .build()
 
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-            startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
-        } else {
-            startForeground(NOTIFICATION_ID, notification)
+        runCatching {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notification, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+            } else {
+                startForeground(NOTIFICATION_ID, notification)
+            }
+        }.onFailure { err ->
+            android.util.Log.w("LocalShieldVpnService", "startForeground failed: ${err.javaClass.simpleName}")
+            stopSelf()
         }
     }
 
@@ -232,7 +241,7 @@ class LocalShieldVpnService : VpnService() {
                     if (settings.isChildModeActive) settings.childBlockedDomains else emptySet()
 
                 OmniShieldFeedSyncManager.recordDnsEvaluated()
-                val queryDomain = parsed.queryDomain.lowercase()
+                val queryDomain = parsed.queryDomain.trim().trimEnd('.').lowercase(Locale.ROOT)
                 val nowMs = System.currentTimeMillis()
                 if (nowMs - lastXdrRefreshMs >= 5_000L) {
                     cachedXdrState = xdrBridge.loadState()
@@ -306,17 +315,28 @@ class LocalShieldVpnService : VpnService() {
                         runCatching { output.write(nxResp) }
                     }
                     val app = applicationContext as? HikmatixApp
-                    scope.launch {
-                        app?.preferences?.recordLocalVpnBlocked(queryDomain)
-                    }
-                } else {
-                    scope.launch(dnsForwardDispatcher) {
-                        val replyPayload = forwardDnsUpstream(parsed.dnsPayload)
-                        if (replyPayload != null) {
-                            val wrapped = LocalDnsPacketParser.wrapDnsReplyInIpv4Udp(parsed, replyPayload)
-                            synchronized(writeLock) {
-                                runCatching { output.write(wrapped) }
+                    if (activeBlockedLogWrites.get() < MAX_PENDING_BLOCK_LOGS) {
+                        activeBlockedLogWrites.incrementAndGet()
+                        scope.launch {
+                            try {
+                                runCatching { app?.preferences?.recordLocalVpnBlocked(queryDomain) }
+                            } finally {
+                                activeBlockedLogWrites.decrementAndGet()
                             }
+                        }
+                    }
+                } else if (upstreamSemaphore.tryAcquire()) {
+                    scope.launch(dnsForwardDispatcher) {
+                        try {
+                            val replyPayload = forwardDnsUpstream(parsed.dnsPayload, parsed.transactionId)
+                            if (replyPayload != null) {
+                                val wrapped = LocalDnsPacketParser.wrapDnsReplyInIpv4Udp(parsed, replyPayload)
+                                synchronized(writeLock) {
+                                    runCatching { output.write(wrapped) }
+                                }
+                            }
+                        } finally {
+                            upstreamSemaphore.release()
                         }
                     }
                 }
@@ -327,10 +347,12 @@ class LocalShieldVpnService : VpnService() {
         }
     }
 
-    private fun forwardDnsUpstream(dnsQueryPayload: ByteArray): ByteArray? {
+    private fun forwardDnsUpstream(dnsQueryPayload: ByteArray, expectedTxId: Int): ByteArray? {
         // Primary: Encrypted RFC 8484 DNS-over-HTTPS (Cloudflare Family & Quad9).
         // App traffic bypasses the local TUN via addDisallowedApplication(packageName).
-        OmniShieldDohClient.resolveWireQuery(dnsQueryPayload)?.let { return it }
+        OmniShieldDohClient.resolveWireQuery(dnsQueryPayload)?.let { reply ->
+            if (LocalDnsPacketParser.isValidDnsReply(expectedTxId, reply)) return reply
+        }
 
         // Fallback: Family-safe UDP 53 only when HTTPS DoH is blocked on restrictive Wi-Fi.
         val upstreams = listOf("94.140.14.15", "1.1.1.3")
@@ -346,7 +368,7 @@ class LocalShieldVpnService : VpnService() {
                 val rxBuf = ByteArray(1500)
                 val inPkt = DatagramPacket(rxBuf, rxBuf.size)
                 socket.receive(inPkt)
-                if (inPkt.length >= 12) {
+                if (LocalDnsPacketParser.isValidDnsReply(expectedTxId, rxBuf, inPkt.length)) {
                     return rxBuf.copyOfRange(0, inPkt.length)
                 }
             } catch (_: Exception) {
@@ -403,6 +425,8 @@ class LocalShieldVpnService : VpnService() {
         private const val NOTIFICATION_ID = 4208
         private const val LOCAL_TUN_IP = "10.8.8.1"
         private const val LOCAL_DNS_IP = "10.8.8.2"
+        private const val MAX_IN_FLIGHT_DNS_QUERIES = 24
+        private const val MAX_PENDING_BLOCK_LOGS = 8
         private val CONTROL_PLANE_DOMAINS = listOf(
             "googleapis.com",
             "firebaseio.com",

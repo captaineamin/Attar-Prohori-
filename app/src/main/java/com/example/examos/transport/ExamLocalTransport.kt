@@ -37,9 +37,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
-import java.io.BufferedReader
+import java.io.BufferedInputStream
 import java.io.BufferedWriter
-import java.io.InputStreamReader
+import java.io.ByteArrayOutputStream
+import java.io.InputStream
 import java.io.OutputStreamWriter
 import java.net.Inet4Address
 import java.net.InetAddress
@@ -107,6 +108,48 @@ const val HOTSPOT_DEFAULT_GATEWAY_IP = "192.168.43.1"
  */
 object ExamConcurrentSocketServer {
 
+    const val MAX_PACKET_BYTES: Int = 256 * 1024
+    const val MAX_CONCURRENT_CLIENTS: Int = 64
+
+    sealed interface BoundedLineResult {
+        data class Ok(val line: String) : BoundedLineResult
+        data object TooLarge : BoundedLineResult
+        data object Eof : BoundedLineResult
+    }
+
+    /**
+     * Reads a single UTF-8 newline-delimited frame bounded by [maxBytes] raw bytes.
+     * Prevents malicious or corrupted clients from triggering OutOfMemoryError via unbounded readLine().
+     */
+    fun readBoundedUtf8Line(input: InputStream, maxBytes: Int = MAX_PACKET_BYTES): BoundedLineResult {
+        val buffered = if (input is BufferedInputStream) input else BufferedInputStream(input, 4096)
+        val out = ByteArrayOutputStream(minOf(maxBytes, 1024))
+        var total = 0
+        var sawAny = false
+        while (true) {
+            val b = buffered.read()
+            if (b == -1) {
+                return if (!sawAny) BoundedLineResult.Eof
+                else BoundedLineResult.Ok(String(out.toByteArray(), StandardCharsets.UTF_8))
+            }
+            sawAny = true
+            if (b == '\n'.code) {
+                val bytes = out.toByteArray()
+                val trimmedLen = if (bytes.isNotEmpty() && bytes[bytes.size - 1] == '\r'.code.toByte()) {
+                    bytes.size - 1
+                } else {
+                    bytes.size
+                }
+                return BoundedLineResult.Ok(String(bytes, 0, trimmedLen, StandardCharsets.UTF_8))
+            }
+            total++
+            if (total > maxBytes) {
+                return BoundedLineResult.TooLarge
+            }
+            out.write(b)
+        }
+    }
+
     fun isPingPacket(rawLine: String): Boolean {
         val compact = rawLine.replace(" ", "")
         return compact.contains("\"kind\":\"PING\"")
@@ -139,28 +182,51 @@ object ExamConcurrentSocketServer {
         isRunning: () -> Boolean,
         onClientCountChanged: (Int) -> Unit,
         onPacketReceived: (String) -> Unit,
-        onPayload: suspend (String) -> String
+        onPayload: suspend (String) -> String,
+        maxPacketBytes: Int = MAX_PACKET_BYTES,
+        maxConcurrentClients: Int = MAX_CONCURRENT_CLIENTS
     ) {
         val activeCounter = AtomicInteger(0)
         while (isRunning() && !server.isClosed) {
             val client = runCatching { server.accept() }.getOrElse { break }
+            val slot = activeCounter.incrementAndGet()
+            if (slot > maxConcurrentClients) {
+                activeCounter.decrementAndGet()
+                runCatching {
+                    client.use { s ->
+                        s.soTimeout = 1_500
+                        val w = BufferedWriter(OutputStreamWriter(s.getOutputStream(), StandardCharsets.UTF_8))
+                        w.write("{\"ack\":false,\"error\":\"SERVER_BUSY\"}")
+                        w.newLine()
+                        w.flush()
+                    }
+                }
+                continue
+            }
+            onClientCountChanged(slot)
             scope.launch(Dispatchers.IO) {
-                val nowActive = activeCounter.incrementAndGet()
-                onClientCountChanged(nowActive)
                 try {
                     client.use { socket ->
                         socket.soTimeout = 12_000
                         socket.tcpNoDelay = true
-                        val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
                         val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))
-                        val line = reader.readLine()
-                        if (!line.isNullOrBlank()) {
-                            val response = if (isPingPacket(line)) {
-                                buildPongResponse()
-                            } else {
-                                onPacketReceived(line)
-                                onPayload(line)
+                        val lineResult = readBoundedUtf8Line(socket.getInputStream(), maxPacketBytes)
+                        val response = when (lineResult) {
+                            BoundedLineResult.TooLarge -> "{\"ack\":false,\"error\":\"PAYLOAD_TOO_LARGE\"}"
+                            BoundedLineResult.Eof -> null
+                            is BoundedLineResult.Ok -> {
+                                val line = lineResult.line
+                                if (line.isBlank()) {
+                                    null
+                                } else if (isPingPacket(line)) {
+                                    buildPongResponse()
+                                } else {
+                                    onPacketReceived(line)
+                                    onPayload(line)
+                                }
                             }
+                        }
+                        if (response != null) {
                             writer.write(response)
                             writer.newLine()
                             writer.flush()
@@ -350,11 +416,14 @@ class ExamLocalTransport(private val context: Context) {
                 socket.connect(InetSocketAddress(cleanHost, port), 4_500)
                 socket.soTimeout = 9_000
                 val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))
-                val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
                 writer.write(payloadLine)
                 writer.newLine()
                 writer.flush()
-                val response = reader.readLine().orEmpty()
+                val response = when (val res = ExamConcurrentSocketServer.readBoundedUtf8Line(socket.getInputStream())) {
+                    is ExamConcurrentSocketServer.BoundedLineResult.Ok -> res.line
+                    ExamConcurrentSocketServer.BoundedLineResult.TooLarge -> throw IllegalStateException("Host reply exceeded safety limit")
+                    ExamConcurrentSocketServer.BoundedLineResult.Eof -> ""
+                }
                 _status.update {
                     it.copy(
                         packetsSent = it.packetsSent + 1,
@@ -384,11 +453,13 @@ class ExamLocalTransport(private val context: Context) {
                 socket.connect(InetSocketAddress(cleanHost, port), 3_000)
                 socket.soTimeout = 3_000
                 val writer = BufferedWriter(OutputStreamWriter(socket.getOutputStream(), StandardCharsets.UTF_8))
-                val reader = BufferedReader(InputStreamReader(socket.getInputStream(), StandardCharsets.UTF_8))
                 writer.write("{\"kind\":\"PING\"}")
                 writer.newLine()
                 writer.flush()
-                val ack = reader.readLine().orEmpty()
+                val ack = when (val res = ExamConcurrentSocketServer.readBoundedUtf8Line(socket.getInputStream(), 4096)) {
+                    is ExamConcurrentSocketServer.BoundedLineResult.Ok -> res.line
+                    else -> ""
+                }
                 if (!ack.contains("PONG")) {
                     throw IllegalStateException("Unexpected heartbeat reply")
                 }

@@ -36,7 +36,20 @@ object SentinelFileHeuristicScanner {
     )
     private val suspiciousScriptTokens = listOf(
         "powershell -enc", "invoke-expression", "frombase64string",
-        "cmd.exe /c", "wscript.shell", "chmod +x /tmp", "curl -fsSL"
+        "cmd.exe /c", "wscript.shell", "chmod +x /tmp", "curl -fssl",
+        "wget -q", "base64 -d", "| sh", "| bash",
+        "su -c", "pm install", "dexclassloader", "runtime.getruntime"
+    )
+    private val decoyDocumentExts = setOf(
+        "pdf", "doc", "docx", "xls", "xlsx", "ppt", "pptx",
+        "jpg", "jpeg", "png", "gif", "txt", "mp3", "mp4", "zip", "rar"
+    )
+    private val executableExts = setOf(
+        "apk", "exe", "bat", "vbs", "ps1", "sh", "dmg", "scr", "com", "msi", "jar", "js"
+    )
+    private val bidiOverrideChars = setOf(
+        '\u202A', '\u202B', '\u202C', '\u202D', '\u202E',
+        '\u2066', '\u2067', '\u2068', '\u2069', '\u200E', '\u200F'
     )
     private val ipv4Regex = Regex("""^\d{1,3}(\.\d{1,3}){3}$""")
 
@@ -53,11 +66,16 @@ object SentinelFileHeuristicScanner {
             score += 20
             findings.add("Unencrypted transport (not HTTPS).")
         }
-        if (lower.contains("xn--")) {
+        val afterScheme = if (lower.contains("://")) lower.substringAfter("://") else lower
+        val authority = afterScheme.substringBefore('/').substringBefore('?').substringBefore('#')
+        val hasUserInfo = authority.contains('@')
+        val hostPart = authority.substringAfterLast('@').substringBefore(':')
+        val pathPart = afterScheme.substringAfter('/', "").substringBefore('?').substringBefore('#')
+
+        if (hostPart.contains("xn--")) {
             score += 35
             findings.add("Punycode homograph domain detected (possible brand spoof).")
         }
-        val hostPart = lower.substringAfter("://").substringBefore('/').substringBefore('?').substringBefore(':')
         if (ipv4Regex.matches(hostPart)) {
             score += 35
             findings.add("Raw IPv4 host URL instead of verified domain.")
@@ -66,7 +84,7 @@ object SentinelFileHeuristicScanner {
             score += 20
             findings.add("Excessive subdomains typical of phishing redirects.")
         }
-        if (lower.contains("@")) {
+        if (hasUserInfo) {
             score += 30
             findings.add("Embedded '@' userinfo trick may hide real destination host.")
         }
@@ -80,9 +98,10 @@ object SentinelFileHeuristicScanner {
             score += (kwHits.size * 15).coerceAtMost(40)
             findings.add("Phishing lure keywords: ${kwHits.joinToString(", ")}.")
         }
-        if (lower.endsWith(".apk") || lower.endsWith(".exe") || lower.endsWith(".dmg") || lower.endsWith(".scr")) {
+        val pathExt = pathPart.substringAfterLast('.', "")
+        if (pathPart.contains('.') && pathExt in setOf("apk", "exe", "dmg", "scr", "msi", "bat", "ps1", "sh")) {
             score += 28
-            findings.add("Direct executable installer download link.")
+            findings.add("Direct executable installer download link (.$pathExt).")
         }
 
         val capped = score.coerceIn(0, 100)
@@ -97,9 +116,20 @@ object SentinelFileHeuristicScanner {
 
     fun inspectSampleBytes(fileName: String, sample: ByteArray): HeuristicFileReport {
         val lowerName = fileName.lowercase(Locale.ROOT)
-        val ext = lowerName.substringAfterLast('.', "")
+        val parts = lowerName.split('.')
+        val ext = if (parts.size >= 2) parts.last() else ""
+        val prevExt = if (parts.size >= 3) parts[parts.size - 2] else ""
         val findings = mutableListOf<String>()
         var score = 0
+
+        if (fileName.any { it in bidiOverrideChars }) {
+            score += 55
+            findings.add("Unicode bidirectional override (RTLO) spoofing character detected in filename.")
+        }
+        if (fileName.contains("../") || fileName.contains("..\\") || fileName.contains('\u0000')) {
+            score += 45
+            findings.add("Unsafe path-traversal or null-byte sequence detected in filename.")
+        }
 
         val magic = detectMagicType(sample)
         val isDocumentClaim = ext in setOf("pdf", "jpg", "jpeg", "png", "txt", "doc", "docx")
@@ -109,15 +139,13 @@ object SentinelFileHeuristicScanner {
             score += 65
             findings.add("Extension masquerading! '.$ext' file actually contains $magic binary header.")
         }
-        if (ext in setOf("apk", "exe", "bat", "vbs", "ps1", "sh", "dmg", "scr")) {
+        if (ext in executableExts) {
             score += 25
             findings.add("Executable/installer file format (.$ext) — verify source before opening.")
         }
-        if (lowerName.count { it == '.' } >= 2 &&
-            (lowerName.contains(".pdf.exe") || lowerName.contains(".jpg.apk") || lowerName.contains(".doc.scr"))
-        ) {
+        if (prevExt in decoyDocumentExts && ext in executableExts) {
             score += 45
-            findings.add("Double-extension deception pattern detected.")
+            findings.add("Double-extension deception pattern detected (.$prevExt.$ext).")
         }
 
         val entropy = shannonEntropy(sample)

@@ -89,7 +89,10 @@ import com.example.data.local.MathDifficulty
 import com.example.engine.MathQuestion
 import com.example.engine.OfflineMathEngine
 import com.example.protection.PermissionHelper
+import com.example.ui.components.GeometricAlarmPulseBackdrop
+import com.example.ui.components.LockDisengagedOverlay
 import com.example.ui.theme.AlarmCardBg
+import com.example.ui.theme.TacticalCyberSanctuary
 import com.example.ui.theme.AlarmCardBorder
 import com.example.ui.theme.AlertRedSoft
 import com.example.ui.theme.BorderLight
@@ -259,37 +262,51 @@ class AlarmRingActivity : ComponentActivity() {
                     loaded = true
                 }
 
+                var showLockDisengaged by remember { mutableStateOf(false) }
+                LaunchedEffect(showLockDisengaged) {
+                    if (showLockDisengaged) {
+                        AlarmService.stopNow(applicationContext)
+                        kotlinx.coroutines.delay(850L)
+                        completeVerificationAndFinish()
+                    }
+                }
+
                 if (loaded) {
-                    AlarmRingScreen(
-                        triggerSeq = triggerSeq,
-                        verificationComplete = verificationComplete,
-                        alarmLabel = alarmLabel,
-                        toneName = toneName,
-                        difficulty = difficulty,
-                        questionCount = questionCount,
-                        requireMath = requireMath,
-                        requireQrScan = requireQrScan,
-                        currentStage = verificationStage,
-                        onMathStageCompleted = {
-                            if (requireQrScan) {
-                                verificationStage = GuardSettingsState.WAKEUP_STAGE_QR
-                                scope.launch(Dispatchers.IO) {
-                                    (applicationContext as? HikmatixApp)?.repository?.advanceWakeUpToQr()
+                    Box(modifier = Modifier.fillMaxSize()) {
+                        AlarmRingScreen(
+                            triggerSeq = triggerSeq,
+                            verificationComplete = verificationComplete || showLockDisengaged,
+                            alarmLabel = alarmLabel,
+                            toneName = toneName,
+                            difficulty = difficulty,
+                            questionCount = questionCount,
+                            requireMath = requireMath,
+                            requireQrScan = requireQrScan,
+                            currentStage = verificationStage,
+                            onMathStageCompleted = {
+                                if (requireQrScan) {
+                                    verificationStage = GuardSettingsState.WAKEUP_STAGE_QR
+                                    scope.launch(Dispatchers.IO) {
+                                        (applicationContext as? HikmatixApp)?.repository?.advanceWakeUpToQr()
+                                    }
+                                } else {
+                                    showLockDisengaged = true
                                 }
-                            } else {
-                                completeVerificationAndFinish()
+                            },
+                            onPermissionDialogActiveChange = { active ->
+                                isPermissionDialogOpen = active
+                                if (!active && verificationChallengeRequired && requireQrScan && PermissionHelper.isCameraGranted(this@AlarmRingActivity)) {
+                                    tryActivateScreenPinning()
+                                }
+                            },
+                            onQrVerifiedDismiss = {
+                                showLockDisengaged = true
                             }
-                        },
-                        onPermissionDialogActiveChange = { active ->
-                            isPermissionDialogOpen = active
-                            if (!active && verificationChallengeRequired && requireQrScan && PermissionHelper.isCameraGranted(this)) {
-                                tryActivateScreenPinning()
-                            }
-                        },
-                        onQrVerifiedDismiss = {
-                            completeVerificationAndFinish()
+                        )
+                        if (showLockDisengaged) {
+                            LockDisengagedOverlay(modifier = Modifier.fillMaxSize())
                         }
-                    )
+                    }
                 }
             }
         }
@@ -476,18 +493,27 @@ private fun AlarmRingScreen(
             .fillMaxSize()
             .background(
                 Brush.verticalGradient(
-                    listOf(SurfaceWhite, AlarmCardBg.copy(alpha = 0.7f), SurfaceWhite)
+                    listOf(
+                        TacticalCyberSanctuary.ObsidianBg,
+                        TacticalCyberSanctuary.DeepSlate,
+                        TacticalCyberSanctuary.ObsidianBg
+                    )
                 )
             )
-            .systemBarsPadding()
-            .padding(horizontal = 20.dp, vertical = 14.dp),
+            .systemBarsPadding(),
         contentAlignment = Alignment.TopCenter
     ) {
+        GeometricAlarmPulseBackdrop(
+            accentColor = TacticalCyberSanctuary.CrimsonAlert,
+            secondaryColor = TacticalCyberSanctuary.TacticalAmber,
+            modifier = Modifier.fillMaxSize()
+        )
         Column(
             modifier = Modifier
                 .widthIn(max = 560.dp)
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState()),
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp, vertical = 14.dp),
             horizontalAlignment = Alignment.CenterHorizontally,
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {

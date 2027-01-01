@@ -83,19 +83,19 @@ val HikmatixShapes = Shapes(
 )
 
 /**
- * Lightweight synchronous theme store so cold launches read the saved Light (default)
- * or Dark (optional) mode on frame 0 without flashing the wrong background.
+ * Lightweight synchronous theme store so cold launches read the saved Dark (default
+ * Tactical Cyber-Sanctuary) or Light (optional) mode on frame 0 without flashing.
  */
 object HikmatixThemePreferences {
     private const val PREFS_NAME = "hikmatix_theme_prefs"
     private const val KEY_MODE = "theme_mode"
 
-    private val _modeFlow = MutableStateFlow(HikmatixThemeMode.LIGHT)
+    private val _modeFlow = MutableStateFlow(HikmatixThemeMode.DARK)
     val modeFlow: StateFlow<HikmatixThemeMode> = _modeFlow.asStateFlow()
 
     fun init(context: Context): HikmatixThemeMode {
         val prefs = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
-        val saved = HikmatixThemeMode.fromCode(prefs.getString(KEY_MODE, HikmatixThemeMode.LIGHT.code))
+        val saved = HikmatixThemeMode.fromCode(prefs.getString(KEY_MODE, HikmatixThemeMode.DARK.code))
         val resolvedDark = saved == HikmatixThemeMode.DARK
         _modeFlow.value = saved
         HikmatixThemeState.apply(saved, resolvedDark)

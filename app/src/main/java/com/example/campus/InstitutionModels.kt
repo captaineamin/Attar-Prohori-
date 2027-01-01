@@ -464,8 +464,17 @@ object InstitutionPolicyEngine {
     }
 
     fun isValidDomain(raw: String): Boolean {
-        val d = sanitizeDomain(raw)
-        return d.length in 4..80 && d.contains('.') && !d.contains(' ')
+        val d = sanitizeDomain(raw).trimEnd('.')
+        if (d.length !in 4..80 || !d.contains('.')) return false
+        if (d.contains(' ') || d.contains("..") || d.contains('@') || d.contains(':')) return false
+        val labels = d.split('.')
+        if (labels.size < 2) return false
+        return labels.all { label ->
+            label.length in 1..63 &&
+                !label.startsWith('-') &&
+                !label.endsWith('-') &&
+                label.all { ch -> ch in 'a'..'z' || ch in '0'..'9' || ch == '-' }
+        }
     }
 
     fun sanitizePackageName(raw: String): String {
@@ -485,7 +494,10 @@ object InstitutionPolicyEngine {
         val classExamActive = classDoc != null && classDoc.overrideExamLockActive
         val effectiveExamActive = institution.examLockActive || classExamActive
         val effectiveExamUntil = when {
-            institution.examLockActive && classExamActive -> maxOf(institution.examLockUntilMillis, classDoc.overrideExamLockUntilMillis)
+            institution.examLockActive && classExamActive -> {
+                if (institution.examLockUntilMillis == 0L || classDoc.overrideExamLockUntilMillis == 0L) 0L
+                else maxOf(institution.examLockUntilMillis, classDoc.overrideExamLockUntilMillis)
+            }
             classExamActive -> classDoc.overrideExamLockUntilMillis
             else -> institution.examLockUntilMillis
         }
@@ -586,7 +598,9 @@ object InstitutionPolicyEngine {
         alwaysExemptPackages: Set<String>
     ): String? {
         if (policy.instId.isBlank()) return null
-        if (pkg in alwaysExemptPackages) return null
+        val normalizedPkg = pkg.trim().lowercase(Locale.US)
+        val normalizedExempt = alwaysExemptPackages.map { it.trim().lowercase(Locale.US) }.toSet()
+        if (normalizedPkg in normalizedExempt) return null
         // Approved student leave / emergency pass temporarily relaxes pause/schedule/exam/app limits
         // (adult & safety web shields remain active separately).
         if (isApprovedExceptionActive(policy.approvedExceptionUntilMillis, nowMillis)) {
@@ -624,7 +638,7 @@ object InstitutionPolicyEngine {
             return "Class Hours Mode ($startStr – $endStr) managed by $instLabel. Distracting apps are paused."
         }
 
-        if (pkg.lowercase(Locale.US) in policy.blockedAppPackages) {
+        if (normalizedPkg in policy.blockedAppPackages) {
             return "Restricted on campus by $instLabel policy."
         }
 

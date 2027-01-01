@@ -42,9 +42,12 @@ import com.example.engine.StrictLockPolicyEngine
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -55,11 +58,13 @@ import com.example.ui.theme.AmberGold
 import com.example.ui.theme.BorderLight
 import com.example.ui.theme.GuardGreen
 import com.example.ui.theme.GuardGreenSoft
+import com.example.ui.theme.HikmatixThemeState
 import com.example.ui.theme.InkPrimary
 import com.example.ui.theme.InkSecondary
 import com.example.ui.theme.PureWhite
 import com.example.ui.theme.SurfaceCard
 import com.example.ui.theme.SurfaceMuted
+import com.example.ui.theme.TacticalCyberSanctuary
 
 @Composable
 fun ModuleTopBar(
@@ -82,17 +87,24 @@ fun ModuleTopBar(
             verticalAlignment = Alignment.CenterVertically,
             modifier = Modifier.weight(1f)
         ) {
-            IconButton(
-                onClick = onBack,
-                modifier = Modifier.testTag("module_back_button")
+            val haptics = LocalHapticFeedback.current
+            val isDarkGlass = HikmatixThemeState.isDark
+            Surface(
+                shape = CircleShape,
+                color = if (isDarkGlass) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.85f) else SurfaceMuted,
+                border = BorderStroke(
+                    1.dp,
+                    if (isDarkGlass) accentColor.copy(alpha = 0.35f) else BorderLight
+                ),
+                modifier = Modifier
+                    .size(48.dp)
+                    .springPressBounce(pressedScale = 0.92f) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onBack()
+                    }
+                    .testTag("module_back_button")
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(SurfaceMuted),
-                    contentAlignment = Alignment.Center
-                ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = "Back",
@@ -120,14 +132,19 @@ fun ModuleTopBar(
             }
         }
         if (trailingIcon != null && onTrailingClick != null) {
-            IconButton(onClick = onTrailingClick) {
-                Box(
-                    modifier = Modifier
-                        .size(38.dp)
-                        .clip(CircleShape)
-                        .background(accentColor.copy(alpha = 0.12f)),
-                    contentAlignment = Alignment.Center
-                ) {
+            val haptics = LocalHapticFeedback.current
+            Surface(
+                shape = CircleShape,
+                color = accentColor.copy(alpha = 0.14f),
+                border = BorderStroke(1.dp, accentColor.copy(alpha = 0.38f)),
+                modifier = Modifier
+                    .size(48.dp)
+                    .springPressBounce(pressedScale = 0.92f) {
+                        haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onTrailingClick()
+                    }
+            ) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         imageVector = trailingIcon,
                         contentDescription = trailingContentDescription ?: title,
@@ -175,12 +192,22 @@ fun PermissionStatusRow(
     onGrantClick: () -> Unit,
     testTag: String
 ) {
+    val isDarkGlass = HikmatixThemeState.isDark
+    val rowAccent = if (isGranted) GuardGreen else AmberGold
     Surface(
         modifier = Modifier.fillMaxWidth(),
         shape = RoundedCornerShape(16.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, if (isGranted) GuardGreen.copy(alpha = 0.35f) else BorderLight),
-        shadowElevation = 1.dp
+        color = if (isDarkGlass) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f) else SurfaceCard,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(
+                    rowAccent.copy(alpha = if (isGranted) 0.45f else 0.30f),
+                    BorderLight.copy(alpha = 0.35f)
+                )
+            )
+        ),
+        shadowElevation = if (isDarkGlass) 3.dp else 1.dp
     ) {
         Row(
             modifier = Modifier
@@ -281,11 +308,17 @@ fun FlagshipEmptyState(
     accent: Color,
     modifier: Modifier = Modifier
 ) {
+    val isDarkGlass = HikmatixThemeState.isDark
     Surface(
         modifier = modifier.fillMaxWidth(),
         shape = RoundedCornerShape(20.dp),
-        color = SurfaceCard,
-        border = BorderStroke(1.dp, accent.copy(alpha = 0.22f))
+        color = if (isDarkGlass) TacticalCyberSanctuary.SlateGlass.copy(alpha = 0.80f) else SurfaceCard,
+        border = BorderStroke(
+            1.dp,
+            Brush.linearGradient(
+                listOf(accent.copy(alpha = 0.40f), accent.copy(alpha = 0.12f))
+            )
+        )
     ) {
         Column(
             modifier = Modifier.padding(18.dp),

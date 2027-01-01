@@ -49,11 +49,14 @@ object HifEvaluationMetricsEngine {
         feedback: List<HifFeedbackMetricPoint>
     ): HifResearchMetricsReport {
         val samples = samplesNewestFirst.sortedBy { it.timestampMillis }
-        val paired = samples.filter { it.selfReportedFocus in 1..5 }
+        val paired = samples.mapNotNull { s ->
+            val focus = s.selfReportedFocus
+            if (focus != null && focus in 1..5) s.aeScore.toDouble() to focus.toDouble() else null
+        }
         val rho = if (paired.size >= 3) {
             spearmanCorrelation(
-                x = paired.map { it.aeScore.toDouble() },
-                y = paired.map { it.selfReportedFocus!!.toDouble() }
+                x = paired.map { it.first },
+                y = paired.map { it.second }
             )
         } else null
 

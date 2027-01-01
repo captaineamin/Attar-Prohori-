@@ -59,6 +59,7 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import com.example.ui.theme.HikmatixThemeState
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.platform.testTag
@@ -70,8 +71,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.example.data.local.GuardSettingsState
 import com.example.engine.MindfulLoopGuardEngine
 import com.example.protection.MindfulLoopRuntime
+import com.example.ui.components.BreathingFrictionVeil
 import com.example.ui.components.ModuleTopBar
+import com.example.ui.components.RadarSweepCanvas
 import com.example.ui.components.StatusPill
+import com.example.ui.theme.TacticalCyberSanctuary
 import com.example.ui.theme.AlertRed
 import com.example.ui.theme.BorderLight
 import com.example.ui.theme.DeepEmerald
@@ -153,6 +157,7 @@ fun MindfulLoopScreen(
 
     val activeEval = if (simModeActive) simEval else liveEval
     val cooldownRemainingMs = (cooldownUntil - nowMillis).coerceAtLeast(0L)
+    var showBreathingVeil by remember { mutableStateOf(false) }
 
     val animatedRiskFraction by animateFloatAsState(
         targetValue = (activeEval.riskScore / 100f).coerceIn(0f, 1f),
@@ -160,10 +165,11 @@ fun MindfulLoopScreen(
         label = "riskArc"
     )
 
+    Box(modifier = Modifier.fillMaxSize()) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceWhite),
+            .background(if (HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite),
         horizontalAlignment = Alignment.CenterHorizontally
     ) {
         ModuleTopBar(
@@ -196,13 +202,20 @@ fun MindfulLoopScreen(
                         .fillMaxWidth()
                         .background(
                             Brush.verticalGradient(
-                                colors = listOf(Color(0xFF044C36), Color(0xFF023123))
+                                colors = listOf(Color(0xFF0A1D24), TacticalCyberSanctuary.ObsidianBg)
                             )
                         )
-                        .padding(horizontal = 15.dp, vertical = 14.dp)
                 ) {
+                    RadarSweepCanvas(
+                        isScanning = settings.mindfulLoopEnabled || simModeActive,
+                        threatAlert = activeEval.tier.level >= 3,
+                        accentColor = TacticalCyberSanctuary.ElectricCyan,
+                        modifier = Modifier.matchParentSize()
+                    )
                     Column(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 15.dp, vertical = 14.dp),
                         horizontalAlignment = Alignment.CenterHorizontally,
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
@@ -302,6 +315,37 @@ fun MindfulLoopScreen(
                             color = Color.White.copy(alpha = 0.72f),
                             textAlign = TextAlign.Center
                         )
+
+                        Surface(
+                            onClick = { showBreathingVeil = true },
+                            shape = RoundedCornerShape(14.dp),
+                            color = TacticalCyberSanctuary.ElectricCyan.copy(alpha = 0.16f),
+                            border = BorderStroke(1.dp, TacticalCyberSanctuary.ElectricCyan.copy(alpha = 0.65f)),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(48.dp)
+                                .minimumInteractiveComponentSize()
+                                .testTag("sic_open_breathing_veil")
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.Center
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.Timer,
+                                    contentDescription = null,
+                                    tint = TacticalCyberSanctuary.ElectricCyan,
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(8.dp))
+                                Text(
+                                    text = "Launch Breathing Friction Veil (5s)",
+                                    style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.Bold),
+                                    color = PureWhite
+                                )
+                            }
+                        }
 
                         AnimatedVisibility(visible = cooldownRemainingMs > 0L && !simModeActive) {
                             Surface(
@@ -916,6 +960,18 @@ fun MindfulLoopScreen(
             }
 
             Spacer(modifier = Modifier.height(24.dp))
+        }
+    }
+
+        AnimatedVisibility(visible = showBreathingVeil) {
+            BreathingFrictionVeil(
+                title = "Break the Loop",
+                subtitle = "Tap anywhere to ripple. Finish one 5-second breath, then slide to continue or step back.",
+                breathSeconds = 5,
+                accentColor = if (activeEval.tier.level >= 3) TacticalCyberSanctuary.TacticalAmber else TacticalCyberSanctuary.ElectricCyan,
+                onCompleted = { showBreathingVeil = false },
+                onDismiss = { showBreathingVeil = false }
+            )
         }
     }
 }

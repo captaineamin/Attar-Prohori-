@@ -14,9 +14,18 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -79,6 +88,9 @@ import com.example.i18n.LocalAppStrings
 import com.example.i18n.LocalIsAppRtl
 import com.example.i18n.LocalizationEngine
 import com.example.i18n.Phase1LanguagePacks
+import com.example.ui.components.BreathingAmbientBackdrop
+import com.example.ui.components.FrostedGlassNavBar
+import com.example.ui.components.FrostedNavItem
 import androidx.core.content.ContextCompat
 import androidx.credentials.CredentialManager
 import androidx.lifecycle.Lifecycle
@@ -170,13 +182,9 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         // Configure Firebase App Check with launch intent before any UI, ViewModels, or Firebase operations
         runCatching { com.example.security.configureAppCheck(this, intent) }
-        runCatching {
-            com.example.engine.LiteRtVisionRuntime.getInstance(this).onlineProvider =
-                com.example.engine.FirebaseAiOnlineVisionProvider
-        }
         runCatching { (application as? HikmatixApp)?.ensureUnlockedStorageInitialized() }
         val initialMode = runCatching { HikmatixThemePreferences.init(this) }
-            .getOrDefault(HikmatixThemeMode.LIGHT)
+            .getOrDefault(HikmatixThemeMode.DARK)
         val initialLang = runCatching { AppLanguagePreferences.init(this) }
             .getOrDefault("en")
         pendingSubRouteState = sanitizeStartRoute(intent.getStringExtra(EXTRA_START_ROUTE))
@@ -282,7 +290,7 @@ private data class BottomNavItem(
 fun HikmatixAuthRoot(
     initialSubRoute: String? = null,
     onSubRouteConsumed: () -> Unit = {},
-    themeMode: HikmatixThemeMode = HikmatixThemeMode.LIGHT,
+    themeMode: HikmatixThemeMode = HikmatixThemeMode.DARK,
     onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
     showColdIntro: Boolean = false,
     onColdIntroFinished: () -> Unit = {}
@@ -427,7 +435,7 @@ fun HikmatixMainApp(
     currentUser: FirebaseUser,
     initialSubRoute: String? = null,
     onSubRouteConsumed: () -> Unit = {},
-    themeMode: HikmatixThemeMode = HikmatixThemeMode.LIGHT,
+    themeMode: HikmatixThemeMode = HikmatixThemeMode.DARK,
     onSelectThemeMode: (HikmatixThemeMode) -> Unit = {},
     onSignOut: () -> Unit = {},
     viewModel: MainViewModel = viewModel()
@@ -663,11 +671,13 @@ fun HikmatixMainApp(
         }
 
             1 -> {
-                // One-time Steps 2 & 3 of Onboarding (Religion -> Country & Study Cohort)
+                // Streamlined 3-Step Onboarding: Faith -> Country (with flags) -> Language (LAST, 15 packs with flags)
                 OnboardingScreen(
                     initialReligion = settings.resolvedReligion,
                     initialCountryCode = settings.countryCode,
-                    initialStudyGroup = settings.studyGroup,
+                    initialStudyGroup = "",
+                    initialLanguageCode = settings.language,
+                    onLanguageSelected = viewModel::setLanguage,
                     onCompleteOnboarding = viewModel::saveUserProfileOnboarding
                 )
             }
@@ -699,8 +709,9 @@ fun HikmatixMainApp(
                 BoxWithConstraints(modifier = Modifier.fillMaxSize()) {
                     val useNavRail = maxWidth >= 600.dp
 
+        BreathingAmbientBackdrop(modifier = Modifier.fillMaxSize()) {
         Scaffold(
-            containerColor = SurfaceWhite,
+            containerColor = Color.Transparent,
             contentWindowInsets = when {
                 currentRoute == Routes.FOCUS_MODE -> WindowInsets(0, 0, 0, 0)
                 showTopLevelNav && !useNavRail -> WindowInsets.statusBars
@@ -708,41 +719,25 @@ fun HikmatixMainApp(
             },
             bottomBar = {
                 if (showTopLevelNav && !useNavRail) {
-                    NavigationBar(
-                        containerColor = SurfaceWhite,
-                        contentColor = InkPrimary
-                    ) {
-                        navItems.forEach { item ->
-                            val selected = currentRoute == item.route
-                            NavigationBarItem(
-                                selected = selected,
-                                onClick = {
-                                    if (!selected) {
-                                        navController.navigate(item.route) {
-                                            popUpTo(Routes.HOME) { saveState = true }
-                                            launchSingleTop = true
-                                            restoreState = true
-                                        }
-                                    }
-                                },
-                                icon = {
-                                    Icon(
-                                        imageVector = if (selected) item.selectedIcon else item.unselectedIcon,
-                                        contentDescription = item.label
-                                    )
-                                },
-                                label = { Text(item.label, maxLines = 1) },
-                                colors = NavigationBarItemDefaults.colors(
-                                    selectedIconColor = DeepEmerald,
-                                    selectedTextColor = DeepEmerald,
-                                    indicatorColor = EmeraldLightBg,
-                                    unselectedIconColor = InkSecondary,
-                                    unselectedTextColor = InkSecondary
-                                ),
-                                modifier = Modifier.testTag(item.testTag)
+                    FrostedGlassNavBar(
+                        items = navItems.map { item ->
+                            FrostedNavItem(
+                                route = item.route,
+                                label = item.label,
+                                selectedIcon = item.selectedIcon,
+                                unselectedIcon = item.unselectedIcon,
+                                testTag = item.testTag
                             )
+                        },
+                        currentRoute = currentRoute,
+                        onSelectRoute = { route ->
+                            navController.navigate(route) {
+                                popUpTo(Routes.HOME) { saveState = true }
+                                launchSingleTop = true
+                                restoreState = true
+                            }
                         }
-                    }
+                    )
                 }
             }
         ) { innerPadding ->
@@ -792,7 +787,39 @@ fun HikmatixMainApp(
                 Box(modifier = Modifier.weight(1f)) {
                 NavHost(
                     navController = navController,
-                    startDestination = Routes.HOME
+                    startDestination = Routes.HOME,
+                    enterTransition = {
+                        fadeIn(animationSpec = tween(280, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.94f, animationSpec = tween(320, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(
+                                initialOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
+                                animationSpec = tween(320, easing = FastOutSlowInEasing)
+                            )
+                    },
+                    exitTransition = {
+                        fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                            scaleOut(targetScale = 0.97f, animationSpec = tween(240, easing = FastOutSlowInEasing)) +
+                            slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> -(fullWidth * 0.06f).toInt() },
+                                animationSpec = tween(260, easing = FastOutSlowInEasing)
+                            )
+                    },
+                    popEnterTransition = {
+                        fadeIn(animationSpec = tween(260, easing = FastOutSlowInEasing)) +
+                            scaleIn(initialScale = 0.96f, animationSpec = tween(300, easing = FastOutSlowInEasing)) +
+                            slideInHorizontally(
+                                initialOffsetX = { fullWidth -> -(fullWidth * 0.08f).toInt() },
+                                animationSpec = tween(300, easing = FastOutSlowInEasing)
+                            )
+                    },
+                    popExitTransition = {
+                        fadeOut(animationSpec = tween(220, easing = FastOutSlowInEasing)) +
+                            scaleOut(targetScale = 0.94f, animationSpec = tween(260, easing = FastOutSlowInEasing)) +
+                            slideOutHorizontally(
+                                targetOffsetX = { fullWidth -> (fullWidth * 0.10f).toInt() },
+                                animationSpec = tween(260, easing = FastOutSlowInEasing)
+                            )
+                    }
                 ) {
                     composable(Routes.HOME) {
                         HomeScreen(
@@ -1730,6 +1757,7 @@ fun HikmatixMainApp(
             }
                 }
             }
+        }
         }
         if (showEmotionalCheckIn) {
             EmotionalCheckInOverlay(

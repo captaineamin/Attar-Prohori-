@@ -22,21 +22,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.util.concurrent.Executors
 
 /**
- * Production Android LiteRT 2.3.0 (TFLite / YOLOv8) on-device vision runtime with
- * optional cloud verification hook via [VisionModelDecoders.OnlineVisionProvider].
+ * Production Android LiteRT 2.3.0 (TFLite / YOLOv8) 100% free, open-source on-device vision runtime.
  *
- * Follows official Google LiteRT 2.3.0 lifecycle rules:
+ * - Automatically bundles & loads `assets/nsfw.tflite` (Apache 2.0 Open NSFW MobileNet model,
+ *   5.7 MB, `[1, 224, 224, 3]` BGR Caffe-mean, `[SFW, NSFW]`) with zero internet or API cost.
+ * - Also supports zero-permission SAF import of custom YOLOv8 / classifier `.tflite` models.
  * - All `CompiledModel` creation, warm-up, inference, and close run on one dedicated thread.
- * - Tries `Accelerator.GPU` first and automatically falls back to `Accelerator.CPU`
- *   with XNNPack weight cache (`xnnPackFlags = 0x23`).
- * - Allocates `TensorBuffer`s once per loaded model, reuses them across frames, and
- *   closes them before `model.close()`.
- * - Atomic `.tmp` -> rename model staging into `noBackupFilesDir/vision_models/`.
  */
 class LiteRtVisionRuntime(
     private val context: Context,
@@ -87,11 +82,48 @@ class LiteRtVisionRuntime(
     private var activeAccelerator: String = "CPU"
     private var activeSha256: String = ""
     private var activeName: String = ""
+    private var activeIsBuiltinOpenNsfw: Boolean = false
 
     private val _state = MutableStateFlow<RuntimeState>(RuntimeState.HeuristicFallback)
     val state: StateFlow<RuntimeState> = _state.asStateFlow()
 
     private fun modelsDir(): File = File(context.noBackupFilesDir, "vision_models").apply { mkdirs() }
+
+    /**
+     * Stages the bundled Apache-2.0 open-source `assets/nsfw.tflite` model into private storage
+     * (once) and loads it so real on-device AI blur works out of the box at zero cost.
+     */
+    suspend fun ensureBuiltinModelLoaded(): Result<RuntimeState.Ready> = withContext(dispatcher) {
+        val current = _state.value
+        if (activeModel != null && activeIsBuiltinOpenNsfw && current is RuntimeState.Ready) {
+            return@withContext Result.success(current)
+        }
+        val builtinFile = File(modelsDir(), BUILTIN_MODEL_FILENAME)
+        if (!builtinFile.exists() || builtinFile.length() < VisionModelDecoders.MIN_MODEL_BYTES) {
+            val tmpFile = File(modelsDir(), "$BUILTIN_MODEL_FILENAME.tmp")
+            val copied = runCatching {
+                context.assets.open(BUILTIN_ASSET_NAME).use { input ->
+                    tmpFile.outputStream().use { output -> input.copyTo(output) }
+                }
+                if (!tmpFile.renameTo(builtinFile)) {
+                    tmpFile.copyTo(builtinFile, overwrite = true)
+                    tmpFile.delete()
+                }
+            }
+            if (copied.isFailure) {
+                tmpFile.delete()
+                val err = copied.exceptionOrNull() ?: IllegalStateException("Bundled nsfw.tflite missing.")
+                _state.value = RuntimeState.Error(err.localizedMessage ?: "Failed to unpack bundled model.")
+                return@withContext Result.failure(err)
+            }
+        }
+        loadModelInternal(
+            filePath = builtinFile.absolutePath,
+            modelName = BUILTIN_DISPLAY_NAME,
+            profile = LiteRtModelProfile.CLASSIFIER_NSFW,
+            isBuiltinOpenNsfw = true
+        )
+    }
 
     /**
      * Copies a user-selected `.tflite` file via zero-permission SAF URI into app-private storage,
@@ -158,15 +190,24 @@ class LiteRtVisionRuntime(
         modelName: String,
         profile: LiteRtModelProfile
     ): Result<RuntimeState.Ready> = withContext(dispatcher) {
+        loadModelInternal(filePath, modelName, profile, isBuiltinOpenNsfw = false)
+    }
+
+    private suspend fun loadModelInternal(
+        filePath: String,
+        modelName: String,
+        profile: LiteRtModelProfile,
+        isBuiltinOpenNsfw: Boolean
+    ): Result<RuntimeState.Ready> {
         if (filePath.isBlank()) {
             releaseModelLocked()
             _state.value = RuntimeState.HeuristicFallback
-            return@withContext Result.failure(IllegalArgumentException("No model file path provided."))
+            return Result.failure(IllegalArgumentException("No model file path provided."))
         }
-        if (activeModel != null && activePath == filePath && activeProfile == profile) {
+        if (activeModel != null && activePath == filePath && activeProfile == profile && activeIsBuiltinOpenNsfw == isBuiltinOpenNsfw) {
             val current = _state.value
             if (current is RuntimeState.Ready) {
-                return@withContext Result.success(current)
+                return Result.success(current)
             }
         }
 
@@ -177,7 +218,7 @@ class LiteRtVisionRuntime(
         val validation = VisionModelDecoders.validateModelFile(file)
         if (!validation.valid) {
             _state.value = RuntimeState.Error(validation.error)
-            return@withContext Result.failure(IllegalArgumentException(validation.error))
+            return Result.failure(IllegalArgumentException(validation.error))
         }
 
         val inputDim = profile.inputSize
@@ -188,7 +229,7 @@ class LiteRtVisionRuntime(
         } catch (e: Throwable) {
             val msg = e.localizedMessage ?: "Google Play services LiteRT runtime unavailable."
             _state.value = RuntimeState.Error(msg)
-            return@withContext Result.failure(e)
+            return Result.failure(e)
         }
 
         // Attempt GPU first, fall back cleanly to XNNPack CPU
@@ -233,6 +274,7 @@ class LiteRtVisionRuntime(
                 activeAccelerator = accel.name
                 activeSha256 = validation.sha256Hex
                 activeName = modelName
+                activeIsBuiltinOpenNsfw = isBuiltinOpenNsfw
 
                 val ready = RuntimeState.Ready(
                     modelName = modelName,
@@ -243,8 +285,8 @@ class LiteRtVisionRuntime(
                     inputSize = inputDim
                 )
                 _state.value = ready
-                Log.i(TAG, "Loaded LiteRT model '$modelName' (${profile.code}) on ${accel.name}")
-                return@withContext Result.success(ready)
+                Log.i(TAG, "Loaded LiteRT model '$modelName' (${profile.code}) on ${accel.name} builtin=$isBuiltinOpenNsfw")
+                return Result.success(ready)
             } catch (e: LiteRtException) {
                 lastError = e
                 Log.w(TAG, "LiteRT ${accel.name} load failed for $modelName; trying fallback", e)
@@ -261,7 +303,7 @@ class LiteRtVisionRuntime(
 
         val errMsg = lastError?.localizedMessage ?: "Failed to load LiteRT model."
         _state.value = RuntimeState.Error(errMsg)
-        Result.failure(lastError ?: IllegalStateException(errMsg))
+        return Result.failure(lastError ?: IllegalStateException(errMsg))
     }
 
     suspend fun removeActiveModel() = withContext(dispatcher) {
@@ -273,70 +315,16 @@ class LiteRtVisionRuntime(
     }
 
     /**
-     * Evaluates a bitmap according to [VisualShieldConfig.visionEngineMode]:
-     * - `OFFLINE_ONLY`: LiteRT (YOLOv8 or Classifier) if loaded, otherwise local chrominance/crimson heuristic.
-     * - `ONLINE_ONLY`: Invokes [onlineProvider] only when user granted explicit cloud opt-in AND provider is ready.
-     * - `HYBRID`: Instant offline LiteRT/heuristic scan first; escalates to cloud verification only if consented,
-     *   available, and offline result is borderline/uncertain.
+     * Evaluates a bitmap 100% locally and free on-device:
+     * 1. Runs custom imported `.tflite` if configured.
+     * 2. Otherwise auto-loads and runs the bundled open-source Apache-2.0 `nsfw.tflite`.
+     * 3. Falls back cleanly to YCbCr skin-cluster + crimson violence heuristics if LiteRT Play Services is unavailable.
      */
     suspend fun analyzeBitmap(
         sourceBitmap: Bitmap,
         config: VisualShieldConfig
     ): VisionModelDecoders.VisionScanResult {
-        val start = SystemClock.elapsedRealtime()
-        val mode = config.visionEngineMode
-
-        if (mode == VisionEngineMode.ONLINE_ONLY) {
-            if (!config.onlineCloudConsentGranted ||
-                onlineProvider.availability() !is VisionModelDecoders.OnlineVisionAvailability.Available
-            ) {
-                return VisionModelDecoders.VisionScanResult(
-                    source = "Online Unavailable",
-                    flagged = false,
-                    highConfidence = false,
-                    confidence = 0f,
-                    summary = onlineBlockedReason(config),
-                    latencyMs = SystemClock.elapsedRealtime() - start,
-                    accelerator = "Cloud"
-                )
-            }
-            val jpeg = encodeThumbnailJpeg(sourceBitmap)
-                ?: return VisionModelDecoders.VisionScanResult(
-                    source = "Online Error",
-                    flagged = false,
-                    highConfidence = false,
-                    confidence = 0f,
-                    summary = "Failed to encode frame thumbnail for online analysis.",
-                    latencyMs = SystemClock.elapsedRealtime() - start,
-                    accelerator = "Cloud"
-                )
-            val result = onlineProvider.analyzeFrame(jpeg, config)
-            return result.getOrElse { err ->
-                VisionModelDecoders.VisionScanResult(
-                    source = "Online Error",
-                    flagged = false,
-                    highConfidence = false,
-                    confidence = 0f,
-                    summary = err.localizedMessage ?: "Cloud AI vision request failed.",
-                    latencyMs = SystemClock.elapsedRealtime() - start,
-                    accelerator = "Cloud"
-                )
-            }
-        }
-
-        val offlineResult = runOffline(sourceBitmap, config)
-        if (mode == VisionEngineMode.OFFLINE_ONLY || offlineResult.highConfidence) {
-            return offlineResult
-        }
-
-        // HYBRID: only escalate when cloud provider is provisioned AND user explicitly opted in
-        val onlineAllowed = config.onlineCloudConsentGranted &&
-            onlineProvider.availability() is VisionModelDecoders.OnlineVisionAvailability.Available
-        if (!onlineAllowed) {
-            return offlineResult
-        }
-        val onlineResult = runOnlineIfPermitted(sourceBitmap, config)
-        return onlineResult ?: offlineResult
+        return runOffline(sourceBitmap, config)
     }
 
     private suspend fun runOffline(
@@ -351,6 +339,8 @@ class LiteRtVisionRuntime(
                 modelName = config.importedModelName.ifBlank { "custom.tflite" },
                 profile = config.modelProfile
             )
+        } else if (config.importedModelPath.isBlank() && (activeModel == null || !activeIsBuiltinOpenNsfw)) {
+            ensureBuiltinModelLoaded()
         }
 
         val liteRtResult = withContext(dispatcher) {
@@ -376,13 +366,22 @@ class LiteRtVisionRuntime(
 
                 val pixels = IntArray(inputDim * inputDim)
                 sw.getPixels(pixels, 0, inputDim, 0, 0, inputDim, inputDim)
-                val tensor = VisionModelDecoders.preprocessArgbToRgbFloat(
-                    argbPixels = pixels,
-                    srcWidth = inputDim,
-                    srcHeight = inputDim,
-                    dstWidth = inputDim,
-                    dstHeight = inputDim
-                )
+                val tensor = if (activeIsBuiltinOpenNsfw) {
+                    VisionModelDecoders.preprocessArgbToOpenNsfwBgrFloat(
+                        argbPixels = pixels,
+                        srcWidth = inputDim,
+                        srcHeight = inputDim,
+                        dstSize = inputDim
+                    )
+                } else {
+                    VisionModelDecoders.preprocessArgbToRgbFloat(
+                        argbPixels = pixels,
+                        srcWidth = inputDim,
+                        srcHeight = inputDim,
+                        dstWidth = inputDim,
+                        dstHeight = inputDim
+                    )
+                }
 
                 inputBuf.writeFloat(tensor)
                 model.run(activeInputs, activeOutputs)
@@ -390,7 +389,31 @@ class LiteRtVisionRuntime(
                 val elapsed = SystemClock.elapsedRealtime() - started
                 val threshold = config.modelConfidenceThreshold.coerceIn(0.20f, 0.95f)
 
-                if (activeProfile == LiteRtModelProfile.YOLOV8_DETECTOR) {
+                if (activeIsBuiltinOpenNsfw) {
+                    val cls = VisionModelDecoders.decodeOpenNsfwOutput(
+                        output = output,
+                        confidenceThreshold = threshold
+                    )
+                    val ext = VisualContentDetector.analyzeExtendedPixelsFromBitmap(sourceBitmap)
+                    val violenceHit = config.effectiveViolenceGuard && ext.isViolenceGoreFlagged
+                    val explicitHit = config.effectiveExplicitBlur && cls.flagged
+                    val flagged = explicitHit || violenceHit
+                    val high = (explicitHit && cls.topConfidence >= 0.78f) ||
+                        (violenceHit && ext.crimsonViolenceRatio >= 0.36f)
+                    VisionModelDecoders.VisionScanResult(
+                        source = "Open NSFW .tflite (Free)",
+                        flagged = flagged,
+                        highConfidence = high,
+                        confidence = if (violenceHit && !explicitHit) ext.crimsonViolenceRatio else cls.topConfidence,
+                        summary = when {
+                            explicitHit -> "Explicit risk ${(cls.topConfidence * 100).toInt()}% (${elapsed}ms)"
+                            violenceHit -> "Violence/gore crimson ${(ext.crimsonViolenceRatio * 100).toInt()}% (${elapsed}ms)"
+                            else -> "Safe (${(cls.topConfidence * 100).toInt()}%, ${elapsed}ms)"
+                        },
+                        latencyMs = elapsed,
+                        accelerator = activeAccelerator
+                    )
+                } else if (activeProfile == LiteRtModelProfile.YOLOV8_DETECTOR) {
                     val boxes = VisionModelDecoders.decodeYoloV8Auto(
                         output = output,
                         inputSize = inputDim,
@@ -465,45 +488,6 @@ class LiteRtVisionRuntime(
         )
     }
 
-    private suspend fun runOnlineIfPermitted(
-        sourceBitmap: Bitmap,
-        config: VisualShieldConfig
-    ): VisionModelDecoders.VisionScanResult? {
-        if (!config.onlineCloudConsentGranted) return null
-        if (onlineProvider.availability() !is VisionModelDecoders.OnlineVisionAvailability.Available) {
-            return null
-        }
-        val jpeg = encodeThumbnailJpeg(sourceBitmap) ?: return null
-        return onlineProvider.analyzeFrame(jpeg, config).getOrNull()
-    }
-
-    private fun onlineBlockedReason(config: VisualShieldConfig): String {
-        val availability = onlineProvider.availability()
-        return when {
-            availability is VisionModelDecoders.OnlineVisionAvailability.PendingSetup -> availability.reason
-            !config.onlineCloudConsentGranted -> "Enable cloud verification consent to use Online mode."
-            else -> "Online AI vision unavailable."
-        }
-    }
-
-    private fun encodeThumbnailJpeg(bitmap: Bitmap): ByteArray? {
-        var swSource: Bitmap? = null
-        var scaled: Bitmap? = null
-        return try {
-            swSource = if (bitmap.config == Bitmap.Config.ARGB_8888) bitmap else bitmap.copy(Bitmap.Config.ARGB_8888, false)
-            val sw = swSource ?: return null
-            scaled = if (sw.width == 384 && sw.height == 384) sw else sw.scale(384, 384, true)
-            val baos = ByteArrayOutputStream()
-            scaled.compress(Bitmap.CompressFormat.JPEG, 72, baos)
-            baos.toByteArray()
-        } catch (_: Exception) {
-            null
-        } finally {
-            if (scaled != null && scaled !== swSource && scaled !== bitmap) scaled.recycle()
-            if (swSource != null && swSource !== bitmap) swSource.recycle()
-        }
-    }
-
     private fun resolveDisplayName(uri: Uri): String? = runCatching {
         context.contentResolver.query(uri, arrayOf(OpenableColumns.DISPLAY_NAME), null, null, null)?.use { c ->
             if (c.moveToFirst()) c.getString(0) else null
@@ -517,6 +501,7 @@ class LiteRtVisionRuntime(
         runCatching { activeModel?.close() }
         activeModel = null
         activePath = ""
+        activeIsBuiltinOpenNsfw = false
     }
 
     override fun close() {
@@ -528,6 +513,9 @@ class LiteRtVisionRuntime(
 
     companion object {
         private const val TAG = "LiteRtVisionRuntime"
+        const val BUILTIN_ASSET_NAME = "nsfw.tflite"
+        const val BUILTIN_MODEL_FILENAME = "builtin_open_nsfw.tflite"
+        const val BUILTIN_DISPLAY_NAME = "Open NSFW (Apache 2.0)"
 
         @Volatile
         private var instance: LiteRtVisionRuntime? = null

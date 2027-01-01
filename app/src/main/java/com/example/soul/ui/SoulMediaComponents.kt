@@ -126,9 +126,9 @@ internal fun YouTubeVideoCard(
                         .clickable { onPlayInApp(videoId) },
                     contentAlignment = Alignment.Center
                 ) {
-                    if (thumb != null) {
+                    thumb?.let { bmp ->
                         Image(
-                            bitmap = thumb!!,
+                            bitmap = bmp,
                             contentDescription = label,
                             contentScale = ContentScale.Crop,
                             modifier = Modifier.fillMaxSize()

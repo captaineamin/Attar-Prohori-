@@ -29,6 +29,14 @@ val MonoFontFamily = FontFamily(
     Font(R.font.jetbrains_mono, FontWeight.Bold)
 )
 
+val BengaliFontFamily = FontFamily(
+    Font(R.font.hind_siliguri, FontWeight.Normal),
+    Font(R.font.hind_siliguri, FontWeight.Medium),
+    Font(R.font.hind_siliguri, FontWeight.SemiBold),
+    Font(R.font.hind_siliguri, FontWeight.Bold),
+    Font(R.font.hind_siliguri, FontWeight.ExtraBold)
+)
+
 val HikmatixTypography = Typography(
     displayLarge = TextStyle(
         fontFamily = HeadingFontFamily,

@@ -2,7 +2,7 @@ package com.example.i18n
 
 /**
  * Strongly typed localization contract covering SOLDIER's core screens and flows.
- * Every non-English language pack falls back to English for any omitted field so
+ * Every non-English language pack inherits English defaults for any omitted field so
  * blank or missing labels can never appear at runtime.
  */
 data class GlobalStrings(
@@ -25,6 +25,20 @@ data class GlobalStrings(
     val authPreparing: String,
     val authSigningIn: String,
     val authTagline: String,
+    val onboardingFaithTitle: String,
+    val onboardingFaithSubtitle: String,
+    val onboardingCountryTitle: String,
+    val onboardingCountrySubtitle: String,
+    val onboardingCountrySearch: String,
+    val onboardingQuickSelect: String,
+    val onboardingLangTitle: String,
+    val onboardingLangSubtitle: String,
+    val onboardingStepFaith: String,
+    val onboardingStepCountry: String,
+    val onboardingStepLanguage: String,
+    val onboardingContinueCountry: String,
+    val onboardingContinueLanguage: String,
+    val onboardingFinishSetup: String,
     // Home / Dashboard
     val homeFocusRoom: String,
     val homeSmartAlarm: String,
@@ -36,6 +50,43 @@ data class GlobalStrings(
     val homeNotifications: String,
     val homeActiveShield: String,
     val homeCleanStreak: String,
+    val homeHeroStatus: String,
+    val homeSoulTitle: String,
+    val homeSoulSubtitle: String,
+    val homeSetupGuide: String,
+    val homeSetupGuideSub: String,
+    val homeLightMode: String,
+    val homeDarkMode: String,
+    // Vision Shield (100% Free Open-Source)
+    val visionEngineTitle: String,
+    val visionOpenSourceBadge: String,
+    val visionOpenSourceSub: String,
+    val visionTestScanBtn: String,
+    // Setup Guide
+    val setupTitle: String,
+    val setupSubtitle: String,
+    val setupSkipForNow: String,
+    val setupAllDone: String,
+    // Unstoppable Soul
+    val soulTitle: String,
+    val soulSubtitle: String,
+    val soulTabCourses: String,
+    val soulTabLive: String,
+    val soulTabScholars: String,
+    val soulWatchNow: String,
+    val soulPrevEpisode: String,
+    val soulNextEpisode: String,
+    val soulPlaylistTitle: String,
+    val soulMarkComplete: String,
+    val soulCompleted: String,
+    val soulNoCoursesTitle: String,
+    val soulNoCoursesSub: String,
+    val soulCallBtn: String,
+    val soulSmsBtn: String,
+    val soulWhatsAppBtn: String,
+    val soulApplyScholar: String,
+    val soulReflectionLabel: String,
+    val soulSaveNote: String,
     // Settings & Language Picker
     val settingsTitle: String,
     val appearanceTitle: String,

@@ -1,5 +1,7 @@
 package com.example.engine
 
+import java.util.Locale
+
 /**
  * Pure-Kotlin IPv4 + UDP + DNS Packet Inspector & Synthetic Response Builder (Zero external deps).
  * Used by LocalShieldVpnService to block adult, gambling, and custom domains locally on-device.
@@ -66,6 +68,9 @@ object LocalDnsPacketParser {
         val ihl = (packet[0].toInt() and 0x0F) * 4
         if (ihl < 20 || length < ihl + 8 + 12) return null
 
+        val ipTotalLen = ((packet[2].toInt() and 0xFF) shl 8) or (packet[3].toInt() and 0xFF)
+        val effectiveLen = if (ipTotalLen in (ihl + 8 + 12)..length) ipTotalLen else length
+
         val protocol = packet[9].toInt() and 0xFF
         if (protocol != 17) return null // UDP only
 
@@ -77,14 +82,19 @@ object LocalDnsPacketParser {
         if (dstPort != 53) return null
 
         val udpLen = ((packet[ihl + 4].toInt() and 0xFF) shl 8) or (packet[ihl + 5].toInt() and 0xFF)
+        if (udpLen < 20) return null
         val dnsStart = ihl + 8
-        val dnsLen = minOf(length - dnsStart, udpLen - 8)
-        if (dnsLen < 12) return null
+        val dnsLen = minOf(effectiveLen - dnsStart, udpLen - 8)
+        if (dnsLen < 12 || dnsLen > 1472) return null
 
         val dnsPayload = packet.copyOfRange(dnsStart, dnsStart + dnsLen)
         val flags = ((dnsPayload[2].toInt() and 0xFF) shl 8) or (dnsPayload[3].toInt() and 0xFF)
-        // QR bit must be 0 (query)
+        // QR bit must be 0 (query) and opcode (bits 11..14) must be 0 (standard query)
         if ((flags and 0x8000) != 0) return null
+        if ((flags and 0x7800) != 0) return null
+
+        val qdCount = ((dnsPayload[4].toInt() and 0xFF) shl 8) or (dnsPayload[5].toInt() and 0xFF)
+        if (qdCount < 1) return null
 
         val txId = ((dnsPayload[0].toInt() and 0xFF) shl 8) or (dnsPayload[1].toInt() and 0xFF)
         val (domain, nextOffset) = extractQName(dnsPayload, 12) ?: return null
@@ -94,6 +104,9 @@ object LocalDnsPacketParser {
             1
         }
 
+        val normalizedDomain = domain.trim().trimEnd('.').lowercase(Locale.ROOT)
+        if (normalizedDomain.isEmpty()) return null
+
         return ParsedDnsPacket(
             ipHeaderLen = ihl,
             srcIp = srcIp,
@@ -102,9 +115,21 @@ object LocalDnsPacketParser {
             dstPort = dstPort,
             dnsPayload = dnsPayload,
             transactionId = txId,
-            queryDomain = domain.lowercase(),
+            queryDomain = normalizedDomain,
             qType = qType
         )
+    }
+
+    /**
+     * Validates an upstream DNS reply before injecting it back into the local TUN interface.
+     * Enforces minimum/maximum packet bounds, QR=1 (response), and exact transaction ID match.
+     */
+    fun isValidDnsReply(expectedTxId: Int, reply: ByteArray, replyLen: Int = reply.size): Boolean {
+        if (replyLen < 12 || replyLen > 1472 || replyLen > reply.size) return false
+        val replyTxId = ((reply[0].toInt() and 0xFF) shl 8) or (reply[1].toInt() and 0xFF)
+        if (replyTxId != (expectedTxId and 0xFFFF)) return false
+        val flags = ((reply[2].toInt() and 0xFF) shl 8) or (reply[3].toInt() and 0xFF)
+        return (flags and 0x8000) != 0
     }
 
     private fun extractQName(dns: ByteArray, startOffset: Int): Pair<String, Int>? {
@@ -115,14 +140,17 @@ object LocalDnsPacketParser {
             val len = dns[idx].toInt() and 0xFF
             idx++
             if (len == 0) {
-                return if (sb.isEmpty()) null else sb.toString() to idx
+                return if (sb.isEmpty() || sb.length > 253) null else sb.toString() to idx
             }
-            if ((len and 0xC0) == 0xC0) return null
-            if (idx + len > dns.size) return null
+            // Reject compression pointers (0xC0) and reserved label types (0x40 / 0x80)
+            if ((len and 0xC0) != 0) return null
+            if (len > 63 || idx + len > dns.size) return null
             if (sb.isNotEmpty()) sb.append('.')
+            if (sb.length + len > 253) return null
             for (k in 0 until len) {
-                val ch = (dns[idx + k].toInt() and 0xFF).toChar()
-                sb.append(ch)
+                val raw = dns[idx + k].toInt() and 0xFF
+                if (raw !in 0x21..0x7E) return null
+                sb.append(raw.toChar())
             }
             idx += len
             steps++
@@ -138,7 +166,7 @@ object LocalDnsPacketParser {
         allowlistMode: Boolean,
         allowedWebsites: Set<String>
     ): Boolean {
-        val host = AdultFilterEngine.normalizeDomainInput(domain)
+        val host = AdultFilterEngine.normalizeDomainInput(domain.trim().trimEnd('.'))
         if (host.length < 3 || !host.contains('.')) return false
 
         if (allowlistMode && allowedWebsites.isNotEmpty()) {

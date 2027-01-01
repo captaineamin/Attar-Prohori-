@@ -187,7 +187,7 @@ class SecurityAuditFixesTest {
         val launchIntro = resolveProjectFile("src/main/java/com/example/ui/components/WarriorLaunchIntro.kt").readText()
         assertFalse(launchIntro.contains("intro_skip_button"))
         assertFalse(launchIntro.contains("intro_sound_toggle"))
-        assertTrue(launchIntro.contains("Unstoppable Soul."))
+        assertTrue(launchIntro.contains("\"Unstoppable Soul\""))
 
         val mainActivity = resolveProjectFile("src/main/java/com/example/MainActivity.kt").readText()
         assertTrue(
