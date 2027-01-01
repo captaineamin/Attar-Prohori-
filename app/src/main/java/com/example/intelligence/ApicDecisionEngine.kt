@@ -22,8 +22,10 @@ object ApicDecisionEngine {
 
     private val distractingTokens = listOf(
         "instagram", "facebook", "tiktok", "musically", "youtube", "shorts",
-        "reels", "snapchat", "reddit", "twitter", "x.com", "netflix",
-        "twitch", "discord", "pinterest", "pubg", "freefire", "game"
+        "reels", "snapchat", "reddit", "twitter", "x.com", "threads", "netflix",
+        "twitch", "discord", "pinterest", "pubg", "freefire", "bgmi", "garena",
+        "codm", "clash", "roblox", "minecraft", "ludo", "likee", "kwai",
+        "bilibili", "sharechat", "9gag", "hotstar", "hoichoi", "chorki", "toffee", "game"
     )
 
     fun isLikelyDistractingPackage(packageName: String): Boolean {

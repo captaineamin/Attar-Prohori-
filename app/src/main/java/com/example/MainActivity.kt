@@ -337,7 +337,13 @@ fun HikmatixAuthRoot(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(androidx.compose.ui.graphics.Color(0xFF061B19))
+            .background(
+                if (themeMode == HikmatixThemeMode.DARK || coldIntroVisible) {
+                    com.example.ui.theme.TacticalCyberSanctuary.ObsidianBg
+                } else {
+                    MaterialTheme.colorScheme.background
+                }
+            )
     ) {
         var storageReady by remember {
             mutableStateOf((context.applicationContext as? HikmatixApp)?.ensureUnlockedStorageInitialized() ?: false)
@@ -365,7 +371,7 @@ fun HikmatixAuthRoot(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .background(androidx.compose.ui.graphics.Color(0xFF061B19)),
+                    .background(com.example.ui.theme.TacticalCyberSanctuary.ObsidianBg),
                 contentAlignment = Alignment.Center
             ) {
                 Column(
@@ -374,7 +380,7 @@ fun HikmatixAuthRoot(
                     modifier = Modifier.padding(24.dp)
                 ) {
                     androidx.compose.material3.CircularProgressIndicator(
-                        color = com.example.ui.theme.GoldCrest
+                        color = com.example.ui.theme.TacticalCyberSanctuary.ElectricCyan
                     )
                     Text(
                         text = "Unlocking secure storage…",
@@ -419,7 +425,16 @@ fun HikmatixAuthRoot(
                 }
             )
         }
-        if (coldIntroVisible) {
+        androidx.compose.animation.AnimatedVisibility(
+            visible = coldIntroVisible,
+            enter = androidx.compose.animation.EnterTransition.None,
+            exit = androidx.compose.animation.fadeOut(
+                animationSpec = androidx.compose.animation.core.tween(durationMillis = 460)
+            ) + androidx.compose.animation.scaleOut(
+                targetScale = 1.05f,
+                animationSpec = androidx.compose.animation.core.tween(durationMillis = 460)
+            )
+        ) {
             WarriorLaunchIntro(
                 onFinished = {
                     localIntroDone = true

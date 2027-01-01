@@ -98,6 +98,8 @@ fun ApicDashboardScreen(
     onBack: () -> Unit
 ) {
     val decision by ApicRuntime.decisionFlow.collectAsStateWithLifecycle()
+    val riskTrend by ApicRuntime.riskTrendFlow.collectAsStateWithLifecycle()
+    val riskVelocity by ApicRuntime.riskVelocityFlow.collectAsStateWithLifecycle()
     var selectedEngineTab by remember { mutableIntStateOf(0) } // 0=DGE, 1=HTE, 2=OCI
 
     LaunchedEffect(Unit) {
@@ -124,7 +126,7 @@ fun ApicDashboardScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceWhite),
+            .background(if (com.example.ui.theme.HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -211,6 +213,14 @@ fun ApicDashboardScreen(
                                 horizontalArrangement = Arrangement.spacedBy(6.dp)
                             ) {
                                 StatusPill("OFFLINE ENGINE", EmeraldBright)
+                                StatusPill(
+                                    text = riskVelocity,
+                                    color = when (riskVelocity) {
+                                        "RISING" -> AlertRedSoft
+                                        "COOLING" -> EmeraldBright
+                                        else -> NeonBlueSoft
+                                    }
+                                )
                                 if (decision.hysteresisHeld) {
                                     StatusPill("STABILIZED", NeonBlueSoft)
                                 }
@@ -305,6 +315,36 @@ fun ApicDashboardScreen(
                                     style = MaterialTheme.typography.labelSmall,
                                     color = InkMuted
                                 )
+                            }
+                        }
+
+                        // Live Risk Trend Sparkline
+                        if (riskTrend.size >= 2) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .height(26.dp)
+                                    .clip(RoundedCornerShape(8.dp))
+                                    .background(SurfaceSoft)
+                                    .padding(horizontal = 8.dp, vertical = 4.dp),
+                                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                                verticalAlignment = Alignment.Bottom
+                            ) {
+                                riskTrend.forEach { sample ->
+                                    val barColor = when {
+                                        sample >= 0.75f -> AlertRedSoft
+                                        sample >= 0.50f -> AmberGoldSoft
+                                        sample >= 0.25f -> NeonBlueSoft
+                                        else -> EmeraldBright
+                                    }
+                                    Box(
+                                        modifier = Modifier
+                                            .weight(1f)
+                                            .height((sample.coerceIn(0.10f, 1f) * 18f).dp)
+                                            .clip(RoundedCornerShape(3.dp))
+                                            .background(barColor.copy(alpha = 0.85f))
+                                    )
+                                }
                             }
                         }
 

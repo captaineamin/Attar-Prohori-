@@ -53,8 +53,8 @@ data class YouTubeGuardDecision(
  */
 object YouTubeStudyGuardEngine {
 
-    const val CHANNEL_LOAD_GRACE_MS = 2600L
-    const val BACK_OUT_COOLDOWN_MS = 1600L
+    const val CHANNEL_LOAD_GRACE_MS = 2200L
+    const val BACK_OUT_COOLDOWN_MS = 1400L
     const val MINI_PLAYER_DISMISS_WINDOW_MS = 2800L
 
     private val shortsStrongPlayerViewIdTokens = listOf(
@@ -112,7 +112,9 @@ object YouTubeStudyGuardEngine {
         "fullscreen_button",
         "comments_entry_point",
         "engagement_panel",
-        "watch_panel"
+        "watch_panel",
+        "player_overlays",
+        "youtube_controls_overlay"
     )
 
     private val ownerViewIdTokens = listOf(
@@ -178,6 +180,9 @@ object YouTubeStudyGuardEngine {
         "play video",
         "auto-play is",
         "autoplay is",
+        "playback speed",
+        "video quality",
+        "skip ad",
         "প্লেয়ার ছোট করুন",
         "পূর্ণস্ক্রিন",
         "ভিডিও প্লেয়ার",
@@ -277,6 +282,10 @@ object YouTubeStudyGuardEngine {
             nowMillis: Long,
             enforceChannelWhitelist: Boolean = true
         ): YouTubeGuardDecision {
+            // Reset cleanly if device clock moved backwards
+            if (lastBackOutMillis > nowMillis || watchEntryMillis > nowMillis) {
+                reset()
+            }
             val rawDecision = evaluateSnapshot(
                 nodes = nodes,
                 blockShorts = blockShorts,
@@ -620,15 +629,36 @@ object YouTubeStudyGuardEngine {
 
     /**
      * Normalizes a user-entered channel name, @handle, or YouTube URL for clean storage & matching.
+     * Safely strips verification badges, "(Official)" suffixes, and avoids treating video watch URLs as channel names.
      */
     fun normalizeChannelInput(raw: String): String {
         val trimmed = cleanZeroWidth(raw).trim()
         if (trimmed.isEmpty()) return ""
+        val lowerTrim = trimmed.lowercase(Locale.US)
+        if (lowerTrim.contains("youtube.com/watch") || lowerTrim.contains("youtube.com/shorts")) {
+            return ""
+        }
         val withoutUrl = trimmed.replace(urlPrefixRegex, "")
             .substringBefore("?")
             .substringBefore("/")
             .trim()
-        return withoutUrl.removePrefix("@").trim()
+        val strippedBadges = withoutUrl
+            .removePrefix("@")
+            .replace(Regex("""[✓✔☑️]+"""), "")
+            .replace(Regex("""(?i)[,•·|\-–]\s*(?:verified|official artist channel|official channel|ভেরিফায়েড|যাচাইকৃত)\s*$"""), "")
+            .replace(Regex("""(?i)\s*\((?:verified|official)\)\s*$"""), "")
+            .trim()
+        return strippedBadges
+    }
+
+    /**
+     * Instant rule tester used by YouTubeStudyScreen so users can verify whether any
+     * channel name or @handle will be allowed before opening YouTube.
+     */
+    fun testChannelAllowed(candidate: String, allowedChannels: Set<String>): String? {
+        val compiled = compileAllowedChannels(allowedChannels)
+        if (compiled.isEmpty()) return null
+        return findMatchingChannel(candidate, compiled)
     }
 
     fun isMiniPlayerCloseNode(viewId: String, text: String, contentDesc: String): Boolean {

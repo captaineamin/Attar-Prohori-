@@ -109,6 +109,7 @@ fun YouTubeStudyScreen(
     val keyboard = LocalSoftwareKeyboardController.current
 
     var searchQuery by remember { mutableStateOf("") }
+    var testChannelInput by remember { mutableStateOf("") }
     var searchResults by remember { mutableStateOf(YouTubeChannelSearchService.offlineCatalog.take(8)) }
     var searchUsedFallback by remember { mutableStateOf(true) }
     var searchSourceLabel by remember { mutableStateOf("Offline Academic Catalog") }
@@ -186,7 +187,7 @@ fun YouTubeStudyScreen(
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(SurfaceWhite),
+            .background(if (com.example.ui.theme.HikmatixThemeState.isDark) Color.Transparent else SurfaceWhite),
         contentAlignment = Alignment.TopCenter
     ) {
         Column(
@@ -407,6 +408,101 @@ fun YouTubeStudyScreen(
                             accent = DeepEmerald,
                             onRequestLock = { showTimeLockDialog = true },
                             testTag = "yt_study_timelock_btn"
+                        )
+                    }
+                }
+            }
+
+            // One-Tap Study Track Bundles
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = SurfaceCard,
+                border = BorderStroke(1.dp, GuardGreenSoft.copy(alpha = 0.35f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Text(
+                        text = "Quick-Add Study Track Bundles",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary
+                    )
+                    Text(
+                        text = "Allow a curated academic track in one tap.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = InkSecondary
+                    )
+                    FlowRow(
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        YouTubeChannelSearchService.studyBundles.forEach { (bundleName, channels) ->
+                            val allAdded = channels.all { ch ->
+                                val norm = YouTubeStudyGuardEngine.normalizeChannelInput(ch)
+                                settings.youtubeAllowedChannels.any {
+                                    YouTubeStudyGuardEngine.normalizeChannelInput(it).equals(norm, ignoreCase = true)
+                                }
+                            }
+                            FilterChip(
+                                selected = allAdded,
+                                onClick = {
+                                    channels.forEach { ch ->
+                                        onSetAllowedChannel(YouTubeStudyGuardEngine.normalizeChannelInput(ch), true)
+                                    }
+                                },
+                                label = {
+                                    Text(if (allAdded) "✓ $bundleName" else "+ $bundleName (${channels.size})")
+                                },
+                                modifier = Modifier
+                                    .minimumInteractiveComponentSize()
+                                    .testTag("yt_study_bundle_${bundleName.lowercase().replace(Regex("[^a-z0-9]+"), "_")}")
+                            )
+                        }
+                    }
+                }
+            }
+
+            // Live Channel Rule Tester
+            Surface(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                color = SurfaceCard,
+                border = BorderStroke(1.dp, NeonBlueSoft.copy(alpha = 0.35f))
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    Text(
+                        text = "Live Rule Tester",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = InkPrimary
+                    )
+                    OutlinedTextField(
+                        value = testChannelInput,
+                        onValueChange = { testChannelInput = it },
+                        label = { Text("Type any channel or @handle to test") },
+                        singleLine = true,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .testTag("yt_study_rule_tester_input")
+                    )
+                    if (testChannelInput.trim().length >= 2) {
+                        val matchedRule = YouTubeStudyGuardEngine.testChannelAllowed(
+                            candidate = testChannelInput,
+                            allowedChannels = settings.youtubeAllowedChannels
+                        )
+                        StatusPill(
+                            text = if (matchedRule != null) {
+                                "ALLOWED • matches \"$matchedRule\""
+                            } else {
+                                "WILL SILENTLY BACK OUT"
+                            },
+                            color = if (matchedRule != null) GuardGreenSoft else AlertRedSoft
                         )
                     }
                 }

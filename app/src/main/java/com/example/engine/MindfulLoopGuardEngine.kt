@@ -289,6 +289,9 @@ object MindfulLoopGuardEngine {
                 packageKey to pruned.activeDistractingSinceMillis
             category.isDistracting ->
                 packageKey to nowMillis
+            category == AppCategory.EXEMPT_ESSENTIAL && pruned.activeDistractingApp.isNotBlank() && pruned.activeDistractingSinceMillis > 0L ->
+                // Ignore transient keyboard, notification shade, or system UI glances so continuous usage tracking stays accurate
+                pruned.activeDistractingApp to pruned.activeDistractingSinceMillis
             else ->
                 "" to 0L
         }

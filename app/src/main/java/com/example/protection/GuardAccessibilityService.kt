@@ -117,6 +117,7 @@ class GuardAccessibilityService : AccessibilityService() {
     private var lastYouTubeRedirectMillis: Long = 0L
 
     private val youTubeStudySession = YouTubeStudyGuardEngine.SessionTracker()
+    private val youTubeShortsOnlySession = YouTubeStudyGuardEngine.SessionTracker()
 
     @Volatile
     private var lastWindowLockTriggerMillis: Long = 0L
@@ -1264,9 +1265,11 @@ class GuardAccessibilityService : AccessibilityService() {
             AdultFilterEngine.isReelsHostPackage(pkg)
         ) {
             if (AdultFilterEngine.isYouTubePackage(pkg)) {
-                if (settings.effectiveReelsBlockYoutubeShorts) {
+                val alreadyCheckedShortsInStudyMode =
+                    settings.effectiveYouTubeStudyModeEnabled && settings.youtubeBlockShorts
+                if (settings.effectiveReelsBlockYoutubeShorts && !alreadyCheckedShortsInStudyMode) {
                     val ytSnapshots = collectYouTubeNodeSnapshots(pkg)
-                    val decision = youTubeStudySession.evaluate(
+                    val decision = youTubeShortsOnlySession.evaluate(
                         nodes = ytSnapshots,
                         blockShorts = true,
                         allowedChannels = settings.youtubeAllowedChannels,
@@ -1505,7 +1508,9 @@ class GuardAccessibilityService : AccessibilityService() {
                         userConfiguredStrictAllowed = settings.isStrictModeActive(now),
                         focusSessionActive = settings.focusSessionEndMillis > now,
                         studyLockActive = settings.studyLockEnabled,
+                        prayerWindowActive = settings.prayerSilenceEnabled,
                         nightCurfewActive = settings.nightCurfewEnabled,
+                        focusSessionMinutesElapsed = if (settings.focusSessionEndMillis > now) eval.continuousDistractingMinutes else 0,
                         unlocksLast10Min = eval.pickupsLast10Min,
                         unlocksLastHour = eval.pickupsLastHour,
                         sameAppLaunchesLast5Min = eval.maxSameAppOpens5Min,
@@ -1514,6 +1519,7 @@ class GuardAccessibilityService : AccessibilityService() {
                         continuousSessionMinutes = eval.continuousDistractingMinutes,
                         unpromptedChecksLast30Min = eval.noNotifChecksLast30Min,
                         ghostChecksLast30Min = eval.ghostChecksLast30Min,
+                        notificationArrivedRecently = com.example.intelligence.ApicRuntime.wasNotificationRecent(now),
                         triggeredInterventionsToday = settings.mindfulLoopDailyTriggeredLoops,
                         resistedInterventionsToday = settings.mindfulLoopDailyBlockedLoops,
                         sensitivityMultiplier = sens.multiplier,

@@ -27,30 +27,49 @@ object YouTubeChannelSearchService {
 
     private val pipedInstances = listOf(
         "https://pipedapi.kavin.rocks",
-        "https://pipedapi.adminforge.de"
+        "https://pipedapi.adminforge.de",
+        "https://api.piped.private.coffee"
+    )
+
+    val studyBundles: List<Pair<String, List<String>>> = listOf(
+        "STEM & Math" to listOf("Khan Academy", "3Blue1Brown", "Veritasium", "MIT OpenCourseWare"),
+        "BD HSC / SSC" to listOf("10 Minute School", "Shikho", "Udvash Unmesh", "Fahad's Tutorial"),
+        "Coding & CS" to listOf("freeCodeCamp.org", "CS50", "Anisul Islam", "Sumit Saha - Learn with Sumit"),
+        "Quran & Islamic" to listOf("Bayyinah Institute", "Yaqeen Institute", "SeekersGuidance", "Omar Suleiman")
     )
 
     val offlineCatalog: List<YouTubeChannelResult> = listOf(
         YouTubeChannelResult("Khan Academy", "@khanacademy", "Math & Science", "8M+ subscribers", true),
         YouTubeChannelResult("3Blue1Brown", "@3blue1brown", "Advanced Math", "6M+ subscribers", true),
         YouTubeChannelResult("MIT OpenCourseWare", "@mitocw", "University Lectures", "5M+ subscribers", true),
+        YouTubeChannelResult("Stanford Online", "@stanfordonline", "University Lectures", "2M+ subscribers", true),
+        YouTubeChannelResult("TED-Ed", "@TEDEd", "Education & Curiosity", "20M+ subscribers", true),
+        YouTubeChannelResult("Kurzgesagt", "@kurzgesagt", "Science & Explained", "23M+ subscribers", true),
         YouTubeChannelResult("Physics Wallah", "@PhysicsWallah", "Physics & Exam Prep", "12M+ subscribers", true),
         YouTubeChannelResult("The Organic Chemistry Tutor", "@TheOrganicChemistryTutor", "STEM", "8M+ subscribers", true),
+        YouTubeChannelResult("StatQuest", "@statquest", "Statistics & ML", "1M+ subscribers", true),
         YouTubeChannelResult("CrashCourse", "@crashcourse", "History & Science", "15M+ subscribers", true),
         YouTubeChannelResult("Veritasium", "@veritasium", "Physics & Engineering", "16M+ subscribers", true),
+        YouTubeChannelResult("MinutePhysics", "@minutephysics", "Physics", "5M+ subscribers", true),
         YouTubeChannelResult("freeCodeCamp.org", "@freecodecamp", "Programming", "9M+ subscribers", true),
         YouTubeChannelResult("CS50", "@cs50", "Computer Science", "2M+ subscribers", true),
+        YouTubeChannelResult("CodeWithHarry", "@CodeWithHarry", "Programming", "6M+ subscribers", true),
+        YouTubeChannelResult("Apna College", "@ApnaCollegeOfficial", "Coding & Placement", "6M+ subscribers", true),
         YouTubeChannelResult("Professor Leonard", "@ProfessorLeonard", "Calculus", "700K+ subscribers", true),
         YouTubeChannelResult("10 Minute School", "@10MinuteSchoolMain", "Academic & HSC/SSC", "4M+ subscribers", true),
         YouTubeChannelResult("Shikho", "@ShikhoBangladesh", "Academic & Board Prep", "1M+ subscribers", true),
         YouTubeChannelResult("Udvash Unmesh", "@UdvashUnmesh", "Admission & STEM", "1M+ subscribers", true),
         YouTubeChannelResult("ACS Future School", "@ACSFutureSchool", "Academic", "1M+ subscribers", true),
+        YouTubeChannelResult("Bondi Pathshala", "@BondiPathshala", "SSC/HSC & Admission", "1M+ subscribers", true),
+        YouTubeChannelResult("Onnorokom Pathshala", "@OnnorokomPathshala", "Bangla STEM", "1M+ subscribers", true),
         YouTubeChannelResult("HulkenStein HSC", "@HulkenStein", "HSC & Admission", "600K+ subscribers", true),
         YouTubeChannelResult("Anisul Islam", "@anisul-islam", "Bangla Programming", "500K+ subscribers", true),
         YouTubeChannelResult("Sumit Saha - Learn with Sumit", "@LearnwithSumit", "Web Development", "300K+ subscribers", true),
         YouTubeChannelResult("Fahad's Tutorial", "@FahadsTutorial", "Physics & SSC/HSC", "2M+ subscribers", true),
         YouTubeChannelResult("Bayyinah Institute", "@bayyinah", "Arabic & Quran", "1M+ subscribers", true),
         YouTubeChannelResult("Yaqeen Institute", "@yaqeeninstituteofficial", "Islamic Studies", "1M+ subscribers", true),
+        YouTubeChannelResult("Omar Suleiman", "@omarsuleiman", "Islamic Reflections", "1M+ subscribers", true),
+        YouTubeChannelResult("Mufti Menk", "@muftimenkofficial", "Islamic Guidance", "5M+ subscribers", true),
         YouTubeChannelResult("SeekersGuidance", "@SeekersGuidance", "Islamic Scholarship", "200K+ subscribers", true),
         YouTubeChannelResult("Muslim Central", "@MuslimCentral", "Islamic Lectures", "900K+ subscribers", true),
         YouTubeChannelResult("Ninja Nerd", "@NinjaNerdOfficial", "Medical Science", "3M+ subscribers", true),
@@ -143,7 +162,10 @@ object YouTubeChannelSearchService {
 
             val canonical = unescapeJsonText(
                 Regex(""""canonicalBaseUrl"\s*:\s*"((?:\\.|[^"\\])+)"""")
-                    .find(window)?.groupValues?.get(1).orEmpty()
+                    .find(window)?.groupValues?.get(1)
+                    ?: Regex(""""url"\s*:\s*"(/@[^"\\]+)"""")
+                        .find(window)?.groupValues?.get(1)
+                        .orEmpty()
             ).trim()
 
             val subSimple = Regex(""""(?:subscriberCountText|videoCountText)"\s*:\s*\{\s*"simpleText"\s*:\s*"((?:\\.|[^"\\])+)"""")

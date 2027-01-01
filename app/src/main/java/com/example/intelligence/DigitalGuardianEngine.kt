@@ -164,12 +164,27 @@ object DigitalGuardianEngine {
         val curHour = cal.get(Calendar.HOUR_OF_DAY)
 
         if (total < 6) {
+            val coldFactor = when {
+                input.isLateNight || curHour in 23..23 || curHour in 0..4 -> 1.14f
+                curHour in 21..22 -> 1.07f
+                curHour in 6..10 -> 0.96f
+                else -> 1.0f
+            }
+            val coldHighRisk = coldFactor >= 1.07f
             return PuaResult(
                 peakHourOfDay = -1,
-                currentHourRiskFactor = if (input.isLateNight) 1.12f else 1.0f,
-                isHighRiskWindowNow = input.isLateNight,
-                preventiveReminderEn = if (input.isLateNight) "Late-night hours often trigger scrolling. Keep wind-down gentle." else "Learning your personal hourly rhythm offline.",
-                preventiveReminderBn = if (input.isLateNight) "রাতের গভীর সময়ে স্ক্রলিংয়ের ঝুঁকি বেশি থাকে।" else "আপনার দৈনিক অভ্যাসের প্যাটার্ন অফলাইনে শেখা হচ্ছে।"
+                currentHourRiskFactor = coldFactor,
+                isHighRiskWindowNow = coldHighRisk,
+                preventiveReminderEn = when {
+                    curHour in 23..23 || curHour in 0..4 -> "Late-night hours often trigger scrolling. Keep wind-down gentle."
+                    curHour in 21..22 -> "Evening wind-down window. Consider dimming distractions."
+                    else -> "Learning your personal hourly rhythm offline."
+                },
+                preventiveReminderBn = when {
+                    curHour in 23..23 || curHour in 0..4 -> "রাতের গভীর সময়ে স্ক্রলিংয়ের ঝুঁকি বেশি থাকে।"
+                    curHour in 21..22 -> "রাতের প্রস্তুতির সময়—অপ্রয়োজনীয় স্ক্রলিং কমিয়ে রাখুন।"
+                    else -> "আপনার দৈনিক অভ্যাসের প্যাটার্ন অফলাইনে শেখা হচ্ছে।"
+                }
             )
         }
 
@@ -235,15 +250,24 @@ object DigitalGuardianEngine {
             else -> ApicControlLevel.NORMAL
         }
 
-        // Hysteresis: stepping DOWN requires dropping below (enterThreshold - hysteresisBand)
+        // Hysteresis: stepping DOWN requires BOTH dropping below (enterThreshold - hysteresisBand)
+        // AND satisfying a minimum dwell time for MODERATE/STRICT so protection never flaps.
         val prev = input.previousLevel
-        val hysteresisHeld = when {
+        val dwellElapsedMs = if (input.previousLevelEnteredAtMillis in 1L..input.nowMillis) {
+            input.nowMillis - input.previousLevelEnteredAtMillis
+        } else {
+            Long.MAX_VALUE
+        }
+        val minDwellRequiredMs = if (prev.level >= 2) 45_000L else 0L
+        val dwellHolding = rawCandidate.level < prev.level && dwellElapsedMs < minDwellRequiredMs
+        val bandHolding = when {
             rawCandidate.level >= prev.level -> false
             prev == ApicControlLevel.STRICT && adjusted >= (t.strictEnter - t.hysteresisBand) -> true
             prev == ApicControlLevel.MODERATE && adjusted >= (t.moderateEnter - t.hysteresisBand) -> true
             prev == ApicControlLevel.GENTLE && adjusted >= (t.gentleEnter - t.hysteresisBand) -> true
             else -> false
         }
+        val hysteresisHeld = bandHolding || dwellHolding
 
         val finalLevel = if (hysteresisHeld) prev else rawCandidate
         return AcrResult(
